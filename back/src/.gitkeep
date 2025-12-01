@@ -1,0 +1,6 @@
+# Esta carpeta contendrá:
+# - controllers/  (controladores de Express)
+# - routes/       (rutas/endpoints de la API)
+# - middlewares/  (autenticación, validación, etc.)
+# - utils/        (helpers, utilidades)
+# - index.ts      (punto de entrada de la app)

@@ -1,0 +1,174 @@
+// Schema de Prisma para BeybladePeru
+// Base de datos: MySQL
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  BEYBLADER  // Usuario normal
+  ADMIN      // Administrador
+}
+
+enum TournamentCategory {
+  X_STANDARD  // X estándar
+  NO_META     // No meta
+  KIDS        // Kids
+  OPEN        // Abierto
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION  // Verificación de email
+  PASSWORD_RESET      // Recuperación de contraseña
+  TWO_FACTOR         // Autenticación de dos factores
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+// Usuario de la plataforma
+model User {
+  id            Int                      @id @default(autoincrement())
+  email         String                   @unique
+  password      String                   // Hash de la contraseña (bcrypt)
+  nickname      String
+  firstName     String
+  lastName      String
+  avatarUrl     String?                  // URL de Cloudinary
+  role          Role                     @default(BEYBLADER)
+  emailVerified Boolean                  @default(false) // Email verificado
+  
+  // Relaciones
+  registrations      TournamentRegistration[] // Inscripciones a torneos
+  results            TournamentResult[]       // Resultados en torneos
+  news               News[]                   @relation("AuthorNews") // Noticias creadas
+  comments           Comment[]                // Comentarios en torneos
+  verificationTokens VerificationToken[]      // Tokens de verificación
+  
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([email])
+}
+
+// Torneo
+model Tournament {
+  id            Int                      @id @default(autoincrement())
+  name          String
+  slug          String                   @unique // Para URLs amigables (ej: torneo-navidad-2024)
+  description   String?                  @db.Text
+  date          DateTime                 // Fecha y hora del torneo
+  venue         String?                  // Lugar/dirección
+  category      TournamentCategory
+  posterUrl     String?                  // URL del afiche/volante (Cloudinary)
+  
+  // Relaciones
+  registrations TournamentRegistration[] // Usuarios inscritos
+  results       TournamentResult[]       // Resultados del torneo
+  comments      Comment[]                // Comentarios/foro del torneo
+  
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([date])
+  @@index([category])
+}
+
+// Inscripción de usuario a torneo (relación many-to-many)
+model TournamentRegistration {
+  id           Int        @id @default(autoincrement())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId Int
+  createdAt    DateTime   @default(now())
+
+  // Un usuario solo puede inscribirse una vez a cada torneo
+  @@unique([userId, tournamentId])
+  @@index([userId])
+  @@index([tournamentId])
+}
+
+// Resultado de un usuario en un torneo
+model TournamentResult {
+  id           Int        @id @default(autoincrement())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId Int
+  position     Int        // Posición final (1, 2, 3, etc.)
+  points       Int        // Puntos obtenidos por esa posición
+  createdAt    DateTime   @default(now())
+
+  // Solo puede haber un usuario por posición en cada torneo
+  @@unique([tournamentId, position])
+  @@index([userId])
+  @@index([tournamentId])
+}
+
+// Comentarios en torneos (foro)
+model Comment {
+  id           Int        @id @default(autoincrement())
+  content      String     @db.Text
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournamentId Int
+  
+  // Para respuestas anidadas (hilos)
+  parent       Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId     Int?
+  replies      Comment[]  @relation("CommentReplies")
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([tournamentId])
+  @@index([userId])
+  @@index([parentId])
+}
+
+// Noticias/Blog
+model News {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique // Para URLs amigables
+  content   String   @db.Text
+  coverUrl  String?  // Imagen de portada (Cloudinary)
+  author    User?    @relation("AuthorNews", fields: [authorId], references: [id], onDelete: SetNull)
+  authorId  Int?
+  published Boolean  @default(false) // Publicado o borrador
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published])
+  @@index([createdAt])
+}
+
+// Tokens de verificación (email, reset password, 2FA, etc.)
+model VerificationToken {
+  id        Int       @id @default(autoincrement())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  code      String    // Código de 6 dígitos o token único
+  type      TokenType // Tipo de token
+  expiresAt DateTime  // Fecha de expiración
+  used      Boolean   @default(false) // Si ya fue usado
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([code])
+  @@index([type])
+  @@index([expiresAt])
+}
