@@ -1,0 +1,36 @@
+Resumen de Avances Backend - BeybladePeru
+1. Stack y Arquitectura
+Node.js + TypeScript: API REST con Express.
+Prisma ORM + MySQL: Modelado y acceso a datos.
+Autenticación JWT: Registro, login, verificación de email, recuperación de contraseña.
+Mailer transactional: Integración con Brevo (SendinBlue).
+Validación: Zod para DTOs y payloads.
+Estructura escalable: Separación en capas (database, servicios, controladores, rutas, middlewares, utils, dtos, templates).
+2. Modelos y Base de Datos
+User: Ahora incluye el campo permanente bleyderId (antes beyderId), con formato BPR-000001, generado y almacenado en la BD.
+Tournament, TournamentRegistration, TournamentResult, Comment, News, VerificationToken: Modelos completos para torneos, inscripciones, resultados, comentarios, noticias y tokens de verificación.
+Migraciones Prisma: Migración ejecutada para agregar bleyderId y mantener la base de datos sincronizada con el schema.
+3. Servicios y Lógica de Negocio
+User Service: Métodos para crear usuarios, obtener por ID/email, y calcular puntos. El bleyderId se genera tras la creación y se actualiza en la BD.
+Verification Service: Gestión de tokens de verificación (email, password reset, 2FA).
+Ranking Service: Cálculo dinámico de rankings y puntos (no se almacenan, se calculan en tiempo real).
+4. Controladores y Endpoints
+Auth Controller: Registro, login, verificación de email, recuperación y reseteo de contraseña, obtención de perfil.
+User Endpoint Temporal: GET /api/user/test para comprobar funcionamiento y obtener un usuario real con su bleyderId desde la BD.
+Todos los endpoints actualizados para usar y devolver bleyderId en las respuestas.
+5. Seed y Datos de Prueba
+Script de seed: Crea usuarios, torneos, inscripciones, resultados, comentarios y noticias. El bleyderId se asigna automáticamente tras la creación de cada usuario.
+6. Documentación y Pruebas
+README.md: Explica la arquitectura, modelos, endpoints, instalación y configuración. Actualizado para reflejar el cambio a bleyderId.
+TESTING.md: Guía para probar la API sin frontend (curl, Postman, REST Client), ejemplos actualizados con bleyderId.
+DTOs y tipos: Todos los DTOs y respuestas usan bleyderId.
+7. Cambios y Mejoras Clave
+Puerto del backend: Cambiado de 4000 a 3000 en todos los archivos, scripts y documentación.
+Campo bleyderId: Ahora es único, permanente y gestionado en la base de datos, con formato controlado desde el backend.
+Refactor y limpieza: Eliminadas referencias antiguas a beyderId, migraciones y seed actualizados, código alineado con el nuevo modelo.
+8. Estado Actual
+Backend funcional y probado en puerto 3000.
+Todos los endpoints principales operativos.
+Base de datos y seed sincronizados con el nuevo modelo.
+Documentación y ejemplos actualizados.
+Listo para continuar con endpoints de torneos, rankings, comentarios, integración con Cloudinary y documentación Swagger.
