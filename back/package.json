@@ -4,9 +4,9 @@
   "description": "Backend para la plataforma BeybladePeru",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx watch database/src/index.ts",
+    "dev": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node dist/src/index.js",
     "prisma:generate": "prisma generate --schema=database/prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema=database/prisma/schema.prisma",
     "prisma:seed": "tsx database/prisma/seed.ts",
@@ -19,17 +19,20 @@
     "@types/bcrypt": "^5.0.2",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.10.5",
     "prisma": "^5.7.1",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
   },
   "dependencies": {
+    "@getbrevo/brevo": "^3.0.1",
     "@prisma/client": "^5.7.1",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
     "zod": "^3.22.4"
   }
 }

@@ -6,11 +6,13 @@ Backend de la plataforma BeybladePeru construido con Node.js, TypeScript, Expres
 
 - **Runtime**: Node.js
 - **Lenguaje**: TypeScript
-- **Framework**: Express (se configurará próximamente)
+- **Framework**: Express
 - **ORM**: Prisma
 - **Base de datos**: MySQL
-- **Autenticación**: JWT (a implementar)
+- **Autenticación**: JWT (jsonwebtoken)
+- **Email**: Brevo (SendinBlue)
 - **Almacenamiento**: Cloudinary (imágenes)
+- **Validación**: Zod
 
 ## 📁 Estructura del Proyecto
 
@@ -28,14 +30,39 @@ back/
 │           ├── user.service.ts
 │           ├── tournament.service.ts
 │           ├── ranking.service.ts
-│           └── comment.service.ts
-├── src/                   # (próximamente: rutas, controladores, middlewares)
-│   ├── controllers/       # (próximamente)
-│   ├── routes/            # (próximamente)
-│   ├── middlewares/       # (próximamente)
-│   └── index.ts           # (próximamente)
+│           ├── comment.service.ts
+│           └── verification.service.ts
+├── src/                   # Capa de aplicación (API REST)
+│   ├── controllers/       # Controladores (lógica HTTP)
+│   │   └── auth.controller.ts
+│   ├── routes/            # Definición de endpoints
+│   │   ├── index.ts
+│   │   └── auth.routes.ts
+│   ├── middlewares/       # Middlewares (auth, errores, validación)
+│   │   ├── auth.middleware.ts
+│   │   └── error.middleware.ts
+│   ├── validators/        # Validación con Zod
+│   │   └── auth.validator.ts
+│   ├── dtos/              # Data Transfer Objects
+│   │   ├── auth.dto.ts
+│   │   └── common.dto.ts
+│   ├── utils/             # Funciones helper
+│   │   ├── jwt.util.ts
+│   │   ├── bcrypt.util.ts
+│   │   └── email.util.ts
+│   ├── config/            # Configuración
+│   │   └── brevo.config.ts
+│   ├── templates/         # Plantillas HTML de emails
+│   │   └── emails/
+│   │       ├── verification-code.html
+│   │       ├── password-reset.html
+│   │       └── welcome.html
+│   ├── types/             # Tipos TypeScript
+│   │   └── express.d.ts
+│   └── index.ts           # Punto de entrada del servidor
 ├── .env                   # Variables de entorno (NO SUBIR A GIT)
 ├── .env.example           # Ejemplo de variables
+├── TESTING.md             # Guía para probar sin frontend
 ├── package.json
 └── tsconfig.json
 ```
@@ -51,26 +78,20 @@ npm install
 
 ### 2. Configurar variables de entorno
 
-Copia `.env.example` a `.env` y configura tus variables:
+Copia `.env.example` a `.env` (ya existe un `.env` configurado):
 
-```powershell
-cp .env.example .env
-```
-
-Edita `.env` con tus credenciales:
-
-```env
-DATABASE_URL="mysql://usuario:password@localhost:3306/beybladeperu_db"
-PORT=4000
-NODE_ENV=development
-```
+Variables importantes:
+- `DATABASE_URL`: conexión a MySQL
+- `JWT_SECRET`: clave secreta para JWT (min 32 caracteres)
+- `BREVO_API_KEY`: API key de Brevo ([crear cuenta aquí](https://www.brevo.com/))
+- `PORT`: puerto del servidor (default: 4000)
 
 ### 3. Crear la base de datos
 
 En MySQL, crea la base de datos:
 
 ```sql
-CREATE DATABASE beybladeperu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE beybladeperudb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 ### 4. Ejecutar migraciones
@@ -79,31 +100,23 @@ CREATE DATABASE beybladeperu_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 npm run prisma:migrate
 ```
 
-Este comando:
-- Crea las tablas en la base de datos
-- Genera el Prisma Client
-- Guarda el historial de migraciones en `database/prisma/migrations/`
-
 ### 5. Ejecutar seed (datos iniciales)
 
 ```powershell
 npm run prisma:seed
 ```
 
-Esto crea:
-- 1 usuario admin (admin@beybladeperu.com / admin123)
-- 3 usuarios de ejemplo
-- 3 torneos
-- Inscripciones y resultados de ejemplo
-- Comentarios y noticias
-
-### 6. Verificar la base de datos (opcional)
-
-Prisma Studio te permite ver y editar datos visualmente:
+### 6. Iniciar servidor
 
 ```powershell
-npm run prisma:studio
+npm run dev
 ```
+
+El servidor estará en: `http://localhost:4000`
+
+### 7. **Probar la API sin frontend**
+
+Lee la guía completa en **[TESTING.md](./TESTING.md)** con ejemplos de cURL, Postman y REST Client.
 
 ## 📊 Modelos de Datos
 
@@ -196,15 +209,50 @@ npm run prisma:seed      # Ejecutar seed
 npm run prisma:studio    # Abrir Prisma Studio (GUI)
 ```
 
-## 🔄 Próximos Pasos
+## 🔄 Lo que ya está implementado
 
-1. Crear controladores y rutas con Express
-2. Implementar autenticación JWT
-3. Validación con Zod
-4. Middleware de autorización (admin/user)
-5. Integración con Cloudinary
-6. Documentación API (Swagger)
-7. Tests unitarios y de integración
+✅ **Base de datos completa**
+- Modelos: User, Tournament, TournamentRegistration, TournamentResult, Comment, News, VerificationToken
+- Migraciones ejecutadas
+- Seeds con datos de prueba
+
+✅ **Sistema de autenticación JWT**
+- Registro de usuarios con envío de código de verificación
+- Login con generación de token JWT
+- Verificación de email con código de 6 dígitos
+- Recuperación de contraseña
+- Middleware de autenticación (requireAuth, requireAdmin)
+
+✅ **Servicio de Email (Brevo)**
+- Envío de códigos de verificación
+- Plantillas HTML personalizables
+- Soporte para password reset y bienvenida
+
+✅ **Validación con Zod**
+- Validación de registros, login, verificación
+- Mensajes de error descriptivos
+
+✅ **Endpoints REST funcionando**
+- POST `/api/auth/register` - Registrar usuario
+- POST `/api/auth/login` - Iniciar sesión
+- POST `/api/auth/verify-email` - Verificar email
+- POST `/api/auth/request-password-reset` - Solicitar reseteo
+- POST `/api/auth/reset-password` - Resetear contraseña
+- GET `/api/auth/me` - Obtener perfil (protegido)
+
+✅ **Manejo de errores**
+- Middleware global de errores
+- Respuestas consistentes
+- 404 para rutas no encontradas
+
+## 🔜 Próximos Pasos
+
+1. Implementar controladores de torneos, rankings, comentarios
+2. Agregar paginación a los listados
+3. Documentación API con Swagger/OpenAPI
+4. Integración con Cloudinary para avatares
+5. Tests unitarios y de integración
+6. Rate limiting para prevenir abuso
 
 ## 📚 Recursos
 

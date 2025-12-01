@@ -69,6 +69,7 @@ export async function createUser(data: CreateUserInput) {
       lastName: true,
       avatarUrl: true,
       role: true,
+      emailVerified: true,
       createdAt: true,
     },
   });
