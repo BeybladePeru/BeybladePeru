@@ -33,7 +33,7 @@ async function main() {
   const adminPassword = await bcrypt.hash("admin123", 10);
   const userPassword = await bcrypt.hash("user123", 10);
 
-  // Admin (beyderId se genera virtualmente en el backend)
+  // Admin
   const admin = await prisma.user.create({
     data: {
       email: "admin@beybladeperu.com",
@@ -42,7 +42,14 @@ async function main() {
       firstName: "Administrador",
       lastName: "Sistema",
       role: "ADMIN",
+      bleyderId: "TEMP",
     },
+  });
+
+  // Actualizar con bleyderId correcto
+  await prisma.user.update({
+    where: { id: admin.id },
+    data: { bleyderId: `BPR-${String(admin.id).padStart(6, "0")}` },
   });
 
   // Usuarios de ejemplo
@@ -53,7 +60,12 @@ async function main() {
       nickname: "JuanBlader",
       firstName: "Juan",
       lastName: "Pérez",
+      bleyderId: "TEMP",
     },
+  });
+  await prisma.user.update({
+    where: { id: user1.id },
+    data: { bleyderId: `BPR-${String(user1.id).padStart(6, "0")}` },
   });
 
   const user2 = await prisma.user.create({
@@ -63,7 +75,12 @@ async function main() {
       nickname: "MariaStorm",
       firstName: "María",
       lastName: "González",
+      bleyderId: "TEMP",
     },
+  });
+  await prisma.user.update({
+    where: { id: user2.id },
+    data: { bleyderId: `BPR-${String(user2.id).padStart(6, "0")}` },
   });
 
   const user3 = await prisma.user.create({
@@ -73,7 +90,12 @@ async function main() {
       nickname: "CarlosX",
       firstName: "Carlos",
       lastName: "Rodríguez",
+      bleyderId: "TEMP",
     },
+  });
+  await prisma.user.update({
+    where: { id: user3.id },
+    data: { bleyderId: `BPR-${String(user3.id).padStart(6, "0")}` },
   });
 
   console.log(`✅ Creados 4 usuarios (1 admin, 3 beybladers)`);

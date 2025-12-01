@@ -1,0 +1,19 @@
+import { Router, Request, Response } from "express";
+import { prisma } from "../../database/src/lib/prisma";
+
+const userTestRouter = Router();
+
+userTestRouter.get("/test", async (req: Request, res: Response) => {
+  try {
+    // Obtener el primer usuario real de la base de datos
+    const user = await prisma.user.findFirst();
+    if (!user) {
+      return res.status(404).json({ success: false, message: "No hay usuarios en la base de datos." });
+    }
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Error al obtener usuario.", error });
+  }
+});
+
+export default userTestRouter;

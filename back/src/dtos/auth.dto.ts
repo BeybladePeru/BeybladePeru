@@ -29,7 +29,7 @@ export interface ResetPasswordDTO {
 export interface AuthResponseDTO {
   user: {
     id: number;
-    beyderId: string;
+    bleyderId: string;
     email: string;
     nickname: string;
     firstName: string;

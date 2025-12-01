@@ -14,7 +14,7 @@ import { errorHandler, notFound } from "./middlewares/error.middleware";
 dotenv.config();
 
 const app: Application = express();
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.PORT || 3000;
 
 // ============================================
 // MIDDLEWARES GLOBALES

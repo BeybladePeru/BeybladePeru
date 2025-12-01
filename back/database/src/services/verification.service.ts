@@ -7,8 +7,9 @@
  * - Autenticación de dos factores
  */
 
-import { prisma } from "../lib/prisma";
-import { TokenType } from "@prisma/client";
+import { prisma, $Enums } from "../lib/prisma";
+
+type TokenType = $Enums.TokenType;
 
 /**
  * Genera un código aleatorio de 6 dígitos
@@ -30,7 +31,7 @@ function generateVerificationCode(): string {
 export async function createVerificationToken(
   userId: number,
   type: TokenType,
-  expiresInMinutes: number = 15
+  expiresInMinutes: number = 6
 ) {
   // Invalidar tokens previos del mismo tipo para este usuario
   await prisma.verificationToken.updateMany({

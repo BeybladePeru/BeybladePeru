@@ -5,7 +5,6 @@ import { createVerificationToken, validateVerificationCode, verifyUserEmail } fr
 import { hashPassword, comparePassword } from "../utils/bcrypt.util";
 import { generateToken } from "../utils/jwt.util";
 import { sendVerificationCode, sendPasswordResetCode, sendWelcomeEmail } from "../utils/email.util";
-import { generateBeyderId } from "../../database/src/services/user.service";
 import { prisma } from "../../database/src/lib/prisma";
 
 /**
@@ -64,7 +63,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
     const response: AuthResponseDTO = {
       user: {
         id: user.id,
-        beyderId: generateBeyderId(user.id),
+        bleyderId: user.bleyderId,
         email: user.email,
         nickname: user.nickname,
         firstName: user.firstName,
@@ -125,7 +124,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     const response: AuthResponseDTO = {
       user: {
         id: user.id,
-        beyderId: generateBeyderId(user.id),
+        bleyderId: user.bleyderId,
         email: user.email,
         nickname: user.nickname,
         firstName: user.firstName,
@@ -260,6 +259,7 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
       where: { id: req.user.id },
       select: {
         id: true,
+        bleyderId: true,
         email: true,
         nickname: true,
         firstName: true,
@@ -280,10 +280,7 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
 
     res.json({
       success: true,
-      data: {
-        ...user,
-        beyderId: generateBeyderId(user.id),
-      },
+      data: user,
     });
   } catch (error) {
     next(error);

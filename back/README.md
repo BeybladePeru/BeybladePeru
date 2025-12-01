@@ -84,7 +84,7 @@ Variables importantes:
 - `DATABASE_URL`: conexión a MySQL
 - `JWT_SECRET`: clave secreta para JWT (min 32 caracteres)
 - `BREVO_API_KEY`: API key de Brevo ([crear cuenta aquí](https://www.brevo.com/))
-- `PORT`: puerto del servidor (default: 4000)
+- `PORT`: puerto del servidor (default: 3000)
 
 ### 3. Crear la base de datos
 
@@ -112,7 +112,7 @@ npm run prisma:seed
 npm run dev
 ```
 
-El servidor estará en: `http://localhost:4000`
+El servidor estará en: `http://localhost:3000`
 
 ### 7. **Probar la API sin frontend**
 
@@ -122,7 +122,7 @@ Lee la guía completa en **[TESTING.md](./TESTING.md)** con ejemplos de cURL, Po
 
 ### User
 - Beybladers y administradores
-- Beyder ID único (formato: BPR-000001)
+- Bleyder ID único (formato: BPR-000001)
 - **Sin campo totalPoints**: los puntos se calculan dinámicamente
 
 ### Tournament

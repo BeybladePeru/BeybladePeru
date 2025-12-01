@@ -43,7 +43,7 @@ export interface VerifyEmailDTO {
 export interface AuthResponseDTO {
   user: {
     id: number;
-    beyderId: string;
+    bleyderId: string;
     email: string;
     nickname: string;
     emailVerified: boolean;

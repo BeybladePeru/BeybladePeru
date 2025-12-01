@@ -31,7 +31,7 @@ Esta guía te muestra cómo probar la API REST **sin necesidad de un frontend**.
 npm run dev
 ```
 
-El servidor estará en: `http://localhost:4000`
+El servidor estará en: `http://localhost:3000`
 
 ## 🧪 Probar endpoints
 
@@ -39,12 +39,12 @@ El servidor estará en: `http://localhost:4000`
 
 #### 1. Health Check
 ```powershell
-curl http://localhost:4000/health
+curl http://localhost:3000/health
 ```
 
 #### 2. Registrar usuario
 ```powershell
-curl -X POST http://localhost:4000/api/auth/register `
+curl -X POST http://localhost:3000/api/auth/register `
   -H "Content-Type: application/json" `
   -d '{
     "email": "test@example.com",
@@ -62,7 +62,7 @@ curl -X POST http://localhost:4000/api/auth/register `
   "data": {
     "user": {
       "id": 5,
-      "beyderId": "BPR-000005",
+      "bleyderId": "BPR-000005",
       "email": "test@example.com",
       "nickname": "testuser",
       "emailVerified": false
@@ -77,7 +77,7 @@ curl -X POST http://localhost:4000/api/auth/register `
 
 #### 3. Verificar email
 ```powershell
-curl -X POST http://localhost:4000/api/auth/verify-email `
+curl -X POST http://localhost:3000/api/auth/verify-email `
   -H "Content-Type: application/json" `
   -d '{
     "userId": 5,
@@ -87,7 +87,7 @@ curl -X POST http://localhost:4000/api/auth/verify-email `
 
 #### 4. Login
 ```powershell
-curl -X POST http://localhost:4000/api/auth/login `
+curl -X POST http://localhost:3000/api/auth/login `
   -H "Content-Type: application/json" `
   -d '{
     "email": "test@example.com",
@@ -100,13 +100,13 @@ curl -X POST http://localhost:4000/api/auth/login `
 #### 5. Obtener perfil (endpoint protegido)
 ```powershell
 # Reemplaza <TOKEN> con el token JWT obtenido en login
-curl http://localhost:4000/api/auth/me `
+curl http://localhost:3000/api/auth/me `
   -H "Authorization: Bearer <TOKEN>"
 ```
 
 #### 6. Solicitar reseteo de contraseña
 ```powershell
-curl -X POST http://localhost:4000/api/auth/request-password-reset `
+curl -X POST http://localhost:3000/api/auth/request-password-reset `
   -H "Content-Type: application/json" `
   -d '{
     "email": "test@example.com"
@@ -115,7 +115,7 @@ curl -X POST http://localhost:4000/api/auth/request-password-reset `
 
 #### 7. Resetear contraseña
 ```powershell
-curl -X POST http://localhost:4000/api/auth/reset-password `
+curl -X POST http://localhost:3000/api/auth/reset-password `
   -H "Content-Type: application/json" `
   -d '{
     "userId": 5,
@@ -130,7 +130,7 @@ curl -X POST http://localhost:4000/api/auth/reset-password `
 
 1. **Importar colección** (próximamente habrá un archivo JSON para importar)
 2. **Configurar variables**:
-   - `baseUrl`: `http://localhost:4000`
+  - `baseUrl`: `http://localhost:3000`
    - `token`: (se actualizará automáticamente al hacer login)
 
 ---
@@ -141,10 +141,10 @@ Instala la extensión [REST Client](https://marketplace.visualstudio.com/items?i
 
 ```http
 ### Health Check
-GET http://localhost:4000/health
+GET http://localhost:3000/health
 
 ### Registrar usuario
-POST http://localhost:4000/api/auth/register
+POST http://localhost:3000/api/auth/register
 Content-Type: application/json
 
 {
@@ -156,7 +156,7 @@ Content-Type: application/json
 }
 
 ### Login
-POST http://localhost:4000/api/auth/login
+POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 {
@@ -165,7 +165,7 @@ Content-Type: application/json
 }
 
 ### Verificar email
-POST http://localhost:4000/api/auth/verify-email
+POST http://localhost:3000/api/auth/verify-email
 Content-Type: application/json
 
 {
@@ -174,7 +174,7 @@ Content-Type: application/json
 }
 
 ### Obtener perfil (usa el token del login)
-GET http://localhost:4000/api/auth/me
+GET http://localhost:3000/api/auth/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 

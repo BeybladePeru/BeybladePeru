@@ -40,6 +40,7 @@ enum TokenType {
 // Usuario de la plataforma
 model User {
   id            Int                      @id @default(autoincrement())
+  bleyderId     String                   @unique // Bleyder ID único (formato: BPR-000001)
   email         String                   @unique
   password      String                   // Hash de la contraseña (bcrypt)
   nickname      String

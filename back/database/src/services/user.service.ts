@@ -22,36 +22,38 @@ interface CreateUserInput {
 }
 
 /**
- * Genera el Beyder ID a partir del ID del usuario
+ * Genera el Bleyder ID a partir del ID del usuario
  * Formato: BPR-000001, BPR-000023, etc.
  * 
  * @param userId - ID del usuario
- * @returns Beyder ID formateado
+ * @returns Bleyder ID formateado
  */
-export function generateBeyderId(userId: number): string {
+export function generateBleyderId(userId: number): string {
   return `BPR-${String(userId).padStart(6, "0")}`;
 }
 
 /**
  * Crea un nuevo usuario
  * 
- * El Beyder ID NO se almacena en la BD, se genera dinámicamente
+ * El Bleyder ID se almacena en la BD y se genera automáticamente
  * en el backend usando el ID del usuario.
  * 
  * Proceso:
  * 1. Hashea la contraseña con bcrypt (10 rounds - balance seguridad/performance)
- * 2. Crea el usuario
- * 3. Retorna el usuario con beyderId virtual generado
+ * 2. Crea el usuario sin bleyderId (se generará después)
+ * 3. Genera el bleyderId basado en el ID
+ * 4. Actualiza el usuario con el bleyderId
+ * 5. Retorna el usuario completo
  * 
  * @param data - Datos del usuario
- * @returns Usuario creado con beyderId virtual
+ * @returns Usuario creado con bleyderId
  */
 export async function createUser(data: CreateUserInput) {
   // Hash de la contraseña (10 rounds es el estándar recomendado)
   const hashedPassword = await bcrypt.hash(data.password, 10);
 
-  // Crear usuario
-  const user = await prisma.user.create({
+  // Crear usuario temporal sin bleyderId
+  const tempUser = await prisma.user.create({
     data: {
       email: data.email,
       password: hashedPassword,
@@ -60,9 +62,20 @@ export async function createUser(data: CreateUserInput) {
       lastName: data.lastName,
       role: data.role || "BEYBLADER",
       emailVerified: false, // Por defecto no verificado
+      bleyderId: "TEMP", // Temporal, se actualizará inmediatamente
     },
+  });
+
+  // Generar bleyderId basado en el ID
+  const bleyderId = generateBleyderId(tempUser.id);
+
+  // Actualizar con el bleyderId correcto
+  const user = await prisma.user.update({
+    where: { id: tempUser.id },
+    data: { bleyderId },
     select: {
       id: true,
+      bleyderId: true,
       email: true,
       nickname: true,
       firstName: true,
@@ -74,24 +87,21 @@ export async function createUser(data: CreateUserInput) {
     },
   });
 
-  // Generar beyderId virtual
-  return {
-    ...user,
-    beyderId: generateBeyderId(user.id),
-  };
+  return user;
 }
 
 /**
  * Obtiene un usuario por email
  * 
  * @param email - Email del usuario
- * @returns Usuario encontrado o null (con beyderId virtual)
+ * @returns Usuario encontrado o null (con bleyderId de la BD)
  */
 export async function getUserByEmail(email: string) {
   const user = await prisma.user.findUnique({
     where: { email },
     select: {
       id: true,
+      bleyderId: true,
       email: true,
       password: true, // Incluido para verificación de contraseña
       nickname: true,
@@ -103,25 +113,21 @@ export async function getUserByEmail(email: string) {
     },
   });
 
-  if (!user) return null;
-
-  return {
-    ...user,
-    beyderId: generateBeyderId(user.id),
-  };
+  return user;
 }
 
 /**
  * Obtiene un usuario por ID
  * 
  * @param id - ID del usuario
- * @returns Usuario encontrado o null (con beyderId virtual)
+ * @returns Usuario encontrado o null (con bleyderId de la BD)
  */
 export async function getUserById(id: number) {
   const user = await prisma.user.findUnique({
     where: { id },
     select: {
       id: true,
+      bleyderId: true,
       email: true,
       nickname: true,
       firstName: true,
@@ -132,12 +138,7 @@ export async function getUserById(id: number) {
     },
   });
 
-  if (!user) return null;
-
-  return {
-    ...user,
-    beyderId: generateBeyderId(user.id),
-  };
+  return user;
 }
 
 /**

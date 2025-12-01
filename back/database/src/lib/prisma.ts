@@ -7,7 +7,7 @@
  * Patrón Singleton: garantiza una sola conexión a la base de datos.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, $Enums } from "@prisma/client";
 
 // Declarar tipo global para evitar múltiples instancias en desarrollo
 declare global {
@@ -24,3 +24,6 @@ export const prisma = global.prisma || new PrismaClient({
 if (process.env.NODE_ENV !== "production") {
   global.prisma = prisma;
 }
+
+// Re-exportar enums para uso en servicios
+export { $Enums };
