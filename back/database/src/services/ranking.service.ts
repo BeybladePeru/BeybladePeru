@@ -5,12 +5,13 @@
  * NO se almacenan en la BD, se calculan en cada consulta.
  */
 
-import { prisma } from "../lib/prisma";
-import { TournamentCategory } from "@prisma/client";
+import { prisma, $Enums } from "../lib/prisma";
+
+type TournamentCategory = $Enums.TournamentCategory;
 
 interface RankingEntry {
   userId: number;
-  beyderId: string;
+  bleyderId: string;
   nickname: string;
   avatarUrl: string | null;
   totalPoints: number;
@@ -53,6 +54,7 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     },
     select: {
       id: true,
+      bleyderId: true,
       nickname: true,
       avatarUrl: true,
     },
@@ -65,7 +67,7 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     const user = userMap.get(up.userId)!;
     return {
       userId: user.id,
-      beyderId: `BPR-${String(user.id).padStart(6, "0")}`, // Virtual
+      bleyderId: user.bleyderId,
       nickname: user.nickname,
       avatarUrl: user.avatarUrl,
       totalPoints: up._sum.points || 0,
@@ -126,6 +128,7 @@ export async function getRankingByCategory(
     },
     select: {
       id: true,
+      bleyderId: true,
       nickname: true,
       avatarUrl: true,
     },
@@ -137,7 +140,7 @@ export async function getRankingByCategory(
     const user = userMap.get(up.userId)!;
     return {
       userId: user.id,
-      beyderId: `BPR-${String(user.id).padStart(6, "0")}`, // Virtual
+      bleyderId: user.bleyderId,
       nickname: user.nickname,
       avatarUrl: user.avatarUrl,
       totalPoints: up._sum.points || 0,

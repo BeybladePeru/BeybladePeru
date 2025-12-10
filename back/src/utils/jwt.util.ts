@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken";
+import jwt, { Secret, SignOptions } from "jsonwebtoken";
 
 interface JWTPayload {
   id: number;
@@ -6,15 +6,15 @@ interface JWTPayload {
   role: "BEYBLADER" | "ADMIN";
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+const JWT_SECRET: Secret = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
+const JWT_EXPIRES_IN: string | undefined = process.env.JWT_EXPIRES_IN || "7d";
 
 /**
  * Genera un token JWT
  */
 export function generateToken(payload: JWTPayload): string {
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN,
+    expiresIn: JWT_EXPIRES_IN as any,
   });
 }
 

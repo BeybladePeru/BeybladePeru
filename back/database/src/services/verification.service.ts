@@ -31,7 +31,7 @@ function generateVerificationCode(): string {
 export async function createVerificationToken(
   userId: number,
   type: TokenType,
-  expiresInMinutes: number = 6
+  expiresInMinutes: number = 15
 ) {
   // Invalidar tokens previos del mismo tipo para este usuario
   await prisma.verificationToken.updateMany({

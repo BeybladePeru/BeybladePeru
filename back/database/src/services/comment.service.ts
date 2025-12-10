@@ -31,7 +31,7 @@ export async function createComment(data: CreateCommentInput) {
       user: {
         select: {
           id: true,
-          beyderId: true,
+          bleyderId: true,
           nickname: true,
           avatarUrl: true,
         },

@@ -163,7 +163,7 @@ export async function getUserTotalPoints(userId: number): Promise<number> {
  * Obtiene el perfil completo de un usuario con puntos y estadísticas
  * 
  * @param userId - ID del usuario
- * @returns Perfil completo del usuario (con beyderId virtual)
+ * @returns Perfil completo del usuario con bleyderId desde la BD
  */
 export async function getUserProfile(userId: number) {
   const user = await getUserById(userId);
