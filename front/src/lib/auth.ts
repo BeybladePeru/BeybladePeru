@@ -1,0 +1,96 @@
+/**
+ * Funciones de autenticación para el frontend
+ */
+
+import api from "./api";
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  nickname: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface LoginData {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  data: {
+    user: {
+      id: number;
+      bleyderId: string;
+      email: string;
+      nickname: string;
+      firstName: string;
+      lastName: string;
+      role: string;
+      emailVerified: boolean;
+      createdAt: string;
+    };
+    token: string;
+  };
+  message?: string;
+}
+
+/**
+ * Registrar nuevo usuario
+ */
+export async function register(data: RegisterData): Promise<AuthResponse> {
+  const response = await api.post("/api/auth/register", data);
+  
+  // Guardar token en localStorage
+  if (response.data.success && response.data.data.token) {
+    localStorage.setItem("auth_token", response.data.data.token);
+  }
+  
+  return response.data;
+}
+
+/**
+ * Iniciar sesión
+ */
+export async function login(data: LoginData): Promise<AuthResponse> {
+  const response = await api.post("/api/auth/login", data);
+  
+  // Guardar token en localStorage
+  if (response.data.success && response.data.data.token) {
+    localStorage.setItem("auth_token", response.data.data.token);
+  }
+  
+  return response.data;
+}
+
+/**
+ * Verificar email con código
+ */
+export async function verifyEmail(userId: number, code: string) {
+  const response = await api.post("/api/auth/verify-email", { userId, code });
+  return response.data;
+}
+
+/**
+ * Obtener perfil del usuario actual
+ */
+export async function getProfile() {
+  const response = await api.get("/api/auth/me");
+  return response.data;
+}
+
+/**
+ * Cerrar sesión
+ */
+export function logout() {
+  localStorage.removeItem("auth_token");
+  window.location.href = "/login";
+}
+
+/**
+ * Verificar si el usuario está autenticado
+ */
+export function isAuthenticated(): boolean {
+  return !!localStorage.getItem("auth_token");
+}
