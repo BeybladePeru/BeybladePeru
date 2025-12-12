@@ -8,6 +8,30 @@ Frontend de la plataforma BeybladePeru construido con Next.js 16, TypeScript y T
 - **Lenguaje**: TypeScript
 - **Estilos**: Tailwind CSS v4
 - **HTTP Client**: Axios
+- **Iconos**: Lucide React
+
+## 📁 Estructura del Proyecto
+
+```
+front/
+├── src/
+│   ├── app/              # App Router de Next.js
+│   │   ├── page.tsx      # Página principal
+│   │   ├── test/         # Página de prueba de conexión
+│   │   ├── layout.tsx    # Layout principal
+│   │   └── globals.css   # Estilos globales con Tailwind v4
+│   ├── components/
+│   │   ├── sections/     # Secciones de la landing (Header, Hero, etc.)
+│   │   └── ui/          # Componentes reutilizables
+│   ├── lib/
+│   │   ├── api.ts       # Cliente Axios configurado
+│   │   ├── auth.ts      # Funciones de autenticación
+│   │   └── data/        # Datos estáticos (torneos, comunidad, hero)
+│   └── types/
+│       └── index.ts     # Tipos TypeScript
+├── public/              # Archivos estáticos
+└── package.json
+```
 
 ## 🚀 Instalación y Configuración
 
@@ -19,7 +43,7 @@ npm install
 
 ### 2. Configurar variables de entorno
 
-Edita `.env.local`:
+Crea `.env.local` en la raíz del proyecto:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3000
 ```
@@ -39,17 +63,74 @@ Este proyecto usa **Tailwind CSS v4**, que tiene una arquitectura diferente a v3
 - ✅ NO necesitas `tailwind.config.js`
 - ✅ La configuración va en `globals.css` con `@theme inline`
 - ✅ NO ejecutes `tailwindcss init` (ese comando es de v3)
+- ✅ Soporte para variables CSS nativas y tokens de diseño
 
 ## 🔌 Conexión con el Backend
 
-Archivos importantes:
-- `src/lib/api.ts` - Cliente de Axios configurado
-- `src/lib/auth.ts` - Funciones de autenticación
+### Archivos importantes:
+- `src/lib/api.ts` - Cliente de Axios con interceptores JWT
+- `src/lib/auth.ts` - Funciones de autenticación (register, login, verifyEmail, getProfile, logout)
+
+### Funciones disponibles:
+
+```typescript
+import { register, login, verifyEmail, getProfile, logout, isAuthenticated } from '@/lib/auth';
+
+// Registrar usuario
+const response = await register({ email, password, nickname, firstName, lastName });
+
+// Login
+const response = await login({ email, password });
+
+// Verificar email
+await verifyEmail(userId, code);
+
+// Obtener perfil
+const profile = await getProfile();
+
+// Cerrar sesión
+logout();
+
+// Verificar si está autenticado
+if (isAuthenticated()) { /* ... */ }
+```
 
 ## 🧪 Probar la Conexión
 
-1. Backend corriendo en `http://localhost:3000`
-2. Visita `http://localhost:3001/test`
+1. Asegúrate de que el backend esté corriendo en `http://localhost:3000`
+2. Visita `http://localhost:3001/test` para verificar la conexión
+3. Deberías ver el health check del backend
+
+## 📦 Componentes Principales
+
+### Secciones
+- **Header**: Navegación principal con login
+- **Hero**: Banner principal con estadísticas
+- **Tournaments**: Lista de torneos con inscripciones
+- **Community**: Links a redes sociales y comunidad
+- **Footer**: Pie de página
+- **LoginModal**: Modal de login/registro
+
+### UI
+- **ImageWithFallback**: Componente de imagen con fallback
+
+## 🔄 Estado Actual
+
+✅ Frontend configurado y funcional en puerto 3001
+✅ Conexión con backend establecida
+✅ Sistema de autenticación integrado
+✅ Diseño responsive con Tailwind CSS v4
+✅ Componentes modulares y reutilizables
+✅ Página de prueba de conexión
+
+## 🔜 Próximos Pasos
+
+1. Implementar flujo completo de registro y login
+2. Páginas de torneos y rankings
+3. Dashboard de usuario
+4. Sistema de comentarios
+5. Integración con Cloudinary para imágenes
+6. Optimización de rendimiento y SEO
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 

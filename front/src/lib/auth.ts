@@ -77,7 +77,13 @@ export async function verifyEmail(userId: number, code: string) {
  */
 export async function getProfile() {
   const response = await api.get("/api/auth/me");
-  return response.data;
+  
+  // Verificar que la respuesta tenga los datos esperados
+  if (response.data && response.data.success && response.data.data) {
+    return response.data.data;
+  }
+  
+  throw new Error("No se pudo obtener el perfil del usuario");
 }
 
 /**
@@ -85,7 +91,7 @@ export async function getProfile() {
  */
 export function logout() {
   localStorage.removeItem("auth_token");
-  window.location.href = "/login";
+  window.location.href = "/";
 }
 
 /**

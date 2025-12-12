@@ -31,10 +31,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expirado o inválido - redirigir a login
+      // Token expirado o inválido - redirigir a home
       if (typeof window !== "undefined") {
         localStorage.removeItem("auth_token");
-        window.location.href = "/login";
+        window.location.href = "/";
       }
     }
     return Promise.reject(error);
