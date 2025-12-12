@@ -60,9 +60,12 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
     try {
       await login(loginForm);
+      // Login exitoso - cerrar modal y recargar página
       onClose();
+      window.location.reload();
     } catch (err) {
-      // Error manejado por el hook
+      // Error manejado por el hook - mantener modal abierto
+      // El error ya está en el estado del hook
     }
   };
 
@@ -195,6 +198,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                     : "border-blue-600/50 focus:border-blue-400"
                 } focus:outline-none transition-colors`}
                 placeholder="tu@email.com"
+                autoComplete="email"
                 disabled={isLoading}
               />
               {validationErrors.email && (
@@ -322,6 +326,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                     : "border-blue-600/50 focus:border-blue-400"
                 } focus:outline-none transition-colors`}
                 placeholder="tu@email.com"
+                autoComplete="email"
                 disabled={isLoading}
               />
               {validationErrors.email && (

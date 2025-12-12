@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { User, LogOut, Settings, Trophy } from "lucide-react";
+import { User, LogOut, Settings, Trophy, Shield } from "lucide-react";
 import { logout } from "@/lib/auth";
 
 interface UserDropdownProps {
@@ -10,6 +10,7 @@ interface UserDropdownProps {
     nickname: string;
     email: string;
     avatarUrl?: string;
+    role?: string;
   };
 }
 
@@ -100,6 +101,20 @@ export function UserDropdown({ user }: UserDropdownProps) {
 
           {/* Menu items */}
           <div className="py-2">
+            {/* Panel de Admin (solo para admins) */}
+            {user.role === "ADMIN" && (
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  router.push("/admin");
+                }}
+                className="w-full px-4 py-2 text-left text-blue-400 hover:bg-blue-500/10 transition-colors flex items-center gap-3"
+              >
+                <Shield className="w-4 h-4" />
+                Panel de Admin
+              </button>
+            )}
+
             <button
               onClick={handleGoToProfile}
               className="w-full px-4 py-2 text-left text-gray-300 hover:bg-slate-800/50 hover:text-white transition-colors flex items-center gap-3"

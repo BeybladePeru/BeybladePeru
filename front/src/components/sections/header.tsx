@@ -10,6 +10,7 @@ interface UserProfile {
   nickname: string;
   email: string;
   avatarUrl?: string;
+  role?: string;
 }
 
 export function Header() {
@@ -42,14 +43,19 @@ export function Header() {
             nickname: response.nickname,
             email: response.email,
             avatarUrl: response.avatarUrl || undefined,
+            role: response.role || "USER",
           });
         } else {
           console.error("Perfil incompleto:", response);
+          // Token inválido - limpiar localStorage
+          localStorage.removeItem("auth_token");
           setIsAuth(false);
           setUserProfile(null);
         }
       } catch (error) {
         console.error("Error al cargar perfil:", error);
+        // Token expirado o inválido - limpiar localStorage
+        localStorage.removeItem("auth_token");
         setIsAuth(false);
         setUserProfile(null);
       }

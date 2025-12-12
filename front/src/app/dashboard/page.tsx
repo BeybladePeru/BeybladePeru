@@ -38,13 +38,8 @@ export default function DashboardPage() {
           return;
         }
 
-        const response = await getProfile();
-        
-        if (response.success) {
-          setProfile(response.data);
-        } else {
-          throw new Error("No se pudo cargar el perfil");
-        }
+        const userData = await getProfile();
+        setProfile(userData);
       } catch (err: any) {
         setError(err.message || "Error al cargar el perfil");
         // Si el token es inválido, redirigir al home

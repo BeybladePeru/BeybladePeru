@@ -34,8 +34,8 @@ export function useAuth(): UseAuthResult {
         throw new Error(response.message || "Error en el login");
       }
 
-      // Recargar la página para actualizar el estado de autenticación
-      window.location.reload();
+      // No recargar la página - dejar que el componente maneje el cierre
+      // El token ya está guardado en localStorage por loginService
     } catch (err: any) {
       const errorMessage = err.response?.data?.error || err.message || "Error al iniciar sesión";
       setError(errorMessage);
