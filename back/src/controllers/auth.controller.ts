@@ -106,6 +106,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
     // Verificar contraseña
     const isPasswordValid = await comparePassword(data.password, user.password);
+    
     if (!isPasswordValid) {
       return res.status(401).json({
         success: false,
@@ -142,6 +143,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       message: "Login exitoso",
     });
   } catch (error) {
+    console.error('[LOGIN] Error en login:', error);
     next(error);
   }
 }
@@ -216,8 +218,17 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
   try {
     const data: ResetPasswordDTO = req.body;
 
+    // Buscar usuario por email
+    const user = await getUserByEmail(data.email);
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        error: "Usuario no encontrado",
+      });
+    }
+
     // Validar código
-    const isValid = await validateVerificationCode(data.userId, data.code, "PASSWORD_RESET");
+    const isValid = await validateVerificationCode(user.id, data.code, "PASSWORD_RESET");
     if (!isValid) {
       return res.status(400).json({
         success: false,
@@ -230,7 +241,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 
     // Actualizar contraseña
     await prisma.user.update({
-      where: { id: data.userId },
+      where: { id: user.id },
       data: { password: hashedPassword },
     });
 
@@ -286,3 +297,52 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
     next(error);
   }
 }
+
+/**
+ * Reenviar código de verificación de email
+ */
+export async function resendVerificationCode(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { userId } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de usuario requerido",
+      });
+    }
+
+    // Buscar usuario
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: "Usuario no encontrado",
+      });
+    }
+
+    if (user.emailVerified) {
+      return res.status(400).json({
+        success: false,
+        error: "El email ya está verificado",
+      });
+    }
+
+    // Crear nuevo token de verificación
+    const verificationToken = await createVerificationToken(user.id, "EMAIL_VERIFICATION");
+
+    // Enviar email de verificación
+    await sendVerificationCode(user.email, verificationToken.code);
+
+    res.json({
+      success: true,
+      message: "Código de verificación reenviado",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+

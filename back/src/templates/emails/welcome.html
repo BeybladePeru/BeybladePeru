@@ -3,20 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bienvenido - BeybladePeru</title>
+  <title>Bienvenido - Federación Peruana de Beyblade</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <!-- Plantilla de bienvenida en blanco -->
-  <!-- Personaliza esta plantilla según tus necesidades -->
-  
   <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f4f4; padding: 20px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px;">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden;">
+          <!-- Header -->
           <tr>
-            <td style="padding: 40px;">
-              <h1>{{TITLE}}</h1>
-              <p>{{MESSAGE}}</p>
+            <td style="background-color: #1a1a1a; padding: 30px; text-align: center;">
+              <h1 style="color: #ffffff; margin: 0; font-size: 24px;">Federación Peruana de Beyblade</h1>
+            </td>
+          </tr>
+          
+          <!-- Content -->
+          <tr>
+            <td style="padding: 40px 30px;">
+              <h2 style="color: #333333; margin: 0 0 20px 0;">{{TITLE}}</h2>
+              <p style="color: #666666; line-height: 1.6; margin: 0 0 20px 0;">
+                {{MESSAGE}}
+              </p>
+              
+              <!-- Welcome Box -->
+              <div style="background-color: #e3f2fd; border-left: 4px solid #2196f3; padding: 20px; margin: 30px 0;">
+                <p style="color: #1976d2; margin: 0; font-size: 16px;">
+                  🎉 Tu cuenta ha sido verificada exitosamente. ¡Ya puedes disfrutar de todos nuestros servicios!
+                </p>
+              </div>
+              
+              <p style="color: #666666; line-height: 1.6; margin: 20px 0 0 0;">
+                Únete a nuestra comunidad de beybladers y participa en torneos emocionantes.
+              </p>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f8f8f8; padding: 20px; text-align: center;">
+              <p style="color: #999999; margin: 0; font-size: 12px;">
+                © {{YEAR}} Federación Peruana de Beyblade. Todos los derechos reservados.
+              </p>
             </td>
           </tr>
         </table>

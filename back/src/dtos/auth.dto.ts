@@ -21,7 +21,7 @@ export interface RequestPasswordResetDTO {
 }
 
 export interface ResetPasswordDTO {
-  userId: number;
+  email: string;
   code: string;
   newPassword: string;
 }

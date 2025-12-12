@@ -6,6 +6,7 @@ import {
   requestPasswordReset,
   resetPassword,
   getMe,
+  resendVerificationCode,
 } from "../controllers/auth.controller";
 import {
   validateRegister,
@@ -15,18 +16,20 @@ import {
   validateResetPassword,
 } from "../validators/auth.validator";
 import { requireAuth } from "../middlewares/auth.middleware";
+import { rateLimitResendCode, rateLimitAuth } from "../middlewares/rate-limit.middleware";
 
 const router = Router();
 
-// Registro y autenticación
-router.post("/register", validateRegister, register);
-router.post("/login", validateLogin, login);
+// Registro y autenticación con rate limiting
+router.post("/register", rateLimitAuth, validateRegister, register);
+router.post("/login", rateLimitAuth, validateLogin, login);
 
 // Verificación de email
 router.post("/verify-email", validateVerifyEmail, verifyEmail);
+router.post("/resend-verification", rateLimitResendCode, resendVerificationCode);
 
-// Recuperación de contraseña
-router.post("/request-password-reset", validateRequestPasswordReset, requestPasswordReset);
+// Recuperación de contraseña con rate limiting
+router.post("/request-password-reset", rateLimitAuth, validateRequestPasswordReset, requestPasswordReset);
 router.post("/reset-password", validateResetPassword, resetPassword);
 
 // Obtener perfil del usuario autenticado

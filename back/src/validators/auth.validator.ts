@@ -41,7 +41,7 @@ export const requestPasswordResetSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  userId: z.number().int().positive("ID de usuario inválido"),
+  email: z.string().email("Email inválido"),
   code: z
     .string()
     .length(6, "El código debe tener 6 dígitos")
