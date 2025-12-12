@@ -10,7 +10,6 @@
  */
 
 import { prisma } from "../lib/prisma";
-import bcrypt from "bcrypt";
 
 interface CreateUserInput {
   email: string;
@@ -49,14 +48,14 @@ export function generateBleyderId(userId: number): string {
  * @returns Usuario creado con bleyderId
  */
 export async function createUser(data: CreateUserInput) {
-  // Hash de la contraseña (10 rounds es el estándar recomendado)
-  const hashedPassword = await bcrypt.hash(data.password, 10);
+  // La contraseña ya viene hasheada desde el controlador
+  // NO hashear de nuevo para evitar doble hash
 
   // Crear usuario temporal sin bleyderId
   const tempUser = await prisma.user.create({
     data: {
       email: data.email,
-      password: hashedPassword,
+      password: data.password, // Ya está hasheada
       nickname: data.nickname,
       firstName: data.firstName,
       lastName: data.lastName,

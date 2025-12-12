@@ -36,6 +36,11 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 
     // Hashear contraseña
     const hashedPassword = await hashPassword(data.password);
+    
+    console.log('[REGISTRO] Email:', data.email);
+    console.log('[REGISTRO] Contraseña original:', data.password);
+    console.log('[REGISTRO] Hash generado (longitud):', hashedPassword.length);
+    console.log('[REGISTRO] Hash generado:', hashedPassword);
 
     // Crear usuario
     const user = await createUser({
@@ -92,27 +97,39 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const data: LoginDTO = req.body;
 
+    console.log('[LOGIN] Intento de login para:', data.email);
+    console.log('[LOGIN] Contraseña proporcionada:', data.password);
+
     // Buscar usuario
     const user = await prisma.user.findUnique({
       where: { email: data.email },
     });
     
     if (!user) {
+      console.log('[LOGIN] Usuario no encontrado');
       return res.status(401).json({
         success: false,
         error: "Credenciales inválidas",
       });
     }
 
+    console.log('[LOGIN] Usuario encontrado, hash en DB:', user.password);
+    console.log('[LOGIN] Hash length:', user.password.length);
+
     // Verificar contraseña
     const isPasswordValid = await comparePassword(data.password, user.password);
     
+    console.log('[LOGIN] Resultado de comparePassword:', isPasswordValid);
+    
     if (!isPasswordValid) {
+      console.log('[LOGIN] Contraseña inválida');
       return res.status(401).json({
         success: false,
         error: "Credenciales inválidas",
       });
     }
+
+    console.log('[LOGIN] Login exitoso para:', user.email);
 
     // Generar JWT
     const token = generateToken({
