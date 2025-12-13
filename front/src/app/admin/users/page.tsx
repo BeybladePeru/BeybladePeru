@@ -55,10 +55,10 @@ export default function UsersPage() {
         <div className="bg-slate-900 border border-blue-600/30 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-gray-400 text-sm mb-1">Verificados</p>
-              <p className="text-2xl font-bold text-white">195</p>
+              <p className="text-gray-400 text-sm mb-1">Administradores</p>
+              <p className="text-2xl font-bold text-white">5</p>
             </div>
-            <Shield className="w-10 h-10 text-green-400/50" />
+            <Shield className="w-10 h-10 text-purple-400/50" />
           </div>
         </div>
 
@@ -77,10 +77,9 @@ export default function UsersPage() {
       <div className="bg-slate-900 border border-blue-600/30 rounded-lg overflow-hidden">
         {/* Header de tabla */}
         <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-slate-800/50 border-b border-blue-600/20 text-sm font-semibold text-gray-300">
-          <div className="col-span-3">Usuario</div>
-          <div className="col-span-3">Email</div>
+          <div className="col-span-4">Usuario</div>
+          <div className="col-span-4">Email</div>
           <div className="col-span-2">Rol</div>
-          <div className="col-span-2">Estado</div>
           <div className="col-span-2">Acciones</div>
         </div>
 
@@ -88,7 +87,7 @@ export default function UsersPage() {
         <div className="divide-y divide-blue-600/10">
           {/* Usuario 1 */}
           <div className="grid grid-cols-12 gap-4 px-6 py-4 hover:bg-slate-800/30 transition-colors">
-            <div className="col-span-3 flex items-center gap-3">
+            <div className="col-span-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-semibold text-sm">
                 JD
               </div>
@@ -97,7 +96,7 @@ export default function UsersPage() {
                 <p className="text-gray-400 text-xs">ID: #BPR001</p>
               </div>
             </div>
-            <div className="col-span-3 flex items-center">
+            <div className="col-span-4 flex items-center">
               <div className="flex items-center gap-2 text-gray-300">
                 <Mail className="w-4 h-4 text-gray-400" />
                 <span className="text-sm">john@example.com</span>
@@ -106,12 +105,6 @@ export default function UsersPage() {
             <div className="col-span-2 flex items-center">
               <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs font-medium">
                 ADMIN
-              </span>
-            </div>
-            <div className="col-span-2 flex items-center">
-              <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-medium flex items-center gap-1">
-                <Shield className="w-3 h-3" />
-                Verificado
               </span>
             </div>
             <div className="col-span-2 flex items-center gap-2">
@@ -126,7 +119,7 @@ export default function UsersPage() {
 
           {/* Usuario 2 */}
           <div className="grid grid-cols-12 gap-4 px-6 py-4 hover:bg-slate-800/30 transition-colors">
-            <div className="col-span-3 flex items-center gap-3">
+            <div className="col-span-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-purple-700 flex items-center justify-center text-white font-semibold text-sm">
                 MS
               </div>
@@ -135,7 +128,7 @@ export default function UsersPage() {
                 <p className="text-gray-400 text-xs">ID: #BPR002</p>
               </div>
             </div>
-            <div className="col-span-3 flex items-center">
+            <div className="col-span-4 flex items-center">
               <div className="flex items-center gap-2 text-gray-300">
                 <Mail className="w-4 h-4 text-gray-400" />
                 <span className="text-sm">maria@example.com</span>
@@ -144,12 +137,6 @@ export default function UsersPage() {
             <div className="col-span-2 flex items-center">
               <span className="px-3 py-1 bg-gray-500/20 text-gray-400 rounded-full text-xs font-medium">
                 USER
-              </span>
-            </div>
-            <div className="col-span-2 flex items-center">
-              <span className="px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-xs font-medium flex items-center gap-1">
-                <Shield className="w-3 h-3" />
-                Verificado
               </span>
             </div>
             <div className="col-span-2 flex items-center gap-2">

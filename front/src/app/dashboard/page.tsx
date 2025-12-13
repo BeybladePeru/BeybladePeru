@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getProfile, logout } from "@/lib/auth";
 import { Loader2, LogOut, User, Trophy, Calendar, Award, Home, ArrowLeft } from "lucide-react";
+import { AvatarUpload } from "@/components/profile/avatar-upload";
 
 interface UserProfile {
   id: number;
@@ -59,6 +60,22 @@ export default function DashboardPage() {
    */
   const handleLogout = () => {
     logout();
+  };
+
+  /**
+   * Maneja el cambio de avatar
+   */
+  const handleAvatarChange = async (newAvatarUrl: string) => {
+    // Actualizar el estado local inmediatamente para feedback visual
+    setProfile(prev => prev ? { ...prev, avatarUrl: newAvatarUrl } : null);
+    
+    // Recargar el perfil completo desde el servidor
+    try {
+      const userData = await getProfile();
+      setProfile(userData);
+    } catch (error) {
+      console.error('Error al recargar perfil:', error);
+    }
   };
 
   if (isLoading) {
@@ -121,18 +138,13 @@ export default function DashboardPage() {
           {/* Profile Card */}
           <div className="bg-slate-900 rounded-sm border border-blue-600/30 p-8 mb-6">
             <div className="flex items-start gap-6">
-              {/* Avatar */}
-              <div className="w-24 h-24 bg-blue-500/10 rounded-full flex items-center justify-center border-2 border-blue-400">
-                {profile.avatarUrl ? (
-                  <img
-                    src={profile.avatarUrl}
-                    alt={profile.nickname}
-                    className="w-full h-full rounded-full object-cover"
-                  />
-                ) : (
-                  <User className="w-12 h-12 text-blue-400" />
-                )}
-              </div>
+              {/* Avatar with upload */}
+              <AvatarUpload 
+                currentAvatarUrl={profile.avatarUrl}
+                nickname={profile.nickname}
+                onAvatarChange={handleAvatarChange}
+                size="md"
+              />
 
               {/* User Info */}
               <div className="flex-1">
@@ -141,15 +153,6 @@ export default function DashboardPage() {
                   {profile.role === "ADMIN" && (
                     <span className="px-3 py-1 bg-purple-500/20 border border-purple-500/50 rounded text-purple-400 text-sm">
                       Admin
-                    </span>
-                  )}
-                  {profile.emailVerified ? (
-                    <span className="px-3 py-1 bg-green-500/20 border border-green-500/50 rounded text-green-400 text-sm">
-                      Verificado
-                    </span>
-                  ) : (
-                    <span className="px-3 py-1 bg-yellow-500/20 border border-yellow-500/50 rounded text-yellow-400 text-sm">
-                      Sin verificar
                     </span>
                   )}
                 </div>
