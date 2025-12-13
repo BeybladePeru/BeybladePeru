@@ -1,7 +1,13 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../../database/src/lib/prisma";
+import { updateAvatar, deleteAvatar } from "../controllers/user.controller";
+import { requireAuth } from "../middlewares/auth.middleware";
 
 const userTestRouter = Router();
+
+// Rutas protegidas (requieren autenticación)
+userTestRouter.put("/avatar", requireAuth, updateAvatar);
+userTestRouter.delete("/avatar", requireAuth, deleteAvatar);
 
 userTestRouter.get("/test", async (req: Request, res: Response) => {
   try {
