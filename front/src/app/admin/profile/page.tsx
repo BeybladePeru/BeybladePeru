@@ -42,9 +42,9 @@ export default function AdminProfilePage() {
   /**
    * Maneja el cambio de avatar
    */
-  const handleAvatarChange = async (newAvatarUrl: string) => {
+  const handleAvatarChange = async (newAvatarUrl: string | null) => {
     // Actualizar el estado local inmediatamente para feedback visual
-    setProfile(prev => prev ? { ...prev, avatarUrl: newAvatarUrl } : null);
+    setProfile(prev => prev ? { ...prev, avatarUrl: newAvatarUrl ?? null } : null);
     
     // Recargar el perfil completo desde el servidor
     try {
@@ -204,12 +204,7 @@ export default function AdminProfilePage() {
         </div>
       </div>
 
-      {/* Información adicional */}
-      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-        <p className="text-blue-400 text-sm">
-          💡 <strong>Nota:</strong> Las fotos de perfil se almacenan en Cloudinary.
-        </p>
-      </div>
+      {/* Información adicional (oculta) */}
     </div>
   );
 }

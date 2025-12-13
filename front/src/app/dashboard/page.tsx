@@ -65,9 +65,9 @@ export default function DashboardPage() {
   /**
    * Maneja el cambio de avatar
    */
-  const handleAvatarChange = async (newAvatarUrl: string) => {
+  const handleAvatarChange = async (newAvatarUrl: string | null) => {
     // Actualizar el estado local inmediatamente para feedback visual
-    setProfile(prev => prev ? { ...prev, avatarUrl: newAvatarUrl } : null);
+    setProfile(prev => prev ? { ...prev, avatarUrl: newAvatarUrl ?? null } : null);
     
     // Recargar el perfil completo desde el servidor
     try {
