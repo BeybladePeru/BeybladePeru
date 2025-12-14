@@ -1,9 +1,9 @@
 /**
- * Data mock para torneos
+ * Data mock para eventos
  */
-import { Tournament } from "@/types";
+import { Event } from "@/types";
 
-export const tournaments: Tournament[] = [
+export const events: Event[] = [
   {
     id: 1,
     name: "Campeonato de Invierno 2025",

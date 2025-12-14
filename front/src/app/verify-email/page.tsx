@@ -17,6 +17,9 @@ export default function VerifyEmailPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [showChangeEmail, setShowChangeEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
 
   /**
    * Extrae userId de los query params al montar el componente
@@ -104,6 +107,43 @@ export default function VerifyEmailPage() {
     setCode(value);
   };
 
+  /**
+   * Maneja el cambio de email
+   */
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!userId) return;
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(newEmail)) {
+      setError("Email inválido");
+      return;
+    }
+
+    setIsChangingEmail(true);
+    setError(null);
+    setResendMessage(null);
+
+    try {
+      const response = await api.post("/api/auth/change-unverified-email", {
+        userId,
+        newEmail,
+      });
+
+      if (response.data.success) {
+        setResendMessage("Email actualizado exitosamente. Hemos enviado un nuevo código de verificación.");
+        setShowChangeEmail(false);
+        setNewEmail("");
+        setCode("");
+      }
+    } catch (err: any) {
+      setError(err.response?.data?.error || "Error al cambiar el email");
+    } finally {
+      setIsChangingEmail(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center p-4">
       <div className="bg-slate-900 p-8 rounded-sm max-w-md w-full border border-blue-600/30">
@@ -156,7 +196,7 @@ export default function VerifyEmailPage() {
                 className="w-full bg-black text-white px-4 py-3 rounded border border-blue-600/50 focus:border-blue-400 focus:outline-none transition-colors text-center text-2xl tracking-widest font-mono"
                 placeholder="000000"
                 maxLength={6}
-                disabled={isLoading}
+                disabled={isLoading || showChangeEmail}
                 autoFocus
               />
               <p className="text-gray-500 text-xs mt-2 text-center">
@@ -164,30 +204,95 @@ export default function VerifyEmailPage() {
               </p>
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading || code.length !== 6}
-              className="w-full bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed text-white py-3 rounded transition-colors flex items-center justify-center gap-2"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Verificando...
-                </>
-              ) : (
-                "Verificar Email"
-              )}
-            </button>
+            {!showChangeEmail ? (
+              <>
+                <button
+                  type="submit"
+                  disabled={isLoading || code.length !== 6}
+                  className="w-full bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed text-white py-3 rounded transition-colors flex items-center justify-center gap-2"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Verificando...
+                    </>
+                  ) : (
+                    "Verificar Email"
+                  )}
+                </button>
 
-            <div className="text-center">
-              <p className="text-gray-400 text-sm mb-2">¿No recibiste el código?</p>
+                <div className="text-center space-y-2">
+                  <p className="text-gray-400 text-sm">¿No recibiste el código?</p>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleResendCode}
+                      disabled={isResending}
+                      className="text-blue-400 hover:text-blue-300 text-sm transition-colors disabled:text-gray-500 disabled:cursor-not-allowed"
+                    >
+                      {isResending ? "Reenviando..." : "Reenviar código"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowChangeEmail(true)}
+                      className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
+                    >
+                      ¿Email incorrecto? Cambiar dirección de correo
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </form>
+        )}
+
+        {/* Formulario de cambio de email */}
+        {showChangeEmail && !success && (
+          <form onSubmit={handleChangeEmail} className="space-y-4">
+            <div>
+              <label className="block text-gray-300 mb-2 text-sm font-medium">
+                Nueva Dirección de Email
+              </label>
+              <input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="w-full bg-black text-white px-4 py-3 rounded border border-blue-600/50 focus:border-blue-400 focus:outline-none transition-colors"
+                placeholder="nuevo@email.com"
+                disabled={isChangingEmail}
+                autoFocus
+              />
+              <p className="text-gray-500 text-xs mt-2">
+                Se enviará un nuevo código de verificación a esta dirección
+              </p>
+            </div>
+
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={handleResendCode}
-                disabled={isResending}
-                className="text-blue-400 hover:text-blue-300 text-sm transition-colors disabled:text-gray-500 disabled:cursor-not-allowed"
+                onClick={() => {
+                  setShowChangeEmail(false);
+                  setNewEmail("");
+                  setError(null);
+                }}
+                disabled={isChangingEmail}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:cursor-not-allowed text-white py-3 rounded transition-colors"
               >
-                {isResending ? "Reenviando..." : "Reenviar código"}
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isChangingEmail || !newEmail}
+                className="flex-1 bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed text-white py-3 rounded transition-colors flex items-center justify-center gap-2"
+              >
+                {isChangingEmail ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Cambiando...
+                  </>
+                ) : (
+                  "Cambiar Email"
+                )}
               </button>
             </div>
           </form>

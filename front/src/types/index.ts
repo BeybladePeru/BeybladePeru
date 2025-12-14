@@ -1,7 +1,7 @@
 /**
- * Tipos para los datos del torneo
+ * Tipos para los datos del evento
  */
-export interface Tournament {
+export interface Event {
   id: number;
   name: string;
   date: string;

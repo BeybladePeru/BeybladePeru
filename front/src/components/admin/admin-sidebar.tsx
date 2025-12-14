@@ -100,15 +100,15 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
         </button>
 
         <button
-          onClick={() => navigateTo("/admin/tournaments")}
+          onClick={() => navigateTo("/admin/events")}
           className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-            isActive("/admin/tournaments")
+            isActive("/admin/events")
               ? "bg-blue-600 text-white"
               : "text-gray-300 hover:bg-slate-800/50 hover:text-white"
           }`}
         >
           <Trophy className="w-5 h-5" />
-          <span className="font-medium">Torneos</span>
+          <span className="font-medium">Eventos</span>
         </button>
 
         <button

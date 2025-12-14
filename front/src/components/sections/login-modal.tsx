@@ -29,6 +29,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const [registerForm, setRegisterForm] = useState<RegisterData>({
     email: "",
     password: "",
+    confirmPassword: "",
     nickname: "",
     firstName: "",
     lastName: "",
@@ -63,9 +64,18 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       // Login exitoso - cerrar modal y recargar página
       onClose();
       window.location.reload();
-    } catch (err) {
-      // Error manejado por el hook - mantener modal abierto
-      // El error ya está en el estado del hook
+    } catch (err: any) {
+      // Error de login - mantener modal abierto, limpiar solo contraseña
+      
+      // Si requiere verificación, redirigir a página de verificación
+      if (err.requiresVerification && err.userId) {
+        onClose();
+        window.location.href = `/verify-email?userId=${err.userId}`;
+        return;
+      }
+      
+      setLoginForm({ ...loginForm, password: "" });
+      // Asegurarse de que el modal permanezca abierto (no llamar onClose)
     }
   };
 
@@ -81,6 +91,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     const validation = validateRegisterForm(
       registerForm.email,
       registerForm.password,
+      (registerForm as any).confirmPassword,
       registerForm.nickname,
       registerForm.firstName,
       registerForm.lastName
@@ -352,6 +363,25 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 <p className="text-red-400 text-xs mt-1">{validationErrors.password}</p>
               )}
               <p className="text-gray-500 text-xs mt-1">Mínimo 8 caracteres, incluye letras y números</p>
+            </div>
+
+            <div>
+              <label className="block text-gray-300 mb-2 text-sm">Confirmar Contraseña</label>
+              <input
+                type="password"
+                value={(registerForm as any).confirmPassword}
+                onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value } as any)}
+                className={`w-full bg-black text-white px-4 py-2 rounded border ${
+                  validationErrors.confirmPassword
+                    ? "border-red-500/50 focus:border-red-400"
+                    : "border-blue-600/50 focus:border-blue-400"
+                } focus:outline-none transition-colors`}
+                placeholder="••••••••"
+                disabled={isLoading}
+              />
+              {validationErrors.confirmPassword && (
+                <p className="text-red-400 text-xs mt-1">{validationErrors.confirmPassword}</p>
+              )}
             </div>
 
             <button

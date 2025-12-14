@@ -7,6 +7,7 @@ import api from "./api";
 export interface RegisterData {
   email: string;
   password: string;
+  confirmPassword?: string;
   nickname: string;
   firstName: string;
   lastName: string;
@@ -40,12 +41,11 @@ export interface AuthResponse {
  * Registrar nuevo usuario
  */
 export async function register(data: RegisterData): Promise<AuthResponse> {
+  // Enviar datos incluyendo confirmPassword para validación en backend
   const response = await api.post("/api/auth/register", data);
   
-  // Guardar token en localStorage
-  if (response.data.success && response.data.data.token) {
-    localStorage.setItem("auth_token", response.data.data.token);
-  }
+  // NO guardar token en registro - solo se guarda después de verificar email y hacer login
+  // El token solo se generará cuando el usuario verifique su email y haga login
   
   return response.data;
 }

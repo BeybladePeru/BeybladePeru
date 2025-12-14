@@ -37,6 +37,15 @@ export function useAuth(): UseAuthResult {
       // No recargar la página - dejar que el componente maneje el cierre
       // El token ya está guardado en localStorage por loginService
     } catch (err: any) {
+      // Si el error es 403 y requiere verificación, lanzar con info adicional
+      if (err.response?.status === 403 && err.response?.data?.requiresVerification) {
+        setError("Debes verificar tu email antes de iniciar sesión");
+        const verificationError: any = new Error("Email no verificado");
+        verificationError.requiresVerification = true;
+        verificationError.userId = err.response.data.userId;
+        throw verificationError;
+      }
+      
       const errorMessage = err.response?.data?.error || err.message || "Error al iniciar sesión";
       setError(errorMessage);
       throw err;

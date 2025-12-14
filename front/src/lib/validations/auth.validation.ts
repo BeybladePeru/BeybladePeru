@@ -124,6 +124,7 @@ export function validateLoginForm(email: string, password: string): ValidationRe
 export function validateRegisterForm(
   email: string,
   password: string,
+  confirmPassword: string,
   nickname: string,
   firstName: string,
   lastName: string
@@ -135,6 +136,13 @@ export function validateRegisterForm(
   
   const passwordError = validatePassword(password);
   if (passwordError) errors.push(passwordError);
+
+  // Confirm password
+  if (!confirmPassword) {
+    errors.push({ field: "confirmPassword", message: "La confirmación de contraseña es requerida" });
+  } else if (password !== confirmPassword) {
+    errors.push({ field: "confirmPassword", message: "Las contraseñas no coinciden" });
+  }
   
   const nicknameError = validateNickname(nickname);
   if (nicknameError) errors.push(nicknameError);

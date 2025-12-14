@@ -1,0 +1,83 @@
+/**
+ * Tipos TypeScript para el sistema de eventos
+ */
+
+export type EventCategory = "X_STANDARD" | "NO_META" | "KIDS" | "OPEN";
+export type EventStatus = "UPCOMING" | "ONGOING" | "COMPLETED";
+export type RegistrationStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface Event {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  date: string;
+  location?: string;
+  category: EventCategory;
+  imageUrl?: string;
+  status: EventStatus;
+  _count?: {
+    registrations: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventRegistration {
+  id: number;
+  userId: number;
+  eventId: number;
+  status: RegistrationStatus;
+  user?: {
+    id: number;
+    bleyderId: string;
+    nickname: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl?: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateEventData {
+  name: string;
+  description?: string;
+  date: string;
+  location?: string;
+  category: EventCategory;
+  imageUrl?: string;
+}
+
+export interface UpdateEventData {
+  name?: string;
+  description?: string;
+  date?: string;
+  location?: string;
+  category?: EventCategory;
+  imageUrl?: string;
+  status?: EventStatus;
+}
+
+// Mapeo de categorías a texto legible
+export const categoryLabels: Record<EventCategory, string> = {
+  X_STANDARD: "X Estándar",
+  NO_META: "No Meta",
+  KIDS: "Kids",
+  OPEN: "Abierto",
+};
+
+// Mapeo de estados a texto legible
+export const statusLabels: Record<EventStatus, string> = {
+  UPCOMING: "Próximo",
+  ONGOING: "En Curso",
+  COMPLETED: "Finalizado",
+};
+
+// Mapeo de estados de registro a texto legible
+export const registrationStatusLabels: Record<RegistrationStatus, string> = {
+  PENDING: "Pendiente",
+  APPROVED: "Aprobado",
+  REJECTED: "Rechazado",
+};

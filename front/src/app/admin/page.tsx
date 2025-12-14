@@ -8,8 +8,8 @@ export default function AdminPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // Redirigir a la página de torneos por defecto
-    router.push("/admin/tournaments");
+    // Redirigir a la página de eventos por defecto
+    router.push("/admin/events");
   }, [router]);
 
   return (

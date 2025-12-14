@@ -1,0 +1,264 @@
+"use client";
+
+import { useState } from "react";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import { X, Calendar } from "lucide-react";
+import { createEvent, updateEvent } from "@/lib/events";
+import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
+import { categoryLabels, statusLabels } from "@/types/event";
+
+interface EventFormProps {
+  onClose: () => void;
+  onSuccess: () => void;
+  event?: Event; // Para editar un evento existente
+}
+
+export default function EventForm({ onClose, onSuccess, event }: EventFormProps) {
+  const [formData, setFormData] = useState({
+    name: event?.name || "",
+    description: event?.description || "",
+    date: event ? new Date(event.date) : new Date(),
+    location: event?.location || "",
+    category: event?.category || "X_STANDARD",
+    imageUrl: event?.imageUrl || "",
+    status: event?.status,
+  });
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    // Validaciones
+    if (!formData.name.trim()) {
+      setError("El nombre del evento es requerido");
+      return;
+    }
+
+    if (!formData.location.trim()) {
+      setError("La ubicación del evento es requerida");
+      return;
+    }
+
+    // La fecha debe ser futura (excepto si estamos editando)
+    if (!event && formData.date < new Date()) {
+      setError("La fecha del evento debe ser futura");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      if (event) {
+        // Editar evento existente
+        const updatePayload: UpdateEventData = {
+          name: formData.name.trim(),
+          description: formData.description.trim() || undefined,
+          date: formData.date.toISOString(),
+          location: formData.location.trim(),
+          category: formData.category as any,
+          imageUrl: formData.imageUrl.trim() || undefined,
+          status: formData.status as any,
+        };
+        await updateEvent(event.id, updatePayload);
+      } else {
+        // Crear nuevo evento
+        const createPayload: CreateEventData = {
+          name: formData.name.trim(),
+          description: formData.description.trim() || undefined,
+          date: formData.date.toISOString(),
+          location: formData.location.trim(),
+          category: formData.category as any,
+          imageUrl: formData.imageUrl.trim() || undefined,
+        };
+        await createEvent(createPayload);
+      }
+
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      setError(err.response?.data?.error || "Error al guardar el evento");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="bg-slate-900 border border-blue-600/30 rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center p-6 border-b border-blue-600/20">
+          <h2 className="text-white text-2xl font-bold">
+            {event ? "Editar Evento" : "Crear Evento"}
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white transition-colors"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded">
+              {error}
+            </div>
+          )}
+
+          {/* Nombre */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              Nombre del evento <span className="text-red-400">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              placeholder="Torneo Regional Beyblade 2025"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              required
+            />
+          </div>
+
+          {/* Descripción */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">Descripción</label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Describe los detalles del evento, reglas, premios, etc."
+              rows={4}
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors resize-none"
+            />
+          </div>
+
+          {/* Fecha y hora */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              Fecha y hora <span className="text-red-400">*</span>
+            </label>
+            <div className="relative">
+              <DatePicker
+                selected={formData.date}
+                onChange={(date) => setFormData({ ...formData, date: date || new Date() })}
+                showTimeSelect
+                timeFormat="HH:mm"
+                timeIntervals={30}
+                dateFormat="dd/MM/yyyy HH:mm"
+                minDate={event ? undefined : new Date()} // Solo bloquear en creación
+                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+                wrapperClassName="w-full"
+                calendarClassName="bg-slate-800 border-blue-600/30"
+                required
+              />
+              <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
+            </div>
+            <p className="text-gray-500 text-sm mt-1">
+              Selecciona la fecha y hora del evento
+            </p>
+          </div>
+
+          {/* Ubicación */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              Ubicación <span className="text-red-400">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.location}
+              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+              placeholder="Lima, Perú - Centro Comercial XYZ"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              required
+            />
+          </div>
+
+          {/* Categoría */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              Categoría <span className="text-red-400">*</span>
+            </label>
+            <select
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              required
+            >
+              {Object.entries(categoryLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* URL de imagen */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              URL de imagen (Cloudinary)
+            </label>
+            <input
+              type="url"
+              value={formData.imageUrl}
+              onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+              placeholder="https://res.cloudinary.com/..."
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+            />
+            <p className="text-gray-500 text-sm mt-1">
+              Sube la imagen a Cloudinary y pega el URL aquí
+            </p>
+          </div>
+
+          {/* Estado manual (solo al editar) */}
+          {event && (
+            <div>
+              <label className="block text-gray-300 mb-2 font-medium">
+                Estado del evento
+              </label>
+              <select
+                value={formData.status || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, status: (e.target.value || undefined) as any })
+                }
+                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              >
+                <option value="">Automático (basado en fecha)</option>
+                {Object.entries(statusLabels).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-gray-500 text-sm mt-1">
+                Dejar en "Automático" para que se calcule según la fecha
+              </p>
+            </div>
+          )}
+
+          {/* Botones */}
+          <div className="flex gap-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 rounded transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-6 py-3 rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? "Guardando..." : event ? "Guardar Cambios" : "Crear Evento"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

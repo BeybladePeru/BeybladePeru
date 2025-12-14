@@ -11,9 +11,9 @@ front/src/
 ├── app/
 │   ├── admin/                    # Área de administración
 │   │   ├── layout.tsx           # Layout con sidebar (protegido)
-│   │   ├── page.tsx             # Redirección a /tournaments
-│   │   ├── tournaments/
-│   │   │   └── page.tsx         # Gestión de torneos
+│   │   ├── page.tsx             # Redirección a /events
+│   │   ├── events/
+│   │   │   └── page.tsx         # Gestión de eventos
 │   │   └── users/
 │   │       └── page.tsx         # Gestión de usuarios
 │   ├── dashboard/               # Dashboard de usuario
@@ -63,11 +63,12 @@ Sidebar fijo con:
 
 ### Páginas Admin
 
-#### `/admin/tournaments` - Gestión de Torneos
-- Buscador de torneos
-- Botón "Crear Torneo"
-- Lista de torneos con cards
-- Estados: Activo, Finalizado, Programado
+#### `/admin/events` - Gestión de Eventos
+- Buscador de eventos
+- Botón "Crear Evento"
+- Lista de eventos con cards
+- Estados: UPCOMING, ONGOING, COMPLETED
+- Gestión de solicitudes de inscripción
 - Acciones: Ver Detalles, Editar, Resultados
 
 #### `/admin/users` - Gestión de Usuarios
@@ -96,7 +97,7 @@ npm run dev
 1. Iniciar sesión con una cuenta `ADMIN`
 2. Click en el avatar (esquina superior derecha)
 3. Click en "Panel de Admin" (solo visible para admins)
-4. Serás redirigido a `/admin/tournaments`
+4. Serás redirigido a `/admin/events`
 
 ### Usuarios de Prueba
 

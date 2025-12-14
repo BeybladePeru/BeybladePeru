@@ -175,11 +175,11 @@ export default function AdminProfilePage() {
             <h3 className="text-white text-xl font-bold mb-4">Acciones Rápidas</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <button 
-                onClick={() => router.push("/admin/tournaments")}
+                onClick={() => router.push("/admin/events")}
                 className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
               >
-                <h4 className="text-blue-400 font-semibold mb-1">Gestionar Torneos</h4>
-                <p className="text-gray-400 text-sm">Crear y administrar torneos</p>
+                <h4 className="text-blue-400 font-semibold mb-1">Gestionar Eventos</h4>
+                <p className="text-gray-400 text-sm">Crear y administrar eventos</p>
               </button>
 
               <button 

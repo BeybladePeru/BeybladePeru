@@ -30,7 +30,23 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Solo redirigir en caso de 401 si NO es un error de login/register
+    // Estos endpoints retornan 401 cuando las credenciales son incorrectas, 
+    // no cuando el token es inválido
+    const isAuthEndpoint = error.config?.url?.includes("/auth/login") || 
+                          error.config?.url?.includes("/auth/register");
+    
+    // Si es error 403 con requiresVerification, redirigir a verify-email
+    if (error.response?.status === 403 && error.response?.data?.requiresVerification) {
+      if (typeof window !== "undefined") {
+        const userId = error.response.data.userId;
+        localStorage.removeItem("auth_token");
+        window.location.href = `/verify-email?userId=${userId}`;
+      }
+      return Promise.reject(error);
+    }
+    
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       // Token expirado o inválido - redirigir a home
       if (typeof window !== "undefined") {
         localStorage.removeItem("auth_token");

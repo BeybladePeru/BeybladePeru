@@ -25,10 +25,10 @@ export function Footer() {
             <ul className="space-y-2">
               <li>
                 <a
-                  href="#tournaments"
+                  href="#events"
                   className="text-gray-400 hover:text-blue-400 transition-colors"
                 >
-                  Torneos
+                  Eventos
                 </a>
               </li>
               <li>

@@ -106,7 +106,7 @@ if (isAuthenticated()) { /* ... */ }
 ### Secciones
 - **Header**: Navegación principal con login
 - **Hero**: Banner principal con estadísticas
-- **Tournaments**: Lista de torneos con inscripciones
+- **Events**: Lista de eventos con inscripciones
 - **Community**: Links a redes sociales y comunidad
 - **Footer**: Pie de página
 - **LoginModal**: Modal de login/registro
