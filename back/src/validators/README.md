@@ -13,7 +13,7 @@ Los **validadores** verifican que los datos de entrada cumplan con las reglas de
 validators/
 ├── auth.validator.ts       # Validación de registro, login
 ├── user.validator.ts       # Validación de actualización de perfil
-├── tournament.validator.ts # Validación de creación de torneos
+├── event.validator.ts      # Validación de creación de eventos
 ├── comment.validator.ts    # Validación de comentarios
 └── common.validator.ts     # Validadores reutilizables
 ```

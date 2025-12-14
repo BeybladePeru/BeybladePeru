@@ -20,11 +20,23 @@ enum Role {
   ADMIN      // Administrador
 }
 
-enum TournamentCategory {
+enum EventCategory {
   X_STANDARD  // X estándar
   NO_META     // No meta
   KIDS        // Kids
   OPEN        // Abierto
+}
+
+enum EventStatus {
+  UPCOMING    // Próximo
+  ONGOING     // En curso
+  COMPLETED   // Finalizado
+}
+
+enum RegistrationStatus {
+  PENDING    // Pendiente de aprobación
+  APPROVED   // Aprobado
+  REJECTED   // Rechazado
 }
 
 enum TokenType {
@@ -51,10 +63,10 @@ model User {
   emailVerified Boolean                  @default(false) // Email verificado
   
   // Relaciones
-  registrations      TournamentRegistration[] // Inscripciones a torneos
-  results            TournamentResult[]       // Resultados en torneos
+  eventRegistrations EventRegistration[]      // Inscripciones a eventos
+  eventResults       EventResult[]            // Resultados en eventos
   news               News[]                   @relation("AuthorNews") // Noticias creadas
-  comments           Comment[]                // Comentarios en torneos
+  comments           Comment[]                // Comentarios en eventos
   verificationTokens VerificationToken[]      // Tokens de verificación
   
   createdAt     DateTime                 @default(now())
@@ -63,69 +75,74 @@ model User {
   @@index([email])
 }
 
-// Torneo
-model Tournament {
+// Evento
+model Event {
   id            Int                      @id @default(autoincrement())
   name          String
-  slug          String                   @unique // Para URLs amigables (ej: torneo-navidad-2024)
+  slug          String                   @unique // Para URLs amigables (ej: evento-navidad-2024)
   description   String?                  @db.Text
-  date          DateTime                 // Fecha y hora del torneo
-  venue         String?                  // Lugar/dirección
-  category      TournamentCategory
-  posterUrl     String?                  // URL del afiche/volante (Cloudinary)
+  date          DateTime                 // Fecha y hora del evento
+  location      String?                  // Lugar/dirección
+  category      EventCategory
+  imageUrl      String?                  // URL de la imagen del evento (Cloudinary)
+  status        EventStatus              @default(UPCOMING) // Estado del evento
   
   // Relaciones
-  registrations TournamentRegistration[] // Usuarios inscritos
-  results       TournamentResult[]       // Resultados del torneo
-  comments      Comment[]                // Comentarios/foro del torneo
+  registrations EventRegistration[]      // Usuarios inscritos
+  results       EventResult[]            // Resultados del evento
+  comments      Comment[]                // Comentarios/foro del evento
   
   createdAt     DateTime                 @default(now())
   updatedAt     DateTime                 @updatedAt
 
   @@index([date])
   @@index([category])
+  @@index([status])
 }
 
-// Inscripción de usuario a torneo (relación many-to-many)
-model TournamentRegistration {
-  id           Int        @id @default(autoincrement())
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+// Inscripción de usuario a evento (relación many-to-many)
+model EventRegistration {
+  id           Int                  @id @default(autoincrement())
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId       Int
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  tournamentId Int
-  createdAt    DateTime   @default(now())
+  event        Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      Int
+  status       RegistrationStatus   @default(PENDING) // Estado de la solicitud
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
-  // Un usuario solo puede inscribirse una vez a cada torneo
-  @@unique([userId, tournamentId])
+  // Un usuario solo puede inscribirse una vez a cada evento
+  @@unique([userId, eventId])
   @@index([userId])
-  @@index([tournamentId])
+  @@index([eventId])
+  @@index([status])
 }
 
-// Resultado de un usuario en un torneo
-model TournamentResult {
+// Resultado de un usuario en un evento
+model EventResult {
   id           Int        @id @default(autoincrement())
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId       Int
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  tournamentId Int
+  event        Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      Int
   position     Int        // Posición final (1, 2, 3, etc.)
   points       Int        // Puntos obtenidos por esa posición
   createdAt    DateTime   @default(now())
 
-  // Solo puede haber un usuario por posición en cada torneo
-  @@unique([tournamentId, position])
+  // Solo puede haber un usuario por posición en cada evento
+  @@unique([eventId, position])
   @@index([userId])
-  @@index([tournamentId])
+  @@index([eventId])
 }
 
-// Comentarios en torneos (foro)
+// Comentarios en eventos (foro)
 model Comment {
   id           Int        @id @default(autoincrement())
   content      String     @db.Text
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId       Int
-  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  tournamentId Int
+  event        Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId      Int
   
   // Para respuestas anidadas (hilos)
   parent       Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
@@ -135,7 +152,7 @@ model Comment {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  @@index([tournamentId])
+  @@index([eventId])
   @@index([userId])
   @@index([parentId])
 }

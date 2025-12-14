@@ -1,10 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyToken } from "../utils/jwt.util";
+import { prisma } from "../../database/src/lib/prisma";
 
 /**
  * Middleware que requiere autenticación JWT
  */
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
     const authHeader = req.headers.authorization;
 
@@ -17,6 +18,28 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 
     const token = authHeader.split(" ")[1];
     const decoded = verifyToken(token);
+
+    // Verificar que el usuario exista y tenga email verificado
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { id: true, email: true, role: true, emailVerified: true },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: "Usuario no encontrado",
+      });
+    }
+
+    if (!user.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        error: "Email no verificado. Por favor verifica tu email para acceder.",
+        requiresVerification: true,
+        userId: user.id,
+      });
+    }
 
     // Agregar usuario al request
     req.user = decoded;

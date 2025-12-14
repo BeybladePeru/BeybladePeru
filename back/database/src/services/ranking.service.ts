@@ -1,13 +1,13 @@
 /**
  * Servicio de Rankings
  * 
- * Calcula rankings dinámicamente desde TournamentResult.
+ * Calcula rankings dinámicamente desde EventResult.
  * NO se almacenan en la BD, se calculan en cada consulta.
  */
 
 import { prisma, $Enums } from "../lib/prisma";
 
-type TournamentCategory = $Enums.TournamentCategory;
+type EventCategory = $Enums.EventCategory;
 
 interface RankingEntry {
   userId: number;
@@ -15,7 +15,7 @@ interface RankingEntry {
   nickname: string;
   avatarUrl: string | null;
   totalPoints: number;
-  tournamentsPlayed: number;
+  eventsPlayed: number;
 }
 
 /**
@@ -30,13 +30,13 @@ interface RankingEntry {
  */
 export async function getGlobalRanking(limit: number = 100): Promise<RankingEntry[]> {
   // Agrupar resultados por usuario y sumar puntos
-  const userPoints = await prisma.tournamentResult.groupBy({
+  const userPoints = await prisma.eventResult.groupBy({
     by: ["userId"],
     _sum: {
       points: true,
     },
     _count: {
-      id: true, // Cantidad de torneos donde obtuvo puntos
+      id: true, // Cantidad de eventos donde obtuvo puntos
     },
     orderBy: {
       _sum: {
@@ -71,40 +71,40 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
       nickname: user.nickname,
       avatarUrl: user.avatarUrl,
       totalPoints: up._sum.points || 0,
-      tournamentsPlayed: up._count.id,
+      eventsPlayed: up._count.id,
     };
   });
 }
 
 /**
- * Obtiene el ranking filtrado por categoría de torneo
+ * Obtiene el ranking filtrado por categoría de evento
  * 
- * Solo cuenta puntos de torneos de la categoría especificada.
+ * Solo cuenta puntos de eventos de la categoría especificada.
  * 
- * @param category - Categoría del torneo (X_STANDARD, KIDS, etc.)
+ * @param category - Categoría del evento (X_STANDARD, KIDS, etc.)
  * @param limit - Cantidad de usuarios a retornar
  */
 export async function getRankingByCategory(
-  category: TournamentCategory,
+  category: EventCategory,
   limit: number = 100
 ): Promise<RankingEntry[]> {
-  // Primero obtener IDs de torneos de esa categoría
-  const tournaments = await prisma.tournament.findMany({
+  // Primero obtener IDs de eventos de esa categoría
+  const events = await prisma.event.findMany({
     where: { category },
     select: { id: true },
   });
 
-  const tournamentIds = tournaments.map((t) => t.id);
+  const eventIds = events.map((t) => t.id);
 
-  if (tournamentIds.length === 0) {
-    return []; // No hay torneos de esa categoría
+  if (eventIds.length === 0) {
+    return []; // No hay eventos de esa categoría
   }
 
-  // Agrupar resultados solo de esos torneos
-  const userPoints = await prisma.tournamentResult.groupBy({
+  // Agrupar resultados solo de esos eventos
+  const userPoints = await prisma.eventResult.groupBy({
     by: ["userId"],
     where: {
-      tournamentId: { in: tournamentIds },
+      eventId: { in: eventIds },
     },
     _sum: {
       points: true,
@@ -144,7 +144,7 @@ export async function getRankingByCategory(
       nickname: user.nickname,
       avatarUrl: user.avatarUrl,
       totalPoints: up._sum.points || 0,
-      tournamentsPlayed: up._count.id,
+      eventsPlayed: up._count.id,
     };
   });
 }
@@ -157,7 +157,7 @@ export async function getRankingByCategory(
  */
 export async function getUserGlobalPosition(userId: number): Promise<number | null> {
   // Obtener puntos del usuario
-  const userResult = await prisma.tournamentResult.aggregate({
+  const userResult = await prisma.eventResult.aggregate({
     where: { userId },
     _sum: { points: true },
   });
@@ -167,7 +167,7 @@ export async function getUserGlobalPosition(userId: number): Promise<number | nu
   if (userPoints === 0) return null;
 
   // Contar cuántos usuarios tienen más puntos
-  const usersAbove = await prisma.tournamentResult.groupBy({
+  const usersAbove = await prisma.eventResult.groupBy({
     by: ["userId"],
     _sum: {
       points: true,

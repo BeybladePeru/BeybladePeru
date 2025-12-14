@@ -36,16 +36,21 @@ function loadTemplate(templateName: string, variables: Record<string, string>): 
 
   let template = fs.readFileSync(templatePath, "utf-8");
 
+  // Defaults: asegurar que siempre haya LOGO_URL y ACTION_URL (basado en FRONTEND_URL)
+  const frontend = (process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  const defaults: Record<string, string> = {
+    LOGO_URL: process.env.EMAIL_LOGO_URL || "https://via.placeholder.com/200x50/072146/ffffff?text=BeybladePeru",
+    ACTION_URL: frontend || "http://localhost:3001",
+    YEAR: new Date().getFullYear().toString(),
+  };
+
+  const allVars = { ...defaults, ...(variables || {}) };
+
   // Reemplazar variables en la plantilla
-  Object.entries(variables).forEach(([key, value]) => {
+  Object.entries(allVars).forEach(([key, value]) => {
     const regex = new RegExp(`{{${key}}}`, "g");
     template = template.replace(regex, value);
   });
-
-  // Agregar año actual si no está especificado
-  if (!variables.YEAR) {
-    template = template.replace(/{{YEAR}}/g, new Date().getFullYear().toString());
-  }
 
   return template;
 }
@@ -83,8 +88,8 @@ export async function sendEmail(
       
       // Configurar remitente
       sendSmtpEmail.sender = {
-        email: BREVO_CONFIG.senderEmail,
-        name: BREVO_CONFIG.senderName,
+        email: BREVO_CONFIG.senderEmail!,
+        name: BREVO_CONFIG.senderName!,
       };
       
       // Configurar destinatario
@@ -92,8 +97,8 @@ export async function sendEmail(
       
       // Configurar reply-to (importante para evitar spam)
       sendSmtpEmail.replyTo = {
-        email: BREVO_CONFIG.senderEmail,
-        name: BREVO_CONFIG.senderName,
+        email: BREVO_CONFIG.senderEmail!,
+        name: BREVO_CONFIG.senderName!,
       };
       
       sendSmtpEmail.subject = options.subject;

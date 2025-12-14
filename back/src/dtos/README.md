@@ -13,7 +13,7 @@ Los **DTOs** son objetos que definen la estructura de datos que se transfieren e
 dtos/
 ├── auth.dto.ts       # RegisterDTO, LoginDTO, VerifyEmailDTO
 ├── user.dto.ts       # CreateUserDTO, UpdateUserDTO, UserResponseDTO
-├── tournament.dto.ts # CreateTournamentDTO, UpdateTournamentDTO
+├── event.dto.ts      # CreateEventDTO, UpdateEventDTO
 ├── ranking.dto.ts    # RankingEntryDTO
 └── common.dto.ts     # PaginationDTO, ResponseDTO<T>
 ```

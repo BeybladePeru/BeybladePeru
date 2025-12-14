@@ -1,4 +1,8 @@
 import * as brevo from "@getbrevo/brevo";
+import * as dotenv from "dotenv";
+
+// Cargar variables de entorno
+dotenv.config();
 
 let apiInstance: brevo.TransactionalEmailsApi | null = null;
 
@@ -18,6 +22,15 @@ export function getBrevoClient(): brevo.TransactionalEmailsApi {
 }
 
 export const BREVO_CONFIG = {
-  senderEmail: process.env.BREVO_SENDER_EMAIL || "noreply@beybladeperu.com",
-  senderName: process.env.BREVO_SENDER_NAME || "BeybladePeru",
+  senderEmail: process.env.BREVO_SENDER_EMAIL,
+  senderName: process.env.BREVO_SENDER_NAME,
 } as const;
+
+// Validación estricta: fallar si faltan configuraciones requeridas
+if (!BREVO_CONFIG.senderEmail) {
+  throw new Error("BREVO_SENDER_EMAIL no está configurada en las variables de entorno");
+}
+
+if (!BREVO_CONFIG.senderName) {
+  throw new Error("BREVO_SENDER_NAME no está configurada en las variables de entorno");
+}

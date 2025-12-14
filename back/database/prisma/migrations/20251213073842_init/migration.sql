@@ -20,49 +20,54 @@ CREATE TABLE `User` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `Tournament` (
+CREATE TABLE `Event` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(191) NOT NULL,
     `slug` VARCHAR(191) NOT NULL,
     `description` TEXT NULL,
     `date` DATETIME(3) NOT NULL,
-    `venue` VARCHAR(191) NULL,
+    `location` VARCHAR(191) NULL,
     `category` ENUM('X_STANDARD', 'NO_META', 'KIDS', 'OPEN') NOT NULL,
-    `posterUrl` VARCHAR(191) NULL,
+    `imageUrl` VARCHAR(191) NULL,
+    `status` ENUM('UPCOMING', 'ONGOING', 'COMPLETED') NOT NULL DEFAULT 'UPCOMING',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    UNIQUE INDEX `Tournament_slug_key`(`slug`),
-    INDEX `Tournament_date_idx`(`date`),
-    INDEX `Tournament_category_idx`(`category`),
+    UNIQUE INDEX `Event_slug_key`(`slug`),
+    INDEX `Event_date_idx`(`date`),
+    INDEX `Event_category_idx`(`category`),
+    INDEX `Event_status_idx`(`status`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `TournamentRegistration` (
+CREATE TABLE `EventRegistration` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `userId` INTEGER NOT NULL,
-    `tournamentId` INTEGER NOT NULL,
+    `eventId` INTEGER NOT NULL,
+    `status` ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `TournamentRegistration_userId_idx`(`userId`),
-    INDEX `TournamentRegistration_tournamentId_idx`(`tournamentId`),
-    UNIQUE INDEX `TournamentRegistration_userId_tournamentId_key`(`userId`, `tournamentId`),
+    INDEX `EventRegistration_userId_idx`(`userId`),
+    INDEX `EventRegistration_eventId_idx`(`eventId`),
+    INDEX `EventRegistration_status_idx`(`status`),
+    UNIQUE INDEX `EventRegistration_userId_eventId_key`(`userId`, `eventId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
-CREATE TABLE `TournamentResult` (
+CREATE TABLE `EventResult` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `userId` INTEGER NOT NULL,
-    `tournamentId` INTEGER NOT NULL,
+    `eventId` INTEGER NOT NULL,
     `position` INTEGER NOT NULL,
     `points` INTEGER NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
-    INDEX `TournamentResult_userId_idx`(`userId`),
-    INDEX `TournamentResult_tournamentId_idx`(`tournamentId`),
-    UNIQUE INDEX `TournamentResult_tournamentId_position_key`(`tournamentId`, `position`),
+    INDEX `EventResult_userId_idx`(`userId`),
+    INDEX `EventResult_eventId_idx`(`eventId`),
+    UNIQUE INDEX `EventResult_eventId_position_key`(`eventId`, `position`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -71,12 +76,12 @@ CREATE TABLE `Comment` (
     `id` INTEGER NOT NULL AUTO_INCREMENT,
     `content` TEXT NOT NULL,
     `userId` INTEGER NOT NULL,
-    `tournamentId` INTEGER NOT NULL,
+    `eventId` INTEGER NOT NULL,
     `parentId` INTEGER NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `Comment_tournamentId_idx`(`tournamentId`),
+    INDEX `Comment_eventId_idx`(`eventId`),
     INDEX `Comment_userId_idx`(`userId`),
     INDEX `Comment_parentId_idx`(`parentId`),
     PRIMARY KEY (`id`)
@@ -118,22 +123,22 @@ CREATE TABLE `VerificationToken` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- AddForeignKey
-ALTER TABLE `TournamentRegistration` ADD CONSTRAINT `TournamentRegistration_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `EventRegistration` ADD CONSTRAINT `EventRegistration_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `TournamentRegistration` ADD CONSTRAINT `TournamentRegistration_tournamentId_fkey` FOREIGN KEY (`tournamentId`) REFERENCES `Tournament`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `EventRegistration` ADD CONSTRAINT `EventRegistration_eventId_fkey` FOREIGN KEY (`eventId`) REFERENCES `Event`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `TournamentResult` ADD CONSTRAINT `TournamentResult_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `EventResult` ADD CONSTRAINT `EventResult_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `TournamentResult` ADD CONSTRAINT `TournamentResult_tournamentId_fkey` FOREIGN KEY (`tournamentId`) REFERENCES `Tournament`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `EventResult` ADD CONSTRAINT `EventResult_eventId_fkey` FOREIGN KEY (`eventId`) REFERENCES `Event`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `Comment` ADD CONSTRAINT `Comment_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `Comment` ADD CONSTRAINT `Comment_tournamentId_fkey` FOREIGN KEY (`tournamentId`) REFERENCES `Tournament`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `Comment` ADD CONSTRAINT `Comment_eventId_fkey` FOREIGN KEY (`eventId`) REFERENCES `Event`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `Comment` ADD CONSTRAINT `Comment_parentId_fkey` FOREIGN KEY (`parentId`) REFERENCES `Comment`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

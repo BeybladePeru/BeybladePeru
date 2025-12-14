@@ -4,11 +4,11 @@
  * Crea datos iniciales para desarrollo y testing:
  * - Usuario admin
  * - Usuarios de ejemplo
- * - Torneos de ejemplo
+ * - Eventos de ejemplo
  * - Inscripciones y resultados
  */
 
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Role, EventCategory, EventStatus, RegistrationStatus } from "@prisma/client";
 import bcrypt from "bcrypt";
 
 const prisma = new PrismaClient();
@@ -19,12 +19,14 @@ async function main() {
   // Limpiar datos existentes (solo en desarrollo)
   console.log("🗑️  Limpiando datos existentes...");
   await prisma.comment.deleteMany();
-  await prisma.tournamentResult.deleteMany();
-  await prisma.tournamentRegistration.deleteMany();
+  await prisma.eventResult.deleteMany();
+  await prisma.eventRegistration.deleteMany();
   await prisma.news.deleteMany();
-  await prisma.tournament.deleteMany();
+  await prisma.event.deleteMany();
   await prisma.user.deleteMany();
 
+  // ============================================
+  // USUARIOS
   // ============================================
   // USUARIOS
   // ============================================
@@ -41,8 +43,9 @@ async function main() {
       nickname: "Admin",
       firstName: "Administrador",
       lastName: "Sistema",
-      role: "ADMIN",
+      role: Role.ADMIN,
       bleyderId: "TEMP",
+      emailVerified: true,
     },
   });
 
@@ -61,6 +64,7 @@ async function main() {
       firstName: "Juan",
       lastName: "Pérez",
       bleyderId: "TEMP",
+      emailVerified: true,
     },
   });
   await prisma.user.update({
@@ -76,6 +80,7 @@ async function main() {
       firstName: "María",
       lastName: "González",
       bleyderId: "TEMP",
+      emailVerified: true,
     },
   });
   await prisma.user.update({
@@ -91,6 +96,7 @@ async function main() {
       firstName: "Carlos",
       lastName: "Rodríguez",
       bleyderId: "TEMP",
+      emailVerified: false,
     },
   });
   await prisma.user.update({
@@ -101,72 +107,92 @@ async function main() {
   console.log(`✅ Creados 4 usuarios (1 admin, 3 beybladers)`);
 
   // ============================================
-  // TORNEOS
+  // EVENTOS
   // ============================================
-  console.log("\n🏆 Creando torneos...");
+  console.log("\n🎉 Creando eventos...");
 
-  const tournament1 = await prisma.tournament.create({
+  const event1 = await prisma.event.create({
     data: {
-      name: "Torneo Navidad 2024",
-      slug: "torneo-navidad-2024",
-      description: "Torneo especial de fin de año con grandes premios",
-      date: new Date("2024-12-20T15:00:00"),
-      venue: "Centro Comercial Jockey Plaza",
-      category: "X_STANDARD",
+      name: "Campeonato Nacional X Beyblade 2025",
+      slug: "campeonato-nacional-x-2025",
+      description: "El campeonato más grande del año. Únete a la competencia y demuestra que eres el mejor blader del Perú.",
+      date: new Date("2025-02-15T10:00:00"),
+      location: "Parque de la Amistad, Surco, Lima",
+      category: EventCategory.X_STANDARD,
+      status: EventStatus.UPCOMING,
     },
   });
 
-  const tournament2 = await prisma.tournament.create({
+  const event2 = await prisma.event.create({
     data: {
-      name: "Kids Championship",
-      slug: "kids-championship",
-      description: "Torneo exclusivo para categoría infantil",
-      date: new Date("2025-01-15T14:00:00"),
-      venue: "Parque de la Amistad",
-      category: "KIDS",
+      name: "Torneo Kids - Inicio de Temporada",
+      slug: "torneo-kids-inicio-2025",
+      description: "Torneo especial para los más pequeños. Categoría kids con reglas adaptadas para principiantes.",
+      date: new Date("2025-01-20T14:00:00"),
+      location: "Centro Comercial Jockey Plaza, Santiago de Surco",
+      category: EventCategory.KIDS,
+      status: EventStatus.UPCOMING,
     },
   });
 
-  const tournament3 = await prisma.tournament.create({
+  const event3 = await prisma.event.create({
     data: {
-      name: "Open Lima 2025",
-      slug: "open-lima-2025",
-      description: "Torneo abierto para todas las categorías",
-      date: new Date("2025-02-10T16:00:00"),
-      venue: "Estadio San Marcos",
-      category: "OPEN",
+      name: "Liga No Meta - Enero 2025",
+      slug: "liga-no-meta-enero-2025",
+      description: "Competencia sin beys meta. Solo se permiten combinaciones creativas.",
+      date: new Date("2025-01-10T11:00:00"),
+      location: "Parque Kennedy, Miraflores",
+      category: EventCategory.NO_META,
+      status: EventStatus.ONGOING,
     },
   });
 
-  console.log(`✅ Creados 3 torneos`);
+  const event4 = await prisma.event.create({
+    data: {
+      name: "Batalla Abierta - Navidad 2024",
+      slug: "batalla-abierta-navidad-2024",
+      description: "Torneo navideño abierto a todos. Sin restricciones de beys.",
+      date: new Date("2024-12-25T16:00:00"),
+      location: "Plaza San Miguel, Lima",
+      category: EventCategory.OPEN,
+      status: EventStatus.COMPLETED,
+    },
+  });
+
+  console.log(`✅ Creados 4 eventos`);
 
   // ============================================
   // INSCRIPCIONES
   // ============================================
   console.log("\n📝 Creando inscripciones...");
 
-  await prisma.tournamentRegistration.createMany({
+  await prisma.eventRegistration.createMany({
     data: [
-      { userId: user1.id, tournamentId: tournament1.id },
-      { userId: user2.id, tournamentId: tournament1.id },
-      { userId: user3.id, tournamentId: tournament1.id },
-      { userId: user1.id, tournamentId: tournament2.id },
-      { userId: user2.id, tournamentId: tournament2.id },
+      { userId: user1.id, eventId: event1.id, status: RegistrationStatus.APPROVED },
+      { userId: user2.id, eventId: event1.id, status: RegistrationStatus.APPROVED },
+      { userId: user3.id, eventId: event1.id, status: RegistrationStatus.PENDING },
+      { userId: user1.id, eventId: event2.id, status: RegistrationStatus.APPROVED },
+      { userId: user3.id, eventId: event2.id, status: RegistrationStatus.PENDING },
+      { userId: user1.id, eventId: event3.id, status: RegistrationStatus.APPROVED },
+      { userId: user2.id, eventId: event3.id, status: RegistrationStatus.REJECTED },
+      { userId: user1.id, eventId: event4.id, status: RegistrationStatus.APPROVED },
+      { userId: user2.id, eventId: event4.id, status: RegistrationStatus.APPROVED },
+      { userId: user3.id, eventId: event4.id, status: RegistrationStatus.APPROVED },
     ],
   });
 
-  console.log(`✅ Creadas 5 inscripciones`);
+  console.log(`✅ Creadas 10 inscripciones`);
 
   // ============================================
-  // RESULTADOS (solo para tournament1 que ya pasó)
+  // RESULTADOS (solo para evento finalizado)
   // ============================================
-  console.log("\n🥇 Registrando resultados del Torneo Navidad 2024...");
+  console.log("\n🥇 Registrando resultados del evento finalizado...");
 
-  await prisma.tournamentResult.createMany({
+  await prisma.eventResult.createMany({
     data: [
-      { userId: user2.id, tournamentId: tournament1.id, position: 1, points: 100 },
-      { userId: user1.id, tournamentId: tournament1.id, position: 2, points: 80 },
-      { userId: user3.id, tournamentId: tournament1.id, position: 3, points: 60 },
+      { userId: user1.id, eventId: event4.id, position: 1, points: 100 },
+      { userId: user2.id, eventId: event4.id, position: 2, points: 80 },
+      { userId: user3.id, eventId: event4.id, position: 3, points: 60 },
     ],
   });
 
@@ -175,13 +201,13 @@ async function main() {
   // ============================================
   // COMENTARIOS
   // ============================================
-  console.log("\n💬 Creando comentarios en torneos...");
+  console.log("\n💬 Creando comentarios en eventos...");
 
   const comment1 = await prisma.comment.create({
     data: {
-      content: "¡Muy emocionado por este torneo! ¿Quién más va?",
+      content: "¡Muy emocionado por este evento! ¿Quién más va?",
       userId: user1.id,
-      tournamentId: tournament2.id,
+      eventId: event1.id,
     },
   });
 
@@ -189,7 +215,7 @@ async function main() {
     data: {
       content: "Yo voy a participar, ¡nos vemos ahí!",
       userId: user2.id,
-      tournamentId: tournament2.id,
+      eventId: event1.id,
       parentId: comment1.id, // Respuesta al comentario de user1
     },
   });
@@ -198,7 +224,7 @@ async function main() {
     data: {
       content: "¿Qué hora exacta empieza? Necesito planificar el viaje.",
       userId: user3.id,
-      tournamentId: tournament2.id,
+      eventId: event1.id,
     },
   });
 
@@ -220,9 +246,9 @@ async function main() {
         published: true,
       },
       {
-        title: "Resultados Torneo Navidad 2024",
-        slug: "resultados-torneo-navidad-2024",
-        content: "¡Felicitaciones a todos los participantes! MariaStorm se llevó el primer lugar...",
+        title: "Resultados Batalla Abierta Navidad 2024",
+        slug: "resultados-batalla-navidad-2024",
+        content: "¡Felicitaciones a todos los participantes! JuanBlader se llevó el primer lugar...",
         authorId: admin.id,
         published: true,
       },

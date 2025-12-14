@@ -1,7 +1,7 @@
 /**
- * Servicio de Comentarios (Foro de Torneos)
+ * Servicio de Comentarios (Foro de Eventos)
  * 
- * Permite a los usuarios comentar en torneos con respuestas anidadas.
+ * Permite a los usuarios comentar en eventos con respuestas anidadas.
  */
 
 import { prisma } from "../lib/prisma";
@@ -9,12 +9,12 @@ import { prisma } from "../lib/prisma";
 interface CreateCommentInput {
   content: string;
   userId: number;
-  tournamentId: number;
+  eventId: number;
   parentId?: number; // Si es una respuesta a otro comentario
 }
 
 /**
- * Crea un comentario en un torneo
+ * Crea un comentario en un evento
  * 
  * Si parentId está presente, es una respuesta a otro comentario.
  * Si parentId es null/undefined, es un comentario raíz.
@@ -24,7 +24,7 @@ export async function createComment(data: CreateCommentInput) {
     data: {
       content: data.content,
       userId: data.userId,
-      tournamentId: data.tournamentId,
+      eventId: data.eventId,
       parentId: data.parentId || null,
     },
     include: {
@@ -41,16 +41,16 @@ export async function createComment(data: CreateCommentInput) {
 }
 
 /**
- * Obtiene todos los comentarios de un torneo organizados jerárquicamente
+ * Obtiene todos los comentarios de un evento organizados jerárquicamente
  * 
  * Estrategia:
- * 1. Obtener todos los comentarios del torneo
+ * 1. Obtener todos los comentarios del evento
  * 2. Separar comentarios raíz (parentId = null) de respuestas
  * 3. Construir árbol de comentarios
  */
-export async function getTournamentComments(tournamentId: number) {
+export async function getEventComments(eventId: number) {
   const allComments = await prisma.comment.findMany({
-    where: { tournamentId },
+    where: { eventId },
     include: {
       user: {
         select: {
@@ -137,10 +137,10 @@ export async function updateComment(commentId: number, userId: number, content: 
 }
 
 /**
- * Obtiene la cantidad de comentarios de un torneo
+ * Obtiene la cantidad de comentarios de un evento
  */
-export async function getTournamentCommentsCount(tournamentId: number): Promise<number> {
+export async function getEventCommentsCount(eventId: number): Promise<number> {
   return prisma.comment.count({
-    where: { tournamentId },
+    where: { eventId },
   });
 }

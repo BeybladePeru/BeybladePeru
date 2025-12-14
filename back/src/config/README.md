@@ -43,7 +43,7 @@ export const env = envSchema.parse(process.env);
 
 ## Ejemplo - constants.ts
 ```typescript
-export const TOURNAMENT_CATEGORIES = [
+export const EVENT_CATEGORIES = [
   "X_STANDARD",
   "NO_META",
   "KIDS",

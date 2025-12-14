@@ -28,7 +28,7 @@ back/
 │       │   └── prisma.ts      # Cliente de Prisma (Singleton)
 │       └── services/          # Lógica de negocio (datos)
 │           ├── user.service.ts
-│           ├── tournament.service.ts
+│           ├── event.service.ts
 │           ├── ranking.service.ts
 │           ├── comment.service.ts
 │           └── verification.service.ts
@@ -125,16 +125,18 @@ Lee la guía completa en **[TESTING.md](./TESTING.md)** con ejemplos de cURL, Po
 - Bleyder ID único (formato: BPR-000001)
 - **Sin campo totalPoints**: los puntos se calculan dinámicamente
 
-### Tournament
-- Información de torneos (nombre, fecha, lugar, categoría)
+### Event
+- Información de eventos (nombre, fecha, lugar, categoría)
+- Estados: UPCOMING, ONGOING, COMPLETED
 - Soporta comentarios (foro)
 
-### TournamentRegistration
-- Relación many-to-many entre User y Tournament
+### EventRegistration
+- Relación many-to-many entre User y Event
+- Estados: PENDING, APPROVED, REJECTED
 - Previene inscripciones duplicadas
 
-### TournamentResult
-- Resultados finales de torneos (posición y puntos)
+### EventResult
+- Resultados finales de eventos (posición y puntos)
 - Fuente de verdad para cálculo de rankings
 
 ### Comment
@@ -163,7 +165,7 @@ const top10 = await getGlobalRanking(10);
 import { getRankingByCategory } from "./services/ranking.service";
 
 const kidsTop10 = await getRankingByCategory("KIDS", 10);
-// Solo cuenta puntos de torneos KIDS
+// Solo cuenta puntos de eventos KIDS
 ```
 
 ### Puntos de un Usuario
@@ -172,7 +174,7 @@ const kidsTop10 = await getRankingByCategory("KIDS", 10);
 import { getUserTotalPoints } from "./services/user.service";
 
 const points = await getUserTotalPoints(userId);
-// Suma todos los puntos de TournamentResult
+// Suma todos los puntos de EventResult
 ```
 
 ## 💡 Principios de Diseño
@@ -212,7 +214,7 @@ npm run prisma:studio    # Abrir Prisma Studio (GUI)
 ## 🔄 Lo que ya está implementado
 
 ✅ **Base de datos completa**
-- Modelos: User, Tournament, TournamentRegistration, TournamentResult, Comment, News, VerificationToken
+- Modelos: User, Event, EventRegistration, EventResult, Comment, News, VerificationToken
 - Migraciones ejecutadas
 - Seeds con datos de prueba
 

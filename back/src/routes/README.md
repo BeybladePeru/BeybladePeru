@@ -14,7 +14,7 @@ routes/
 ├── index.ts             # Punto de entrada, agrupa todas las rutas
 ├── auth.routes.ts       # /api/auth/*
 ├── user.routes.ts       # /api/users/*
-├── tournament.routes.ts # /api/tournaments/*
+├── event.routes.ts      # /api/events/*
 ├── ranking.routes.ts    # /api/rankings/*
 ├── comment.routes.ts    # /api/comments/*
 └── news.routes.ts       # /api/news/*

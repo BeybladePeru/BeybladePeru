@@ -144,13 +144,13 @@ export async function getUserById(id: number) {
  * Calcula los puntos totales de un usuario
  * 
  * Los puntos NO se almacenan en la BD, se calculan dinámicamente
- * sumando todos los puntos de TournamentResult.
+ * sumando todos los puntos de EventResult.
  * 
  * @param userId - ID del usuario
  * @returns Puntos totales
  */
 export async function getUserTotalPoints(userId: number): Promise<number> {
-  const result = await prisma.tournamentResult.aggregate({
+  const result = await prisma.eventResult.aggregate({
     where: { userId },
     _sum: { points: true },
   });
@@ -171,16 +171,16 @@ export async function getUserProfile(userId: number) {
   // Calcular puntos totales
   const totalPoints = await getUserTotalPoints(userId);
 
-  // Contar torneos participados
-  const tournamentsCount = await prisma.tournamentRegistration.count({
+  // Contar eventos participados
+  const eventsCount = await prisma.eventRegistration.count({
     where: { userId },
   });
 
   // Obtener últimos resultados
-  const recentResults = await prisma.tournamentResult.findMany({
+  const recentResults = await prisma.eventResult.findMany({
     where: { userId },
     include: {
-      tournament: {
+      event: {
         select: {
           id: true,
           name: true,
@@ -196,7 +196,7 @@ export async function getUserProfile(userId: number) {
   return {
     ...user,
     totalPoints,
-    tournamentsCount,
+    eventsCount,
     recentResults,
   };
 }
