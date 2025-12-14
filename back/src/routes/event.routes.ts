@@ -23,8 +23,8 @@ const router = Router();
 
 // Rutas públicas
 router.get("/", getAll); // Obtener todos los eventos
+router.get("/slug/:slug", getBySlug); // Obtener evento por slug (debe ir antes de /:id)
 router.get("/:id", getById); // Obtener evento por ID
-router.get("/slug/:slug", getBySlug); // Obtener evento por slug
 
 // Rutas protegidas (usuario autenticado)
 router.post("/join", requireAuth, validateJoinEvent, joinEvent); // Solicitar unirse

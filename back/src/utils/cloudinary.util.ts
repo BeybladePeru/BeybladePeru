@@ -19,13 +19,27 @@ export async function uploadImage(
   folder: string = "avatars"
 ): Promise<string> {
   try {
+    // Configurar transformaciones según el tipo de imagen
+    let transformation: any[];
+    
+    if (folder === "events") {
+      // Para eventos: mantener imagen completa sin recortar
+      transformation = [
+        { width: 1920, crop: "limit" }, // Máximo 1920px de ancho, mantiene proporción
+        { quality: "auto:good", fetch_format: "auto" }
+      ];
+    } else {
+      // Para avatares: cuadrada, enfocada en rostro
+      transformation = [
+        { width: 500, height: 500, crop: "fill", gravity: "face" },
+        { quality: "auto", fetch_format: "auto" }
+      ];
+    }
+
     const uploadResponse = await cloudinary.uploader.upload(base64Image, {
       folder: `beyblade-peru/${folder}`,
       resource_type: "image",
-      transformation: [
-        { width: 500, height: 500, crop: "fill", gravity: "face" },
-        { quality: "auto", fetch_format: "auto" }
-      ]
+      transformation
     });
 
     return uploadResponse.secure_url;
