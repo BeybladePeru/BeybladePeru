@@ -76,13 +76,13 @@ export function Header() {
 
             <nav className="hidden md:flex items-center flex-1 justify-center gap-12">
               <a
-                href="#inicio"
+                href="/"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Inicio
               </a>
               <a
-                href="#como-se-juega"
+                href="/#como-se-juega"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 ¿Cómo se juega?
@@ -104,37 +104,37 @@ export function Header() {
                   <div className="absolute top-full left-0 pt-2">
                     <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
                       <a
-                        href="#generacion-plastico"
+                        href="/#generacion-plastico"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Generación de plástico
                       </a>
                       <a
-                        href="#bakuten-shoot"
+                        href="/#bakuten-shoot"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Bakuten Shoot
                       </a>
                       <a
-                        href="#metal-fusion"
+                        href="/#metal-fusion"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Metal Fusion
                       </a>
                       <a
-                        href="#metal-master"
+                        href="/#metal-master"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Metal Master
                       </a>
                       <a
-                        href="#beyblade-burst"
+                        href="/#beyblade-burst"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade Burst
                       </a>
                       <a
-                        href="#beyblade-x"
+                        href="/#beyblade-x"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade X
@@ -144,13 +144,13 @@ export function Header() {
                 )}
               </div>
               <a
-                href="#eventos"
+                href="/events"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Eventos
               </a>
               <a
-                href="#ranking"
+                href="/#ranking"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Ranking

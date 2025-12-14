@@ -7,6 +7,7 @@ import { X, Calendar } from "lucide-react";
 import { createEvent, updateEvent } from "@/lib/events";
 import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
+import { EventImageUpload } from "@/components/events/EventImageUpload";
 
 interface EventFormProps {
   onClose: () => void;
@@ -197,22 +198,11 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             </select>
           </div>
 
-          {/* URL de imagen */}
-          <div>
-            <label className="block text-gray-300 mb-2 font-medium">
-              URL de imagen (Cloudinary)
-            </label>
-            <input
-              type="url"
-              value={formData.imageUrl}
-              onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-              placeholder="https://res.cloudinary.com/..."
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
-            />
-            <p className="text-gray-500 text-sm mt-1">
-              Sube la imagen a Cloudinary y pega el URL aquí
-            </p>
-          </div>
+          {/* Imagen del evento */}
+          <EventImageUpload
+            currentImageUrl={formData.imageUrl}
+            onImageChange={(url: string) => setFormData({ ...formData, imageUrl: url })}
+          />
 
           {/* Estado manual (solo al editar) */}
           {event && (

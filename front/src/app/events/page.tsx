@@ -6,6 +6,7 @@ import { getEvents } from "@/lib/events";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { useRouter } from "next/navigation";
+import { Header } from "@/components/sections/header";
 
 export default function EventsPage() {
   const router = useRouter();
@@ -87,9 +88,11 @@ export default function EventsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
-      {/* Header */}
-      <div className="container mx-auto px-4 py-20">
+    <>
+      <Header />
+      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
+        {/* Header */}
+        <div className="container mx-auto px-4 py-20">
         <div className="text-center mb-12">
           <h1 className="text-white text-5xl font-bold mb-4 flex items-center justify-center gap-3">
             <Trophy className="w-12 h-12 text-blue-400" />
@@ -152,17 +155,6 @@ export default function EventsPage() {
                 onClick={() => router.push(`/events/${event.slug}`)}
                 className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded hover:border-blue-400/40 transition-all hover:transform hover:scale-105 cursor-pointer overflow-hidden"
               >
-                {/* Imagen del evento */}
-                {event.imageUrl && (
-                  <div className="w-full h-48 overflow-hidden">
-                    <img
-                      src={event.imageUrl}
-                      alt={event.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                )}
-
                 <div className="p-6">
                   {/* Header con título y estado */}
                   <div className="flex justify-between items-start mb-4">
@@ -175,13 +167,6 @@ export default function EventsPage() {
                       {statusLabels[event.status]}
                     </span>
                   </div>
-
-                  {/* Descripción */}
-                  {event.description && (
-                    <p className="text-gray-400 text-sm mb-4 line-clamp-2">
-                      {event.description}
-                    </p>
-                  )}
 
                   {/* Información del evento */}
                   <div className="space-y-3">
@@ -201,13 +186,6 @@ export default function EventsPage() {
                       <Trophy className="w-4 h-4 text-blue-400 flex-shrink-0" />
                       <span>{categoryLabels[event.category]}</span>
                     </div>
-
-                    {event._count && (
-                      <div className="flex items-center gap-2 text-gray-300 text-sm">
-                        <Users className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                        <span>{event._count.registrations} Participantes</span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Botón de acción */}
@@ -227,6 +205,7 @@ export default function EventsPage() {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 }

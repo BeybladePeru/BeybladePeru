@@ -46,6 +46,12 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
     
+    // Si es 403 pero NO es por verificación, es por permisos - NO cerrar sesión
+    if (error.response?.status === 403) {
+      // Solo rechazar el error, no redirigir
+      return Promise.reject(error);
+    }
+    
     if (error.response?.status === 401 && !isAuthEndpoint) {
       // Token expirado o inválido - redirigir a home
       if (typeof window !== "undefined") {

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Calendar, MapPin, Users, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
-import { getEventById, joinEvent, getMyRegistration } from "@/lib/events";
+import { Header } from "@/components/sections/header";
+import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 
@@ -32,7 +33,7 @@ export default function EventDetailPage() {
   const loadEventData = async () => {
     try {
       setIsLoading(true);
-      const eventData = await getEventById(parseInt(slug) || 0);
+      const eventData = await getEventBySlug(slug);
       setEvent(eventData);
 
       // Si está logueado, verificar si ya se registró
@@ -124,52 +125,60 @@ export default function EventDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
-        <div className="text-white text-xl">Cargando evento...</div>
-      </div>
+      <>
+        <Header />
+        <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
+          <div className="text-white text-xl">Cargando evento...</div>
+        </div>
+      </>
     );
   }
 
   if (error || !event) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
-        <div className="text-center">
-          <Trophy className="w-24 h-24 text-blue-400/30 mx-auto mb-4" />
-          <p className="text-gray-400 text-lg mb-4">{error || "Evento no encontrado"}</p>
-          <button
-            onClick={() => router.push("/events")}
-            className="text-blue-400 hover:text-blue-300 flex items-center gap-2 mx-auto"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Volver a eventos
-          </button>
+      <>
+        <Header />
+        <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
+          <div className="text-center">
+            <Trophy className="w-24 h-24 text-blue-400/30 mx-auto mb-4" />
+            <p className="text-gray-400 text-lg mb-4">{error || "Evento no encontrado"}</p>
+            <button
+              onClick={() => router.push("/events")}
+              className="text-blue-400 hover:text-blue-300 flex items-center gap-2 mx-auto"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Volver a eventos
+            </button>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   const canJoin = isAuthenticated && !registration && event.status !== "COMPLETED";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
-      <div className="container mx-auto px-4 py-20">
-        {/* Botón de volver */}
-        <button
-          onClick={() => router.push("/events")}
-          className="text-blue-400 hover:text-blue-300 flex items-center gap-2 mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver a eventos
-        </button>
+    <>
+      <Header />
+      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
+        <div className="container mx-auto px-4 py-20">
+          {/* Botón de volver */}
+          <button
+            onClick={() => router.push("/events")}
+            className="text-blue-400 hover:text-blue-300 flex items-center gap-2 mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver a eventos
+          </button>
 
-        <div className="max-w-5xl mx-auto">
+          <div className="max-w-5xl mx-auto">
           {/* Imagen y título */}
           {event.imageUrl && (
-            <div className="w-full h-96 rounded-lg overflow-hidden mb-8">
+            <div className="w-full mb-8 rounded-lg overflow-hidden border border-blue-600/20">
               <img
                 src={event.imageUrl}
                 alt={event.name}
-                className="w-full h-full object-cover"
+                className="w-full h-auto"
               />
             </div>
           )}
@@ -294,8 +303,9 @@ export default function EventDetailPage() {
               </div>
             )}
           </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
