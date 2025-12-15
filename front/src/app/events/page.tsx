@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Calendar, MapPin, Users, Trophy, Clock, Search } from "lucide-react";
-import { getEvents } from "@/lib/events";
+import { getEvents } from "@/lib/services/events";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { useRouter } from "next/navigation";

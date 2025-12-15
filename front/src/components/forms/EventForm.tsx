@@ -4,7 +4,7 @@ import { useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { X, Calendar } from "lucide-react";
-import { createEvent, updateEvent } from "@/lib/events";
+import { createEvent, updateEvent } from "@/lib/services/events";
 import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { EventImageUpload } from "@/components/events/EventImageUpload";

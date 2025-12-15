@@ -6,8 +6,8 @@ import { PageLayout } from "@/components/layouts/PageLayout";
 import { RankingTable } from "@/components/ranking/RankingTable";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { useLoadingState } from "@/hooks/useLoadingState";
-import { customRankingService } from "@/lib/ranking.service";
-import { THEME_CLASSES, cn } from "@/lib/theme";
+import { customRankingService } from "@/lib/services/ranking.service";
+import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { ArrowLeft } from "lucide-react";
 
 interface RankingEntry {

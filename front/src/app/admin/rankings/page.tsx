@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "@/hooks/useSession";
 import { useRouter } from "next/navigation";
-import { customRankingService } from "@/lib/ranking.service";
+import { useLoadingState } from "@/hooks/useLoadingState";
+import { customRankingService } from "@/lib/services/ranking.service";
+import { Modal } from "@/components/ui/Modal";
+import { RankingForm } from "@/components/forms/RankingForm";
+import { Button } from "@/components/ui/Button";
+import { Plus, Eye, EyeOff, Trash2, Settings, Award, Users } from "lucide-react";
 
 interface CustomRanking {
   id: string;
@@ -18,243 +22,177 @@ interface CustomRanking {
 }
 
 export default function AdminRankingsPage() {
-  const { data: session, status } = useSession();
   const router = useRouter();
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { isLoading, executeAsync } = useLoadingState();
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newRanking, setNewRanking] = useState({
-    name: "",
-    description: "",
-    isPublished: false,
-  });
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
-    } else if (session?.user?.role !== "ADMIN") {
-      router.push("/");
-    } else if (session?.accessToken) {
-      loadRankings();
-    }
-  }, [session, status]);
+    loadRankings();
+  }, []);
 
   const loadRankings = async () => {
-    if (!session?.accessToken) return;
-    
-    setLoading(true);
-    try {
-      const data = await customRankingService.getAllRankings(session.accessToken);
+    await executeAsync(async () => {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const data = await customRankingService.getAllRankings(token);
       setRankings(data);
-    } catch (error) {
-      console.error("Error cargando rankings:", error);
-    } finally {
-      setLoading(false);
-    }
+      return data;
+    });
   };
 
-  const createRanking = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session?.accessToken) return;
+  const createRanking = async (formData: { name: string; description: string; isPublished: boolean }) => {
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
     
-    try {
-      await customRankingService.createRanking(newRanking, session.accessToken);
-      setShowCreateModal(false);
-      setNewRanking({ name: "", description: "", isPublished: false });
-      loadRankings();
-    } catch (error) {
-      console.error("Error creando ranking:", error);
-      alert("Error al crear ranking");
-    }
+    await customRankingService.createRanking(formData, token);
+    setShowCreateModal(false);
+    loadRankings();
   };
 
   const togglePublish = async (id: string, currentStatus: boolean) => {
-    if (!session?.accessToken) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
     
     try {
-      await customRankingService.updateRanking(id, { isPublished: !currentStatus }, session.accessToken);
+      await customRankingService.updateRanking(id, { isPublished: !currentStatus }, token);
       loadRankings();
     } catch (error) {
       console.error("Error actualizando ranking:", error);
+      alert("Error al actualizar el estado del ranking");
     }
   };
 
-  const deleteRanking = async (id: string) => {
-    if (!confirm("¿Estás seguro de eliminar este ranking?")) return;
-    if (!session?.accessToken) return;
+  const deleteRanking = async (id: string, name: string) => {
+    if (!confirm(`¿Estás seguro de eliminar el ranking "${name}"? Esta acción no se puede deshacer.`)) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
 
     try {
-      await customRankingService.deleteRanking(id, session.accessToken);
+      await customRankingService.deleteRanking(id, token);
       loadRankings();
     } catch (error) {
       console.error("Error eliminando ranking:", error);
+      alert("Error al eliminar el ranking");
     }
   };
 
-  if (status === "loading" || loading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-gray-600">Cargando...</p>
+          <p className="mt-4 text-gray-400">Cargando rankings...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900">Rankings Personalizados</h1>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
-          >
-            Crear Ranking
-          </button>
-        </div>
-
-        {/* Rankings List */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Nombre
-                </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Participantes
-                </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Estado
-                </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {rankings.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
-                    No hay rankings creados
-                  </td>
-                </tr>
-              ) : (
-                rankings.map((ranking) => (
-                  <tr key={ranking.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4">
-                      <div>
-                        <p className="font-medium text-gray-900">{ranking.name}</p>
-                        {ranking.description && (
-                          <p className="text-sm text-gray-500 mt-1">{ranking.description}</p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                    <span className="text-gray-700">{ranking._count?.participants || 0}</span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          ranking.isPublished
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800"
-                        }`}
-                      >
-                        {ranking.isPublished ? "Publicado" : "Borrador"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex justify-center gap-2">
-                        <button
-                          onClick={() => router.push(`/admin/rankings/${ranking.id}`)}
-                          className="text-blue-600 hover:text-blue-700"
-                        >
-                          Gestionar
-                        </button>
-                        <button
-                          onClick={() => togglePublish(ranking.id, ranking.isPublished)}
-                          className="text-green-600 hover:text-green-700"
-                        >
-                          {ranking.isPublished ? "Despublicar" : "Publicar"}
-                        </button>
-                        <button
-                          onClick={() => deleteRanking(ranking.id)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+    <div className="p-8">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+          <Award className="w-8 h-8 text-blue-400" />
+          Rankings Personalizados
+        </h1>
+        <p className="text-gray-400">
+          Administra rankings personalizados y sus participantes
+        </p>
       </div>
 
-      {/* Modal de Crear */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 max-w-md w-full">
-            <h2 className="text-2xl font-bold mb-4">Crear Ranking</h2>
-            <form onSubmit={createRanking}>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nombre
-                </label>
-                <input
-                  type="text"
-                  value={newRanking.name}
-                  onChange={(e) => setNewRanking({ ...newRanking, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Descripción
-                </label>
-                <textarea
-                  value={newRanking.description}
-                  onChange={(e) => setNewRanking({ ...newRanking, description: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  rows={3}
-                />
-              </div>
-              <div className="mb-6">
-                <label className="flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={newRanking.isPublished}
-                    onChange={(e) => setNewRanking({ ...newRanking, isPublished: e.target.checked })}
-                    className="mr-2"
-                  />
-                  <span className="text-sm text-gray-700">Publicar inmediatamente</span>
-                </label>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  Crear
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Barra de acciones */}
+      <div className="flex justify-end mb-6">
+        <Button
+          onClick={() => setShowCreateModal(true)}
+          icon={Plus}
+          size="lg"
+        >
+          Crear Ranking
+        </Button>
+      </div>
+
+      {/* Lista vacía */}
+      {rankings.length === 0 && (
+        <div className="text-center py-12">
+          <Award className="w-16 h-16 text-blue-400/30 mx-auto mb-4" />
+          <p className="text-gray-400">No hay rankings creados</p>
         </div>
       )}
+
+      {/* Lista de rankings */}
+      <div className="grid gap-4">
+        {rankings.map((ranking) => (
+          <div
+            key={ranking.id}
+            className="bg-slate-900 border border-blue-600/30 rounded-lg p-6 hover:border-blue-400/50 transition-colors"
+          >
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h3 className="text-xl font-bold text-white">{ranking.name}</h3>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      ranking.isPublished
+                        ? "bg-green-500/20 text-green-300 border border-green-500/30"
+                        : "bg-gray-500/20 text-gray-300 border border-gray-500/30"
+                    }`}
+                  >
+                    {ranking.isPublished ? "Publicado" : "Borrador"}
+                  </span>
+                </div>
+                {ranking.description && (
+                  <p className="text-gray-400 text-sm mb-3">{ranking.description}</p>
+                )}
+                <div className="flex items-center gap-2 text-gray-400 text-sm">
+                  <Users className="w-4 h-4" />
+                  <span>{ranking._count?.participants || 0} participantes</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Acciones */}
+            <div className="flex gap-2 pt-4 border-t border-blue-600/20">
+              <button
+                onClick={() => router.push(`/admin/rankings/${ranking.slug}`)}
+                className="flex-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors font-medium"
+              >
+                <Settings className="w-4 h-4" />
+                Gestionar Participantes
+              </button>
+              <button
+                onClick={() => togglePublish(ranking.id, ranking.isPublished)}
+                className={`flex-1 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors font-medium ${
+                  ranking.isPublished
+                    ? "bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300"
+                    : "bg-green-500/20 hover:bg-green-500/30 text-green-300"
+                }`}
+              >
+                {ranking.isPublished ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {ranking.isPublished ? "Ocultar" : "Publicar"}
+              </button>
+              <button
+                onClick={() => deleteRanking(ranking.id, ranking.name)}
+                className="bg-red-500/20 hover:bg-red-500/30 text-red-300 px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors font-medium"
+              >
+                <Trash2 className="w-4 h-4" />
+                Eliminar
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        title="Crear Ranking"
+      >
+        <RankingForm
+          onSubmit={createRanking}
+          onCancel={() => setShowCreateModal(false)}
+        />
+      </Modal>
     </div>
   );
 }

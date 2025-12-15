@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, XCircle, Mail } from "lucide-react";
-import { verifyEmail } from "@/lib/auth";
-import api from "@/lib/api";
+import { verifyEmail } from "@/lib/services/auth";
+import api from "@/lib/services/api";
 
 export default function VerifyEmailPage() {
   const searchParams = useSearchParams();

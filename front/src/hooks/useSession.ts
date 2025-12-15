@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { getProfile, logout as authLogout } from "@/lib/auth";
+import { getProfile, logout as authLogout } from "@/lib/services/auth";
 
 export interface User {
   id: number;

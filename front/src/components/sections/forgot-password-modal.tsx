@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X, Loader2, AlertCircle, CheckCircle, Mail, KeyRound } from "lucide-react";
-import api from "@/lib/api";
+import api from "@/lib/services/api";
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;

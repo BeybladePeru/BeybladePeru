@@ -4,7 +4,7 @@ import { Trophy, LogIn, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { LoginModal } from "@/components/sections/login-modal";
 import { UserDropdown } from "@/components/ui/user-dropdown";
-import { isAuthenticated, getProfile } from "@/lib/auth";
+import { isAuthenticated, getProfile } from "@/lib/services/auth";
 
 interface UserProfile {
   nickname: string;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
-import { getProfile, isAuthenticated } from "@/lib/auth";
+import { getProfile, isAuthenticated } from "@/lib/services/auth";
 import { Loader2 } from "lucide-react";
 
 interface UserProfile {

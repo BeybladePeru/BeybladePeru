@@ -5,7 +5,7 @@
  */
 
 import { LucideIcon } from "lucide-react";
-import { THEME_CLASSES, cn } from "@/lib/theme";
+import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 
 interface RankingCardProps {
   title: string;

@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trophy, Plus, Search, Calendar, Users, MapPin, Edit, Trash2 } from "lucide-react";
-import { getEvents, deleteEvent } from "@/lib/events";
+import { getEvents, deleteEvent } from "@/lib/services/events";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
-import EventForm from "@/components/EventForm";
+import EventForm from "@/components/forms/EventForm";
 
 export default function EventsPage() {
   const router = useRouter();

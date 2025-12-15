@@ -67,8 +67,9 @@ export class CustomRankingService extends BaseService {
     return this.get<CustomRanking[]>("/api/custom-rankings", this.withAuth(token));
   }
 
-  async getRankingBySlug(slug: string): Promise<any> {
-    return this.get<any>(`/api/custom-rankings/${slug}`);
+  async getRankingBySlug(slug: string, token?: string): Promise<any> {
+    const options = token ? this.withAuth(token) : {};
+    return this.get<any>(`/api/custom-rankings/${slug}`, options);
   }
 
   async createRanking(data: { name: string; description: string; isPublished: boolean }, token: string) {

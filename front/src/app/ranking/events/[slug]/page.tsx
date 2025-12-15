@@ -6,9 +6,9 @@ import { PageLayout } from "@/components/layouts/PageLayout";
 import { RankingTable } from "@/components/ranking/RankingTable";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { useLoadingState } from "@/hooks/useLoadingState";
-import { eventResultService } from "@/lib/ranking.service";
-import { getEventBySlug } from "@/lib/events";
-import { THEME_CLASSES, cn } from "@/lib/theme";
+import { eventResultService } from "@/lib/services/ranking.service";
+import { getEventBySlug } from "@/lib/services/events";
+import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import type { Event } from "@/types/event";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
 

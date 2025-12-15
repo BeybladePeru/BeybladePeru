@@ -4,8 +4,8 @@
  */
 
 import { useState } from "react";
-import { login as loginService, register as registerService } from "@/lib/auth";
-import type { LoginData, RegisterData, AuthResponse } from "@/lib/auth";
+import { login as loginService, register as registerService } from "@/lib/services/auth";
+import type { LoginData, RegisterData, AuthResponse } from "@/lib/services/auth";
 
 interface UseAuthResult {
   login: (data: LoginData) => Promise<void>;

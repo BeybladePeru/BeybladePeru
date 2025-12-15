@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award } from "lucide-react";
-import { getEventById, getEventRegistrations, manageRegistration } from "@/lib/events";
+import { getEventById, getEventRegistrations, manageRegistration } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import EventResultsManager from "@/components/admin/EventResultsManager";

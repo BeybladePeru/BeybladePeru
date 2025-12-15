@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User, LogOut, Settings, Trophy, Shield } from "lucide-react";
-import { logout } from "@/lib/auth";
+import { logout } from "@/lib/services/auth";
 
 interface UserDropdownProps {
   user: {

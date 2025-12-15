@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X, Loader2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { validateLoginForm, validateRegisterForm } from "@/lib/validations/auth.validation";
-import type { LoginData, RegisterData } from "@/lib/auth";
+import type { LoginData, RegisterData } from "@/lib/services/auth";
 import { ForgotPasswordModal } from "./forgot-password-modal";
 
 interface LoginModalProps {

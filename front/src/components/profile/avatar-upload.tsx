@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect } from "react";
 import { Camera, Loader2, User, X, Trash2 } from "lucide-react";
-import { updateAvatar, deleteAvatar } from "@/lib/user";
+import { updateAvatar, deleteAvatar } from "@/lib/services/user";
 
 interface AvatarUploadProps {
   currentAvatarUrl?: string | null;

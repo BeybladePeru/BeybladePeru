@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Trophy, Users, LogOut, Home, User } from "lucide-react";
-import { logout } from "@/lib/auth";
+import { Trophy, Users, LogOut, Home, User, Award } from "lucide-react";
+import { logout } from "@/lib/services/auth";
 
 interface AdminSidebarProps {
   user: {
@@ -109,6 +109,18 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
         >
           <Trophy className="w-5 h-5" />
           <span className="font-medium">Eventos</span>
+        </button>
+
+        <button
+          onClick={() => navigateTo("/admin/rankings")}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+            pathname?.startsWith("/admin/rankings")
+              ? "bg-blue-600 text-white"
+              : "text-gray-300 hover:bg-slate-800/50 hover:text-white"
+          }`}
+        >
+          <Award className="w-5 h-5" />
+          <span className="font-medium">Rankings</span>
         </button>
 
         <button

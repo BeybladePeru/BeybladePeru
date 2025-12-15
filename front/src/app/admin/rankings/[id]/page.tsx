@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "@/hooks/useSession";
 import { useRouter, useParams } from "next/navigation";
-import { customRankingService } from "@/lib/ranking.service";
-import { userService } from "@/lib/user.service";
+import { customRankingService } from "@/lib/services/ranking.service";
+import { userService } from "@/lib/services/user.service";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { ParticipantPointsModal } from "@/components/admin/ParticipantPointsModal";
+import { ArrowLeft, Plus, Trophy, User, Search, Trash2, Edit2 } from "lucide-react";
 
 interface Participant {
   userId: string;
@@ -29,7 +32,6 @@ interface User {
 }
 
 export default function ManageRankingPage() {
-  const { data: session, status } = useSession();
   const router = useRouter();
   const params = useParams();
   const rankingId = params.id as string;
@@ -41,23 +43,23 @@ export default function ManageRankingPage() {
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [newPoints, setNewPoints] = useState(0);
+  const [editingParticipant, setEditingParticipant] = useState<{
+    userId: string;
+    nickname: string;
+    points: number;
+  } | null>(null);
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
-    } else if (session?.user?.role !== "ADMIN") {
-      router.push("/");
-    } else if (session?.accessToken) {
-      loadRanking();
-    }
-  }, [session, status, rankingId]);
+    loadRanking();
+  }, [rankingId]);
 
   const loadRanking = async () => {
-    if (!session?.accessToken) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
     
     setLoading(true);
     try {
-      const data = await customRankingService.getRankingBySlug(rankingId);
+      const data = await customRankingService.getRankingBySlug(rankingId, token);
       // Ordenar participantes por puntos
       data.participants.sort((a: Participant, b: Participant) => b.points - a.points);
       setRanking(data);
@@ -69,24 +71,28 @@ export default function ManageRankingPage() {
   };
 
   const searchUsers = async (query: string) => {
-    if (!session?.accessToken || query.length < 2) {
+    const token = localStorage.getItem("auth_token");
+    if (!token || query.length < 2) {
       setSearchResults([]);
       return;
     }
 
     try {
-      const data = await userService.searchUsers(query, session.accessToken);
-      setSearchResults(data);
+      const data = await userService.searchUsers(query, token);
+      setSearchResults(data || []);
     } catch (error) {
       console.error("Error buscando usuarios:", error);
+      setSearchResults([]);
     }
   };
 
   const addParticipant = async () => {
-    if (!selectedUser || !session?.accessToken) return;
+    if (!selectedUser || !ranking) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
 
     try {
-      await customRankingService.addParticipant(rankingId, selectedUser.id, newPoints, session.accessToken);
+      await customRankingService.addParticipant(ranking.id, selectedUser.id, newPoints, token);
       setShowAddModal(false);
       setSelectedUser(null);
       setNewPoints(0);
@@ -99,15 +105,17 @@ export default function ManageRankingPage() {
     }
   };
 
-  const updatePoints = async (userId: string, currentPoints: number, delta: number) => {
-    if (!session?.accessToken) return;
+  const updatePoints = async (userId: string, newPoints: number) => {
+    if (!ranking) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
     
     try {
       await customRankingService.updateParticipantPoints(
-        rankingId,
+        ranking.id,
         userId,
-        currentPoints + delta,
-        session.accessToken
+        newPoints,
+        token
       );
       loadRanking();
     } catch (error) {
@@ -117,22 +125,24 @@ export default function ManageRankingPage() {
 
   const removeParticipant = async (userId: string) => {
     if (!confirm("¿Estás seguro de eliminar este participante?")) return;
-    if (!session?.accessToken) return;
+    if (!ranking) return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
 
     try {
-      await customRankingService.removeParticipant(rankingId, userId, session.accessToken);
+      await customRankingService.removeParticipant(ranking.id, userId, token);
       loadRanking();
     } catch (error) {
       console.error("Error eliminando participante:", error);
     }
   };
 
-  if (status === "loading" || loading) {
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-gray-600">Cargando...</p>
+          <p className="mt-4 text-gray-400">Cargando ranking...</p>
         </div>
       </div>
     );
@@ -140,212 +150,236 @@ export default function ManageRankingPage() {
 
   if (!ranking) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-600">Ranking no encontrado</p>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Trophy className="w-16 h-16 text-blue-400/30 mx-auto mb-4" />
+          <p className="text-gray-400">Ranking no encontrado</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <button
-            onClick={() => router.push("/admin/rankings")}
-            className="text-blue-600 hover:text-blue-700 mb-4"
-          >
-            ← Volver a Rankings
-          </button>
-          <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-4xl font-bold text-gray-900">{ranking.name}</h1>
-              {ranking.description && (
-                <p className="text-gray-600 mt-2">{ranking.description}</p>
-              )}
-            </div>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
-            >
-              Agregar Participante
-            </button>
+    <div className="p-8">
+      {/* Header con navegación */}
+      <div className="mb-8">
+        <button
+          onClick={() => router.push("/admin/rankings")}
+          className="text-gray-400 hover:text-white mb-4 flex items-center gap-2 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Volver a Rankings
+        </button>
+        
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+              <Trophy className="w-8 h-8 text-blue-400" />
+              {ranking.name}
+            </h1>
+            {ranking.description && (
+              <p className="text-gray-400">{ranking.description}</p>
+            )}
           </div>
-        </div>
-
-        {/* Participants Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Posición
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Jugador
-                </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Puntos
-                </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {ranking.participants.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
-                    No hay participantes en este ranking
-                  </td>
-                </tr>
-              ) : (
-                ranking.participants.map((participant, index) => (
-                  <tr key={participant.userId} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-500 text-white font-bold">
-                        {index + 1}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        {participant.user.profileImage ? (
-                          <img
-                            src={participant.user.profileImage}
-                            alt={participant.user.nickname}
-                            className="w-10 h-10 rounded-full object-cover mr-3"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center mr-3">
-                            <span className="text-gray-600 font-medium">
-                              {participant.user.nickname.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                        <span className="font-medium text-gray-900">{participant.user.nickname}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="text-lg font-bold text-blue-600">{participant.points}</span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <div className="flex justify-center gap-2">
-                        <button
-                          onClick={() => updatePoints(participant.userId, participant.points, 1)}
-                          className="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200"
-                        >
-                          +1
-                        </button>
-                        <button
-                          onClick={() => updatePoints(participant.userId, participant.points, -1)}
-                          className="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200"
-                        >
-                          -1
-                        </button>
-                        <button
-                          onClick={() => removeParticipant(participant.userId)}
-                          className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <Button
+            onClick={() => setShowAddModal(true)}
+            icon={Plus}
+            size="lg"
+          >
+            Agregar Participante
+          </Button>
         </div>
       </div>
 
-      {/* Modal Agregar Participante */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 max-w-md w-full">
-            <h2 className="text-2xl font-bold mb-4">Agregar Participante</h2>
-
-            {/* Búsqueda de usuarios */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Buscar Usuario
-              </label>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  searchUsers(e.target.value);
-                }}
-                placeholder="Escribe el nickname..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-              {searchResults.length > 0 && (
-                <div className="mt-2 border border-gray-200 rounded-lg max-h-40 overflow-y-auto">
-                  {searchResults.map((user) => (
-                    <button
-                      key={user.id}
-                      onClick={() => {
-                        setSelectedUser(user);
-                        setSearchResults([]);
-                        setSearchQuery(user.nickname);
-                      }}
-                      className="w-full px-3 py-2 text-left hover:bg-gray-50 flex items-center"
-                    >
-                      {user.profileImage ? (
-                        <img
-                          src={user.profileImage}
-                          alt={user.nickname}
-                          className="w-8 h-8 rounded-full object-cover mr-2"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center mr-2">
-                          <span className="text-xs">{user.nickname.charAt(0).toUpperCase()}</span>
-                        </div>
-                      )}
-                      {user.nickname}
-                    </button>
-                  ))}
+      {/* Participantes */}
+      {ranking.participants.length === 0 ? (
+        <div className="text-center py-12">
+          <User className="w-16 h-16 text-blue-400/30 mx-auto mb-4" />
+          <p className="text-gray-400">No hay participantes en este ranking</p>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="mt-4 text-blue-400 hover:text-blue-300 transition-colors"
+          >
+            Agregar el primer participante
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {ranking.participants.map((participant, index) => (
+            <div
+              key={participant.userId}
+              className="bg-slate-900 border border-blue-600/30 rounded-lg p-4 hover:border-blue-400/50 transition-colors"
+            >
+              <div className="flex items-center gap-4">
+                {/* Posición */}
+                <div className="flex-shrink-0">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
+                    index === 0 ? "bg-gradient-to-br from-yellow-400 to-yellow-600 text-white" :
+                    index === 1 ? "bg-gradient-to-br from-gray-300 to-gray-500 text-white" :
+                    index === 2 ? "bg-gradient-to-br from-orange-400 to-orange-600 text-white" :
+                    "bg-slate-800 text-gray-400"
+                  }`}>
+                    {index + 1}
+                  </div>
                 </div>
-              )}
-            </div>
 
-            {/* Puntos iniciales */}
-            {selectedUser && (
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Puntos Iniciales
-                </label>
-                <input
-                  type="number"
-                  value={newPoints}
-                  onChange={(e) => setNewPoints(parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
+                {/* Jugador */}
+                <div className="flex-1 flex items-center gap-3">
+                  {participant.user.profileImage ? (
+                    <img
+                      src={participant.user.profileImage}
+                      alt={participant.user.nickname}
+                      className="w-12 h-12 rounded-full object-cover border-2 border-blue-500/30"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-lg">
+                      {participant.user.nickname.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-semibold text-white">{participant.user.nickname}</p>
+                    <p className="text-sm text-gray-400">Posición #{index + 1}</p>
+                  </div>
+                </div>
+
+                {/* Puntos */}
+                <div className="text-center mr-4">
+                  <p className="text-3xl font-bold text-blue-400">{participant.points}</p>
+                  <p className="text-xs text-gray-400">puntos</p>
+                </div>
+
+                {/* Acciones */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setEditingParticipant({
+                      userId: participant.userId,
+                      nickname: participant.user.nickname,
+                      points: participant.points
+                    })}
+                    className="bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 p-2 rounded-lg transition-colors"
+                    title="Modificar puntos"
+                  >
+                    <Edit2 className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => removeParticipant(participant.userId)}
+                    className="bg-red-500/20 hover:bg-red-500/30 text-red-300 p-2 rounded-lg transition-colors"
+                    title="Eliminar participante"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-            )}
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => {
-                  setShowAddModal(false);
-                  setSelectedUser(null);
-                  setSearchQuery("");
-                  setSearchResults([]);
-                }}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={addParticipant}
-                disabled={!selectedUser}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300"
-              >
-                Agregar
-              </button>
             </div>
-          </div>
+          ))}
         </div>
       )}
+
+      {/* Modal Agregar Participante */}
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => {
+          setShowAddModal(false);
+          setSelectedUser(null);
+          setSearchQuery("");
+          setSearchResults([]);
+        }}
+        title="Agregar Participante"
+      >
+        {/* Búsqueda de usuarios */}
+        <div className="mb-4">
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Buscar Usuario
+          </label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                searchUsers(e.target.value);
+              }}
+              placeholder="Escribe el nickname..."
+              className="w-full bg-slate-800 text-white pl-10 pr-4 py-3 rounded-lg border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+            />
+          </div>
+          
+          {searchResults && searchResults.length > 0 && (
+            <div className="mt-2 bg-slate-800 border border-blue-600/30 rounded-lg max-h-40 overflow-y-auto">
+              {searchResults.map((user) => (
+                <button
+                  key={user.id}
+                  onClick={() => {
+                    setSelectedUser(user);
+                    setSearchResults([]);
+                    setSearchQuery(user.nickname);
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-slate-700 transition-colors flex items-center gap-2 text-white"
+                >
+                  {user.profileImage ? (
+                    <img
+                      src={user.profileImage}
+                      alt={user.nickname}
+                      className="w-8 h-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold">
+                      {user.nickname.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  {user.nickname}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Puntos iniciales */}
+        {selectedUser && (
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              Puntos Iniciales
+            </label>
+            <input
+              type="number"
+              value={newPoints}
+              onChange={(e) => setNewPoints(parseInt(e.target.value))}
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded-lg border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+            />
+          </div>
+        )}
+
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowAddModal(false);
+              setSelectedUser(null);
+              setSearchQuery("");
+              setSearchResults([]);
+            }}
+            className="flex-1"
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={addParticipant}
+            disabled={!selectedUser}
+            className="flex-1"
+          >
+            Agregar
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Modal de puntos */}
+      <ParticipantPointsModal
+        isOpen={editingParticipant !== null}
+        onClose={() => setEditingParticipant(null)}
+        participant={editingParticipant}
+        onSave={updatePoints}
+      />
     </div>
   );
 }

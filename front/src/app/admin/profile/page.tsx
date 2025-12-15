@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getProfile } from "@/lib/auth";
+import { getProfile } from "@/lib/services/auth";
 import { Loader2, User as UserIcon, Mail, Award, Calendar, Shield } from "lucide-react";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 

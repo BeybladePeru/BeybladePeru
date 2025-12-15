@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Calendar, MapPin, Users, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
 import { Header } from "@/components/sections/header";
-import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/events";
+import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 
@@ -22,7 +22,7 @@ export default function EventDetailPage() {
 
   useEffect(() => {
     // Verificar si hay token
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem("auth_token");
     setIsAuthenticated(!!token);
   }, []);
 

@@ -7,9 +7,9 @@ import { RankingTable } from "@/components/ranking/RankingTable";
 import { RankingCard } from "@/components/ranking/RankingCard";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { useLoadingState } from "@/hooks/useLoadingState";
-import { globalRankingService, customRankingService } from "@/lib/ranking.service";
-import { getEvents } from "@/lib/events";
-import { THEME_CLASSES, cn } from "@/lib/theme";
+import { globalRankingService, customRankingService } from "@/lib/services/ranking.service";
+import { getEvents } from "@/lib/services/events";
+import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Trophy, Award, Search } from "lucide-react";
 
 interface RankingEntry {

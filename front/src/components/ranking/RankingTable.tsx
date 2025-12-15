@@ -4,9 +4,9 @@
  */
 
 import { Trophy, Medal, Award } from "lucide-react";
-import { getPositionColor } from "@/lib/ranking-utils";
+import { getPositionColor } from "@/lib/utils/ranking-utils";
 import { PlayerHoverCard } from "./PlayerHoverCard";
-import { THEME_CLASSES, cn } from "@/lib/theme";
+import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 
 interface RankingEntry {
   position: number;
@@ -103,11 +103,6 @@ export function RankingTable({
                       <span className={cn("text-2xl font-bold", THEME_CLASSES.TEXT_ACCENT)}>
                         {entry.points ?? entry.totalPoints ?? 0}
                       </span>
-                      {entry.customRankingPoints && entry.customRankingPoints > 0 && (
-                        <span className={cn("text-xs mt-1", THEME_CLASSES.TEXT_TERTIARY)}>
-                          +{entry.customRankingPoints} bonus
-                        </span>
-                      )}
                     </div>
                   </td>
                 </tr>
