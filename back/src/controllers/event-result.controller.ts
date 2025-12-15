@@ -1,12 +1,33 @@
 /**
  * Controlador de Resultados de Eventos
+ * 
+ * Responsabilidades:
+ * - Gestionar los puntos y posiciones de participantes en eventos
+ * - Coordinar el recálculo automático de posiciones
+ * - Manejar actualizaciones individuales y en lote
+ * - Proporcionar rankings públicos de eventos
+ * 
+ * Reglas de negocio:
+ * - Solo participantes APPROVED pueden tener resultados
+ * - Las posiciones se recalculan automáticamente tras cada modificación
+ * - Los puntos pueden ser positivos o cero (no negativos)
+ * - El recálculo usa estrategia de 2 fases para evitar conflictos de constraint
  */
 
 import { Request, Response, NextFunction } from "express";
 import * as eventResultService from "../../database/src/services/event-result.service";
 
 /**
- * Obtiene los participantes de un evento con sus resultados
+ * GET /api/event-results/:eventId/participants
+ * 
+ * Obtiene los participantes aprobados de un evento con sus resultados actuales
+ * Incluye participantes sin resultados (puntos = 0, position = null)
+ * 
+ * Respuesta ordenada por:
+ * 1. Posición (ASC, nulls al final)
+ * 2. Puntos (DESC)
+ * 
+ * Uso: Admin para gestionar resultados del evento
  */
 export async function getEventParticipantsWithResults(req: Request, res: Response, next: NextFunction) {
   try {
@@ -25,7 +46,18 @@ export async function getEventParticipantsWithResults(req: Request, res: Respons
 }
 
 /**
- * Actualiza los puntos de un participante (Admin)
+ * PUT /api/event-results/:eventId/participants/:userId
+ * 
+ * Actualiza los puntos de un participante específico (requiere rol ADMIN)
+ * 
+ * Proceso:
+ * 1. Actualiza/crea el resultado del participante con los nuevos puntos
+ * 2. Recalcula automáticamente todas las posiciones del evento
+ * 3. Devuelve la lista actualizada de participantes
+ * 
+ * Body: { points: number }
+ * 
+ * Efecto secundario: Todas las posiciones del evento se recalculan
  */
 export async function updateParticipantPoints(req: Request, res: Response, next: NextFunction) {
   try {
@@ -39,13 +71,13 @@ export async function updateParticipantPoints(req: Request, res: Response, next:
       });
     }
 
-    // Actualizar puntos
+    // Actualizar o crear resultado del participante
     await eventResultService.updateEventResult(Number(eventId), Number(userId), Number(points));
 
-    // Recalcular posiciones
+    // Recalcular todas las posiciones del evento (estrategia de 2 fases)
     await eventResultService.recalculateEventPositions(Number(eventId));
 
-    // Obtener participantes actualizados
+    // Obtener la lista actualizada con las nuevas posiciones
     const participants = await eventResultService.getEventParticipantsWithResults(Number(eventId));
 
     return res.status(200).json({
@@ -59,7 +91,17 @@ export async function updateParticipantPoints(req: Request, res: Response, next:
 }
 
 /**
- * Actualiza puntos de múltiples participantes a la vez (Admin)
+ * POST /api/event-results/:eventId/batch-update
+ * 
+ * Actualiza puntos de múltiples participantes en una sola operación (requiere ADMIN)
+ * Optimizado para ediciones masivas desde la UI
+ * 
+ * Body: {
+ *   updates: Array<{ userId: number, points: number }>
+ * }
+ * 
+ * Ventaja: El recálculo de posiciones se ejecuta una sola vez al final,
+ * en lugar de recalcular después de cada participante individual
  */
 export async function batchUpdateResults(req: Request, res: Response, next: NextFunction) {
   try {
@@ -73,9 +115,10 @@ export async function batchUpdateResults(req: Request, res: Response, next: Next
       });
     }
 
+    // Actualizar todos los resultados y recalcular posiciones una vez
     await eventResultService.batchUpdateEventResults(Number(eventId), updates);
 
-    // Obtener participantes actualizados
+    // Obtener participantes con posiciones recalculadas
     const participants = await eventResultService.getEventParticipantsWithResults(Number(eventId));
 
     return res.status(200).json({
@@ -89,7 +132,14 @@ export async function batchUpdateResults(req: Request, res: Response, next: Next
 }
 
 /**
- * Obtiene el ranking de un evento (Público)
+ * GET /api/event-results/:eventId/ranking
+ * 
+ * Obtiene el ranking público de un evento finalizado
+ * Solo devuelve participantes con resultados asignados
+ * Ordenado por posición ascendente
+ * 
+ * Uso: Mostrar tabla de clasificación pública del evento
+ * Acceso: Público (no requiere autenticación)
  */
 export async function getEventRanking(req: Request, res: Response, next: NextFunction) {
   try {
@@ -108,12 +158,23 @@ export async function getEventRanking(req: Request, res: Response, next: NextFun
 }
 
 /**
- * Elimina el resultado de un participante (Admin)
+ * DELETE /api/event-results/:eventId/participants/:userId
+ * 
+ * Elimina el resultado de un participante del evento (requiere ADMIN)
+ * 
+ * Proceso:
+ * 1. Busca y elimina el registro de EventResult
+ * 2. Recalcula automáticamente las posiciones restantes
+ * 3. Devuelve la lista actualizada
+ * 
+ * Uso: Corrección de errores o descalificaciones
+ * Nota: No elimina la inscripción del participante, solo su resultado
  */
 export async function deleteParticipantResult(req: Request, res: Response, next: NextFunction) {
   try {
     const { eventId, userId } = req.params;
 
+    // Eliminar resultado y recalcular posiciones automáticamente
     await eventResultService.deleteEventResult(Number(eventId), Number(userId));
 
     // Obtener participantes actualizados
