@@ -61,6 +61,7 @@ model User {
   avatarUrl     String?                  // URL de Cloudinary
   role          Role                     @default(BEYBLADER)
   emailVerified Boolean                  @default(false) // Email verificado
+  bonusPoints   Int                      @default(0) // Puntos manuales/bonus agregados por admin
   
   // Relaciones
   eventRegistrations EventRegistration[]      // Inscripciones a eventos

@@ -1,7 +1,15 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../../database/src/lib/prisma";
-import { updateAvatar, deleteAvatar, searchUsers } from "../controllers/user.controller";
-import { requireAuth } from "../middlewares/auth.middleware";
+import { 
+  updateAvatar, 
+  deleteAvatar, 
+  searchUsers, 
+  getUserStats, 
+  getAllUsers, 
+  deleteUser, 
+  updateUserPoints 
+} from "../controllers/user.controller";
+import { requireAuth, requireAdmin } from "../middlewares/auth.middleware";
 
 const userTestRouter = Router();
 
@@ -9,6 +17,12 @@ const userTestRouter = Router();
 userTestRouter.put("/avatar", requireAuth, updateAvatar);
 userTestRouter.delete("/avatar", requireAuth, deleteAvatar);
 userTestRouter.get("/search", requireAuth, searchUsers);
+
+// Rutas de administración (requieren admin)
+userTestRouter.get("/stats", requireAuth, requireAdmin, getUserStats);
+userTestRouter.get("/all", requireAuth, requireAdmin, getAllUsers);
+userTestRouter.delete("/:id", requireAuth, requireAdmin, deleteUser);
+userTestRouter.put("/:id/points", requireAuth, requireAdmin, updateUserPoints);
 
 userTestRouter.get("/test", async (req: Request, res: Response) => {
   try {

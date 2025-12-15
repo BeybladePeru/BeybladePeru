@@ -34,11 +34,14 @@ export async function searchUsers(req: Request, res: Response, next: NextFunctio
       take: 10,
     });
 
-    res.json(users.map(u => ({
-      id: u.id,
-      nickname: u.nickname,
-      profileImage: u.avatarUrl,
-    })));
+    return res.json({
+      success: true,
+      data: users.map(u => ({
+        id: u.id,
+        nickname: u.nickname,
+        profileImage: u.avatarUrl,
+      })),
+    });
   } catch (error) {
     next(error);
   }
@@ -165,6 +168,232 @@ export async function deleteAvatar(req: Request, res: Response, next: NextFuncti
     res.json({
       success: true,
       message: "Avatar eliminado correctamente",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Obtener estadísticas de usuarios (Admin)
+ */
+export async function getUserStats(req: Request, res: Response, next: NextFunction) {
+  try {
+    const [totalUsers, totalAdmins, newUsers] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { role: "ADMIN" } }),
+      prisma.user.count({
+        where: {
+          createdAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Últimos 7 días
+          },
+        },
+      }),
+    ]);
+
+    return res.json({
+      success: true,
+      data: {
+        totalUsers,
+        totalAdmins,
+        newUsers,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Obtener lista de usuarios con paginación y búsqueda (Admin)
+ */
+export async function getAllUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { search = "", page = "1", limit = "20" } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const where = search
+      ? {
+          OR: [
+            { nickname: { contains: String(search) } },
+            { email: { contains: String(search) } },
+            { bleyderId: { contains: String(search) } },
+          ],
+        }
+      : {};
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          bleyderId: true,
+          nickname: true,
+          email: true,
+          avatarUrl: true,
+          bonusPoints: true,
+          createdAt: true,
+          eventResults: {
+            select: {
+              points: true,
+            },
+          },
+          rankingParticipants: {
+            where: {
+              customRanking: {
+                isPublished: true,
+              },
+            },
+            select: {
+              points: true,
+            },
+          },
+        },
+        skip,
+        take: Number(limit),
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    // Calcular puntos totales para cada usuario (eventos + rankings personalizados + bonus)
+    const usersWithPoints = users.map(user => {
+      const eventPoints = user.eventResults.reduce((sum: number, result) => sum + result.points, 0);
+      const customRankingPoints = user.rankingParticipants.reduce((sum: number, rp) => sum + rp.points, 0);
+      const bonusPoints = user.bonusPoints;
+      const totalPoints = eventPoints + customRankingPoints + bonusPoints;
+
+      return {
+        ...user,
+        eventPoints,
+        customRankingPoints,
+        bonusPoints,
+        points: totalPoints,
+        eventResults: undefined,
+        rankingParticipants: undefined,
+      };
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        users: usersWithPoints,
+        pagination: {
+          page: Number(page),
+          limit: Number(limit),
+          total,
+          totalPages: Math.ceil(total / Number(limit)),
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Eliminar usuario (Admin)
+ */
+export async function deleteUser(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params;
+
+    // Verificar que el usuario existe
+    const user = await prisma.user.findUnique({
+      where: { id: Number(id) },
+      select: { avatarUrl: true, email: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: "Usuario no encontrado",
+      });
+    }
+
+    // No permitir eliminar el propio usuario
+    if (req.user?.id === Number(id)) {
+      return res.status(400).json({
+        success: false,
+        error: "No puedes eliminar tu propia cuenta",
+      });
+    }
+
+    // Eliminar avatar de Cloudinary si existe
+    if (user.avatarUrl) {
+      await deleteImage(user.avatarUrl);
+    }
+
+    // Eliminar usuario
+    await prisma.user.delete({
+      where: { id: Number(id) },
+    });
+
+    return res.json({
+      success: true,
+      message: `Usuario ${user.email} eliminado correctamente`,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Actualizar puntos de usuario (Admin)
+ */
+export async function updateUserPoints(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params;
+    const { bonusPoints } = req.body;
+
+    if (typeof bonusPoints !== "number") {
+      return res.status(400).json({
+        success: false,
+        error: "Los puntos bonus deben ser un número",
+      });
+    }
+
+    // Actualizar puntos bonus del usuario
+    const updatedUser = await prisma.user.update({
+      where: { id: Number(id) },
+      data: { bonusPoints },
+      select: {
+        id: true,
+        nickname: true,
+        bonusPoints: true,
+        eventResults: {
+          select: {
+            points: true,
+          },
+        },
+        rankingParticipants: {
+          where: {
+            customRanking: {
+              isPublished: true,
+            },
+          },
+          select: {
+            points: true,
+          },
+        },
+      },
+    });
+
+    const eventPoints = updatedUser.eventResults.reduce((sum: number, result) => sum + result.points, 0);
+    const customRankingPoints = updatedUser.rankingParticipants.reduce((sum: number, rp) => sum + rp.points, 0);
+    const totalPoints = eventPoints + customRankingPoints + updatedUser.bonusPoints;
+
+    return res.json({
+      success: true,
+      data: {
+        id: updatedUser.id,
+        nickname: updatedUser.nickname,
+        eventPoints,
+        customRankingPoints,
+        bonusPoints: updatedUser.bonusPoints,
+        totalPoints,
+      },
+      message: "Puntos bonus actualizados correctamente",
     });
   } catch (error) {
     next(error);

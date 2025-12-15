@@ -82,3 +82,39 @@ export function requireVerifiedEmail(req: Request, res: Response, next: NextFunc
   // Este es un ejemplo básico
   next();
 }
+
+/**
+ * Middleware de autenticación opcional
+ * Procesa el token si existe, pero no rechaza la petición si no hay token
+ * Útil para rutas que pueden ser públicas o privadas
+ */
+export async function optionalAuth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const authHeader = req.headers.authorization;
+
+    // Si no hay header, continuar sin autenticación
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return next();
+    }
+
+    const token = authHeader.split(" ")[1];
+    const decoded = verifyToken(token);
+
+    // Verificar que el usuario exista
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { id: true, email: true, role: true, emailVerified: true },
+    });
+
+    if (user && user.emailVerified) {
+      // Si el usuario es válido, agregarlo al request
+      req.user = decoded;
+    }
+    
+    // Continuar siempre, con o sin usuario
+    next();
+  } catch (error) {
+    // Si hay error en el token, continuar sin autenticación
+    next();
+  }
+}
