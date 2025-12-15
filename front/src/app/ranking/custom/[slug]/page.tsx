@@ -1,0 +1,113 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { PageLayout } from "@/components/layouts/PageLayout";
+import { RankingTable } from "@/components/ranking/RankingTable";
+import { LoadingState } from "@/components/ranking/LoadingState";
+import { useLoadingState } from "@/hooks/useLoadingState";
+import { customRankingService } from "@/lib/ranking.service";
+import { THEME_CLASSES, cn } from "@/lib/theme";
+import { ArrowLeft } from "lucide-react";
+
+interface RankingEntry {
+  position: number;
+  userId: string;
+  nickname: string;
+  profileImage: string | null;
+  bleyderId?: string;
+  points: number;
+}
+
+interface CustomRanking {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  participants: RankingEntry[];
+}
+
+export default function CustomRankingPage() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const [ranking, setRanking] = useState<CustomRanking | null>(null);
+  const { isLoading, executeAsync } = useLoadingState();
+
+  useEffect(() => {
+    loadCustomRanking();
+  }, [slug]);
+
+  const loadCustomRanking = async () => {
+    await executeAsync(async () => {
+      const data = await customRankingService.getRankingBySlug(slug);
+      // Ordenar participantes por puntos y asignar posiciones
+      const sortedParticipants = data.participants
+        .sort((a: any, b: any) => b.points - a.points)
+        .map((p: any, index: number) => ({
+          position: index + 1,
+          userId: p.userId,
+          nickname: p.user.nickname,
+          profileImage: p.user.profileImage,
+          points: p.points,
+        }));
+      const result = { ...data, participants: sortedParticipants };
+      setRanking(result);
+      return result;
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <PageLayout>
+        <div className="container mx-auto px-4 py-16">
+          <LoadingState message="Cargando ranking..." />
+        </div>
+      </PageLayout>
+    );
+  }
+
+  if (!ranking) {
+    return (
+      <PageLayout>
+        <div className="container mx-auto px-4 py-16">
+          <div className="text-center py-20">
+            <p className={cn("text-lg", THEME_CLASSES.TEXT_TERTIARY)}>
+              Ranking no encontrado
+            </p>
+          </div>
+        </div>
+      </PageLayout>
+    );
+  }
+
+  return (
+    <PageLayout>
+      <div className="container mx-auto px-4 py-16">
+        {/* Header */}
+        <div className="mb-12">
+          <a 
+            href="/ranking" 
+            className={cn("inline-flex items-center gap-2 mb-6", THEME_CLASSES.LINK_ACCENT)}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Volver a Rankings
+          </a>
+          <h1 className={cn("text-5xl font-bold mb-4", THEME_CLASSES.TEXT_PRIMARY)}>
+            {ranking.name}
+          </h1>
+          {ranking.description && (
+            <p className={cn("text-lg", THEME_CLASSES.TEXT_SECONDARY)}>
+              {ranking.description}
+            </p>
+          )}
+        </div>
+
+        {/* Ranking Table */}
+        <RankingTable 
+          entries={ranking.participants}
+          emptyMessage="No hay participantes en este ranking"
+        />
+      </div>
+    </PageLayout>
+  );
+}

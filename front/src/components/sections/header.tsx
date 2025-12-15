@@ -150,7 +150,7 @@ export function Header() {
                 Eventos
               </a>
               <a
-                href="/#ranking"
+                href="/ranking"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Ranking

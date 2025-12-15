@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy } from "lucide-react";
+import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award } from "lucide-react";
 import { getEventById, getEventRegistrations, manageRegistration } from "@/lib/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
+import EventResultsManager from "@/components/admin/EventResultsManager";
 
 export default function EventManagementPage() {
   const params = useParams();
@@ -16,6 +17,7 @@ export default function EventManagementPage() {
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [filteredRegistrations, setFilteredRegistrations] = useState<EventRegistration[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState<"registrations" | "results">("registrations");
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
   const [processingIds, setProcessingIds] = useState<Set<number>>(new Set());
 
@@ -186,46 +188,79 @@ export default function EventManagementPage() {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Section Tabs */}
       <div className="flex gap-2 mb-6 border-b border-blue-600/20">
         <button
-          onClick={() => setActiveTab("PENDING")}
+          onClick={() => setActiveSection("registrations")}
           className={`px-6 py-3 font-medium transition-colors relative ${
-            activeTab === "PENDING"
+            activeSection === "registrations"
               ? "text-blue-400 border-b-2 border-blue-400"
               : "text-gray-400 hover:text-gray-300"
           }`}
         >
           <span className="flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            Pendientes
-            {counts.pending > 0 && (
-              <span className="bg-yellow-500/20 text-yellow-300 px-2 py-1 rounded-full text-xs">
-                {counts.pending}
-              </span>
-            )}
+            <Users className="w-4 h-4" />
+            Solicitudes
           </span>
         </button>
         <button
-          onClick={() => setActiveTab("APPROVED")}
+          onClick={() => setActiveSection("results")}
           className={`px-6 py-3 font-medium transition-colors relative ${
-            activeTab === "APPROVED"
+            activeSection === "results"
               ? "text-blue-400 border-b-2 border-blue-400"
               : "text-gray-400 hover:text-gray-300"
           }`}
         >
           <span className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4" />
-            Aprobados
-            {counts.approved > 0 && (
-              <span className="bg-green-500/20 text-green-300 px-2 py-1 rounded-full text-xs">
-                {counts.approved}
-              </span>
-            )}
+            <Award className="w-4 h-4" />
+            Resultados
           </span>
         </button>
-        <button
-          onClick={() => setActiveTab("REJECTED")}
+      </div>
+
+      {/* Registrations Section */}
+      {activeSection === "registrations" && (
+        <>
+          {/* Tabs */}
+          <div className="flex gap-2 mb-6 border-b border-blue-600/20">
+            <button
+              onClick={() => setActiveTab("PENDING")}
+              className={`px-6 py-3 font-medium transition-colors relative ${
+                activeTab === "PENDING"
+                  ? "text-blue-400 border-b-2 border-blue-400"
+                  : "text-gray-400 hover:text-gray-300"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                Pendientes
+                {counts.pending > 0 && (
+                  <span className="bg-yellow-500/20 text-yellow-300 px-2 py-1 rounded-full text-xs">
+                    {counts.pending}
+                  </span>
+                )}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab("APPROVED")}
+              className={`px-6 py-3 font-medium transition-colors relative ${
+                activeTab === "APPROVED"
+                  ? "text-blue-400 border-b-2 border-blue-400"
+                  : "text-gray-400 hover:text-gray-300"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4" />
+                Aprobados
+                {counts.approved > 0 && (
+                  <span className="bg-green-500/20 text-green-300 px-2 py-1 rounded-full text-xs">
+                    {counts.approved}
+                  </span>
+                )}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab("REJECTED")}
           className={`px-6 py-3 font-medium transition-colors relative ${
             activeTab === "REJECTED"
               ? "text-blue-400 border-b-2 border-blue-400"
@@ -303,6 +338,13 @@ export default function EventManagementPage() {
             </div>
           ))}
         </div>
+      )}
+        </>
+      )}
+
+      {/* Results Section */}
+      {activeSection === "results" && (
+        <EventResultsManager eventId={eventId.toString()} />
       )}
     </div>
   );
