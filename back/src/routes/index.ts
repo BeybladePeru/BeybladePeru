@@ -3,6 +3,9 @@ import authRoutes from "./auth.routes";
 import userRoutes from "./user.routes";
 import eventRoutes from "./event.routes";
 import uploadRoutes from "./upload.routes";
+import rankingRoutes from "./ranking.routes";
+import customRankingRoutes from "./custom-ranking.routes";
+import eventResultRoutes from "./event-result.routes";
 
 const router = Router();
 
@@ -11,5 +14,8 @@ router.use("/auth", authRoutes);
 router.use("/user", userRoutes);
 router.use("/events", eventRoutes);
 router.use("/upload", uploadRoutes);
+router.use("/ranking", rankingRoutes);
+router.use("/custom-rankings", customRankingRoutes);
+router.use("/event-results", eventResultRoutes);
 
 export default router;

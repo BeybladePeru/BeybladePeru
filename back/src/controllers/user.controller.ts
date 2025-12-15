@@ -7,6 +7,44 @@ interface UpdateAvatarDTO {
 }
 
 /**
+ * Buscar usuarios por nickname
+ */
+export async function searchUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { query } = req.query;
+
+    if (!query || typeof query !== "string" || query.length < 2) {
+      return res.status(400).json({
+        success: false,
+        error: "Query debe tener al menos 2 caracteres",
+      });
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        nickname: {
+          contains: query,
+        },
+      },
+      select: {
+        id: true,
+        nickname: true,
+        avatarUrl: true,
+      },
+      take: 10,
+    });
+
+    res.json(users.map(u => ({
+      id: u.id,
+      nickname: u.nickname,
+      profileImage: u.avatarUrl,
+    })));
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * Actualizar avatar del usuario
  */
 export async function updateAvatar(req: Request, res: Response, next: NextFunction) {

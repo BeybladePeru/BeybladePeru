@@ -65,6 +65,7 @@ model User {
   // Relaciones
   eventRegistrations EventRegistration[]      // Inscripciones a eventos
   eventResults       EventResult[]            // Resultados en eventos
+  rankingParticipants RankingParticipant[]    // Participaciones en rankings personalizados
   news               News[]                   @relation("AuthorNews") // Noticias creadas
   comments           Comment[]                // Comentarios en eventos
   verificationTokens VerificationToken[]      // Tokens de verificación
@@ -189,4 +190,40 @@ model VerificationToken {
   @@index([code])
   @@index([type])
   @@index([expiresAt])
+}
+
+// Ranking personalizado creado por admin (sin evento asociado)
+model CustomRanking {
+  id           Int                    @id @default(autoincrement())
+  name         String                 // "Ranking Noviembre 2024"
+  slug         String                 @unique // Para URLs amigables
+  description  String?                @db.Text
+  isPublished  Boolean                @default(false) // Visible para usuarios o no
+  
+  // Relaciones
+  participants RankingParticipant[]  // Usuarios con puntos personalizados
+  
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([isPublished])
+  @@index([createdAt])
+}
+
+// Participante en un ranking personalizado
+model RankingParticipant {
+  id            Int            @id @default(autoincrement())
+  customRanking CustomRanking  @relation(fields: [rankingId], references: [id], onDelete: Cascade)
+  rankingId     Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        Int
+  points        Int            @default(0) // Puntos SOLO de este ranking
+  
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  // Un usuario solo una vez por ranking
+  @@unique([rankingId, userId])
+  @@index([rankingId])
+  @@index([userId])
 }

@@ -1,7 +1,7 @@
 /**
  * Servicio de Rankings
  * 
- * Calcula rankings dinámicamente desde EventResult.
+ * Calcula rankings dinámicamente desde EventResult y Rankings Personalizados.
  * NO se almacenan en la BD, se calculan en cada consulta.
  */
 
@@ -16,6 +16,7 @@ interface RankingEntry {
   avatarUrl: string | null;
   totalPoints: number;
   eventsPlayed: number;
+  customRankingPoints?: number; // Puntos de rankings personalizados
 }
 
 /**
@@ -23,31 +24,75 @@ interface RankingEntry {
  * 
  * Estrategia:
  * 1. Agrupa todos los resultados por userId
- * 2. Suma los puntos de cada usuario
- * 3. Ordena por puntos descendente
+ * 2. Suma los puntos de cada usuario de eventos
+ * 3. Suma puntos de rankings personalizados publicados
+ * 4. Ordena por puntos totales descendente
  * 
  * @param limit - Cantidad de usuarios a retornar (por defecto 100)
  */
 export async function getGlobalRanking(limit: number = 100): Promise<RankingEntry[]> {
-  // Agrupar resultados por usuario y sumar puntos
-  const userPoints = await prisma.eventResult.groupBy({
+  // 1. Obtener puntos de eventos
+  const eventPoints = await prisma.eventResult.groupBy({
     by: ["userId"],
     _sum: {
       points: true,
     },
     _count: {
-      id: true, // Cantidad de eventos donde obtuvo puntos
+      id: true,
     },
-    orderBy: {
-      _sum: {
-        points: "desc",
-      },
-    },
-    take: limit,
   });
 
-  // Obtener información de usuarios
-  const userIds = userPoints.map((up) => up.userId);
+  // 2. Obtener puntos de rankings personalizados publicados
+  const customPoints = await prisma.rankingParticipant.groupBy({
+    by: ["userId"],
+    where: {
+      customRanking: {
+        isPublished: true,
+      },
+    },
+    _sum: {
+      points: true,
+    },
+  });
+
+  // 3. Combinar puntos
+  const userPointsMap = new Map<number, { eventPoints: number; customPoints: number; eventsPlayed: number }>();
+
+  eventPoints.forEach((ep: any) => {
+    userPointsMap.set(ep.userId, {
+      eventPoints: ep._sum.points || 0,
+      customPoints: 0,
+      eventsPlayed: ep._count.id,
+    });
+  });
+
+  customPoints.forEach((cp: any) => {
+    const existing = userPointsMap.get(cp.userId);
+    if (existing) {
+      existing.customPoints = cp._sum.points || 0;
+    } else {
+      userPointsMap.set(cp.userId, {
+        eventPoints: 0,
+        customPoints: cp._sum.points || 0,
+        eventsPlayed: 0,
+      });
+    }
+  });
+
+  // 4. Ordenar por puntos totales y tomar top N
+  const sortedUsers = Array.from(userPointsMap.entries())
+    .map(([userId, data]) => ({
+      userId,
+      totalPoints: data.eventPoints + data.customPoints,
+      eventPoints: data.eventPoints,
+      customPoints: data.customPoints,
+      eventsPlayed: data.eventsPlayed,
+    }))
+    .sort((a, b) => b.totalPoints - a.totalPoints)
+    .slice(0, limit);
+
+  // 5. Obtener información de usuarios
+  const userIds = sortedUsers.map((u) => u.userId);
   const users = await prisma.user.findMany({
     where: {
       id: { in: userIds },
@@ -60,18 +105,19 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     },
   });
 
-  // Mapear a estructura de ranking
+  // 6. Mapear a estructura de ranking
   const userMap = new Map(users.map((u) => [u.id, u]));
 
-  return userPoints.map((up) => {
+  return sortedUsers.map((up) => {
     const user = userMap.get(up.userId)!;
     return {
       userId: user.id,
       bleyderId: user.bleyderId,
       nickname: user.nickname,
       avatarUrl: user.avatarUrl,
-      totalPoints: up._sum.points || 0,
-      eventsPlayed: up._count.id,
+      totalPoints: up.totalPoints,
+      eventsPlayed: up.eventsPlayed,
+      customRankingPoints: up.customPoints,
     };
   });
 }
