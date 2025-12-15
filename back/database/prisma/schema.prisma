@@ -127,14 +127,15 @@ model EventResult {
   userId       Int
   event        Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId      Int
-  position     Int        // Posición final (1, 2, 3, etc.)
+  position     Int?       // Posición final (1, 2, 3, etc.) - Nullable para evitar conflictos durante recálculo
   points       Int        // Puntos obtenidos por esa posición
   createdAt    DateTime   @default(now())
 
-  // Solo puede haber un usuario por posición en cada evento
-  @@unique([eventId, position])
+  // Un usuario solo puede tener un resultado por evento
+  @@unique([eventId, userId])
   @@index([userId])
   @@index([eventId])
+  @@index([eventId, position])
 }
 
 // Comentarios en eventos (foro)

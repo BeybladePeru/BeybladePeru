@@ -31,14 +31,13 @@ export async function updateEventResult(eventId: number, userId: number, points:
       data: { points },
     });
   } else {
-    // Crear nuevo resultado con posición temporal
-    // La posición se actualizará después
+    // Crear nuevo resultado sin posición (será calculada después)
     return prisma.eventResult.create({
       data: {
         eventId,
         userId,
         points,
-        position: 999, // Temporal, se actualiza luego
+        // position será null por defecto (nullable en schema)
       },
     });
   }
@@ -46,6 +45,8 @@ export async function updateEventResult(eventId: number, userId: number, points:
 
 /**
  * Recalcula las posiciones de todos los participantes según sus puntos
+ * Estrategia segura: resetear a NULL primero, luego asignar nuevas posiciones
+ * Esto evita conflictos con constraints durante la actualización
  */
 export async function recalculateEventPositions(eventId: number) {
   // Obtener todos los resultados ordenados por puntos descendente
@@ -54,7 +55,14 @@ export async function recalculateEventPositions(eventId: number) {
     orderBy: { points: "desc" },
   });
 
-  // Actualizar posiciones
+  // Estrategia de 2 fases para evitar violaciones de constraint:
+  // Fase 1: Resetear todas las posiciones a NULL
+  await prisma.eventResult.updateMany({
+    where: { eventId },
+    data: { position: null },
+  });
+
+  // Fase 2: Asignar nuevas posiciones en orden
   const updates = results.map((result, index) => {
     return prisma.eventResult.update({
       where: { id: result.id },
@@ -115,7 +123,7 @@ export async function getEventParticipantsWithResults(eventId: number) {
 
   const resultsMap = new Map(results.map((r) => [r.userId, r]));
 
-  return participants.map((p) => {
+  const participantsList = participants.map((p) => {
     const result = resultsMap.get(p.userId);
     return {
       userId: p.user.id,
@@ -126,6 +134,19 @@ export async function getEventParticipantsWithResults(eventId: number) {
       position: result?.position,
       hasResult: !!result,
     };
+  });
+
+  // Ordenar por posición (null al final), luego por puntos descendente
+  return participantsList.sort((a, b) => {
+    // Si ambos tienen posición, ordenar por posición
+    if (a.position !== null && b.position !== null) {
+      return a.position - b.position;
+    }
+    // Posiciones null van al final
+    if (a.position === null && b.position !== null) return 1;
+    if (a.position !== null && b.position === null) return -1;
+    // Si ambos son null, ordenar por puntos
+    return b.points - a.points;
   });
 }
 
