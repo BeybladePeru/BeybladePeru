@@ -31,7 +31,22 @@ interface UseSessionReturn {
 }
 
 /**
- * Hook para gestionar la sesión del usuario
+ * Hook para gestionar la sesión del usuario autenticado
+ * 
+ * Principios de diseño:
+ * - Single Responsibility: Solo maneja estado de sesión y autenticación
+ * - Sustitución de next-auth: Implementación custom para control total
+ * 
+ * Funcionalidades:
+ * - Carga automática de sesión desde localStorage al montar
+ * - Sincronización con token JWT guardado
+ * - Estados claros: loading, authenticated, unauthenticated
+ * - Integración con API de perfil para datos del usuario
+ * 
+ * Estados del ciclo de vida:
+ * 1. "loading": Verificando si hay sesión guardada
+ * 2. "authenticated": Usuario autenticado con datos válidos
+ * 3. "unauthenticated": No hay token o token inválido
  */
 export function useSession(): UseSessionReturn {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -41,6 +56,10 @@ export function useSession(): UseSessionReturn {
     loadSession();
   }, []);
 
+  /**
+   * Carga la sesión desde localStorage y valida con el backend
+   * Si el token es inválido o expiró, limpia el estado
+   */
   const loadSession = async () => {
     try {
       const token = localStorage.getItem("auth_token");
@@ -50,6 +69,7 @@ export function useSession(): UseSessionReturn {
         return;
       }
 
+      // Validar token obteniendo perfil del usuario
       const user = await getProfile();
       setSession({
         user,
@@ -60,6 +80,8 @@ export function useSession(): UseSessionReturn {
       console.error("Error loading session:", error);
       setStatus("unauthenticated");
       setSession(null);
+      // Limpiar token inválido
+      localStorage.removeItem("auth_token");
     }
   };
 
@@ -67,14 +89,15 @@ export function useSession(): UseSessionReturn {
 }
 
 /**
- * Función para cerrar sesión
+ * Función para cerrar sesión del usuario
+ * Limpia el token de localStorage y opcionalmente redirige
  */
 interface SignOutOptions {
-  callbackUrl?: string;
+  callbackUrl?: string; // URL a la que redirigir después del logout
 }
 
 export function signOut(options?: SignOutOptions) {
-  authLogout();
+  authLogout(); // Limpia localStorage y estado
   if (options?.callbackUrl) {
     window.location.href = options.callbackUrl;
   }
@@ -82,6 +105,14 @@ export function signOut(options?: SignOutOptions) {
 
 /**
  * Hook para proteger rutas que requieren autenticación
+ * Redirige automáticamente a login si el usuario no está autenticado
+ * 
+ * Uso típico:
+ * ```tsx
+ * const { session, status } = useRequireAuth();
+ * if (status === "loading") return <LoadingSpinner />;
+ * // Aquí el usuario ya está autenticado
+ * ```
  */
 export function useRequireAuth(redirectUrl = "/login") {
   const { data: session, status } = useSession();
@@ -96,7 +127,16 @@ export function useRequireAuth(redirectUrl = "/login") {
 }
 
 /**
- * Hook para verificar si el usuario tiene un rol específico
+ * Hook para proteger rutas que requieren un rol específico
+ * Primero valida autenticación, luego valida rol
+ * 
+ * Útil para:
+ * - Rutas de administrador (role: "ADMIN")
+ * - Rutas de moderador (role: "MODERATOR")
+ * 
+ * Flujo:
+ * 1. Si no autenticado → redirige a login
+ * 2. Si autenticado pero rol incorrecto → redirige a redirectUrl
  */
 export function useRequireRole(requiredRole: string, redirectUrl = "/") {
   const { session, status } = useRequireAuth();

@@ -5,12 +5,16 @@ import { useSession } from "@/hooks/useSession";
 import { eventResultService } from "@/lib/services/ranking.service";
 import { EventResultPointsModal } from "./EventResultPointsModal";
 import { Edit } from "lucide-react";
+import { notify } from "@/lib/services/notification.service";
 
+/**
+ * Interfaz para representar el resultado de un participante en un evento
+ */
 interface ParticipantResult {
   userId: string;
   nickname: string;
   profileImage: string | null;
-  position: number | null;
+  position: number | null; // null si aún no se han calculado posiciones
   points: number;
 }
 
@@ -18,6 +22,21 @@ interface Props {
   eventId: string;
 }
 
+/**
+ * Componente para gestionar resultados y puntos de participantes en eventos
+ * 
+ * Funcionalidades principales:
+ * - Visualiza tabla de ranking con posiciones calculadas automáticamente
+ * - Permite editar puntos de participantes mediante modal
+ * - Muestra medallas visuales para los 3 primeros lugares (oro, plata, bronce)
+ * - Las posiciones se recalculan automáticamente en el backend al actualizar puntos
+ * - Solo muestra participantes con estado APPROVED en el evento
+ * 
+ * Notas técnicas:
+ * - Las posiciones son calculadas por el backend según puntos (DESC)
+ * - Participantes sin puntos aparecen con posición null al final
+ * - La UI muestra "-" para posiciones sin asignar
+ */
 export default function EventResultsManager({ eventId }: Props) {
   const { data: session } = useSession();
   const [participants, setParticipants] = useState<ParticipantResult[]>([]);
@@ -32,6 +51,10 @@ export default function EventResultsManager({ eventId }: Props) {
     }
   }, [eventId, session]);
 
+  /**
+   * Carga los participantes del evento con sus resultados actuales
+   * Solo incluye participantes con inscripción aprobada
+   */
   const loadParticipants = async () => {
     if (!session?.accessToken) return;
     
@@ -46,6 +69,10 @@ export default function EventResultsManager({ eventId }: Props) {
     }
   };
 
+  /**
+   * Actualiza los puntos de un participante específico
+   * El backend recalcula automáticamente todas las posiciones después de la actualización
+   */
   const updatePoints = async (userId: string, newPoints: number) => {
     if (!session?.accessToken) return;
     
@@ -53,17 +80,24 @@ export default function EventResultsManager({ eventId }: Props) {
       await eventResultService.updateParticipantPoints(eventId, userId, newPoints, session.accessToken);
       setIsModalOpen(false);
       setSelectedParticipant(null);
-      loadParticipants();
+      loadParticipants(); // Recargar para obtener posiciones actualizadas
     } catch (error) {
       console.error("Error actualizando puntos:", error);
     }
   };
 
+  /**
+   * Abre el modal de edición para un participante
+   */
   const handleEditPoints = (participant: ParticipantResult) => {
     setSelectedParticipant(participant);
     setIsModalOpen(true);
   };
 
+  /**
+   * Guarda todos los resultados en lote (actualmente no usado en la UI)
+   * Útil para actualizaciones masivas futuras
+   */
   const saveAllResults = async () => {
     if (!session?.accessToken) return;
     
@@ -75,11 +109,11 @@ export default function EventResultsManager({ eventId }: Props) {
       }));
 
       await eventResultService.batchUpdateResults(eventId, updates, session.accessToken);
-      alert("Resultados guardados correctamente");
+      notify.success("Resultados guardados correctamente");
       loadParticipants();
     } catch (error) {
       console.error("Error guardando resultados:", error);
-      alert("Error guardando resultados");
+      notify.error("Error guardando resultados");
     } finally {
       setSaving(false);
     }

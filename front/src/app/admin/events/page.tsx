@@ -7,6 +7,7 @@ import { getEvents, deleteEvent } from "@/lib/services/events";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import EventForm from "@/components/forms/EventForm";
+import { notify } from "@/lib/services/notification.service";
 
 export default function EventsPage() {
   const router = useRouter();
@@ -52,15 +53,21 @@ export default function EventsPage() {
   };
 
   const handleDelete = async (eventId: number, eventName: string) => {
-    if (!confirm(`¿Estás seguro de eliminar el evento "${eventName}"?`)) return;
-
-    try {
-      await deleteEvent(eventId);
-      await loadEvents();
-    } catch (error) {
-      console.error("Error eliminando evento:", error);
-      alert("Error al eliminar el evento");
-    }
+    notify.confirm({
+      title: "Eliminar evento",
+      message: `¿Estás seguro de eliminar el evento "${eventName}"? Esta acción no se puede deshacer.`,
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        try {
+          await deleteEvent(eventId);
+          await loadEvents();
+          notify.success("Evento eliminado correctamente");
+        } catch (error) {
+          console.error("Error eliminando evento:", error);
+          notify.error("Error al eliminar el evento");
+        }
+      },
+    });
   };
 
   const formatDate = (dateString: string) => {

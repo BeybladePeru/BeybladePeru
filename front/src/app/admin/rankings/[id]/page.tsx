@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { ParticipantPointsModal } from "@/components/admin/ParticipantPointsModal";
 import { ArrowLeft, Plus, Trophy, User, Search, Trash2, Edit2 } from "lucide-react";
+import { notify } from "@/lib/services/notification.service";
 
 interface Participant {
   userId: string;
@@ -99,9 +100,10 @@ export default function ManageRankingPage() {
       setSearchQuery("");
       setSearchResults([]);
       loadRanking();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error agregando participante:", error);
-      alert("Error al agregar participante");
+      const errorMessage = error.response?.data?.error || "Error al agregar participante";
+      notify.error(errorMessage);
     }
   };
 
@@ -124,17 +126,26 @@ export default function ManageRankingPage() {
   };
 
   const removeParticipant = async (userId: string) => {
-    if (!confirm("¿Estás seguro de eliminar este participante?")) return;
     if (!ranking) return;
-    const token = localStorage.getItem("auth_token");
-    if (!token) return;
+    
+    notify.confirm({
+      title: "Eliminar participante",
+      message: "¿Estás seguro de eliminar este participante del ranking?",
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        const token = localStorage.getItem("auth_token");
+        if (!token) return;
 
-    try {
-      await customRankingService.removeParticipant(ranking.id, userId, token);
-      loadRanking();
-    } catch (error) {
-      console.error("Error eliminando participante:", error);
-    }
+        try {
+          await customRankingService.removeParticipant(ranking.id, userId, token);
+          loadRanking();
+          notify.success("Participante eliminado del ranking");
+        } catch (error) {
+          console.error("Error eliminando participante:", error);
+          notify.error("Error al eliminar el participante");
+        }
+      },
+    });
   };
 
   if (loading) {

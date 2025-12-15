@@ -5,6 +5,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Trophy, Plus, Minus } from "lucide-react";
 
+/**
+ * Props del modal de edición de puntos de resultado de evento
+ */
 interface EventResultPointsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -17,10 +20,30 @@ interface EventResultPointsModalProps {
   onSave: (userId: string, newPoints: number) => Promise<void>;
 }
 
+/**
+ * Modal para editar puntos de un participante en un evento
+ * 
+ * Características:
+ * - Sistema delta: modifica puntos con +/- en lugar de establecer valor absoluto
+ * - Botones rápidos para incrementar/decrementar de 1 en 1
+ * - Input manual para cambios personalizados
+ * - Previsualización del nuevo total antes de guardar
+ * - Validación: no permite guardar si delta es 0 (sin cambios)
+ * 
+ * UX:
+ * - Muestra puntos actuales prominentemente
+ * - Feedback visual del cambio (positivo en verde, negativo en rojo)
+ * - Deshabilita botón de guardar si no hay cambios
+ */
 export function EventResultPointsModal({ isOpen, onClose, participant, onSave }: EventResultPointsModalProps) {
+  // Estado para el delta de puntos (cuánto agregar o quitar)
   const [pointsToAdd, setPointsToAdd] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
+  /**
+   * Guarda los cambios calculando el nuevo total
+   * Solo se ejecuta si hay un cambio efectivo (pointsToAdd !== 0)
+   */
   const handleSave = async () => {
     if (!participant || pointsToAdd === 0) return;
     
@@ -28,7 +51,7 @@ export function EventResultPointsModal({ isOpen, onClose, participant, onSave }:
     try {
       const newPoints = participant.points + pointsToAdd;
       await onSave(participant.userId, newPoints);
-      setPointsToAdd(0);
+      setPointsToAdd(0); // Resetear delta después de guardar
       onClose();
     } catch (error) {
       console.error("Error actualizando puntos:", error);
@@ -37,6 +60,9 @@ export function EventResultPointsModal({ isOpen, onClose, participant, onSave }:
     }
   };
 
+  /**
+   * Cierra el modal y resetea el estado
+   */
   const handleClose = () => {
     setPointsToAdd(0);
     onClose();
@@ -44,6 +70,7 @@ export function EventResultPointsModal({ isOpen, onClose, participant, onSave }:
 
   if (!participant) return null;
 
+  // Calcular previsualización del nuevo total
   const newTotal = participant.points + pointsToAdd;
 
   return (

@@ -7,6 +7,7 @@ import { getEventById, getEventRegistrations, manageRegistration } from "@/lib/s
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import EventResultsManager from "@/components/admin/EventResultsManager";
+import { notify } from "@/lib/services/notification.service";
 
 export default function EventManagementPage() {
   const params = useParams();
@@ -55,9 +56,10 @@ export default function EventManagementPage() {
     try {
       await manageRegistration(registrationId, "approve");
       await loadData();
+      notify.success("Solicitud aprobada correctamente");
     } catch (error) {
       console.error("Error aprobando solicitud:", error);
-      alert("Error al aprobar la solicitud");
+      notify.error("Error al aprobar la solicitud");
     } finally {
       setProcessingIds((prev) => {
         const newSet = new Set(prev);
@@ -68,22 +70,28 @@ export default function EventManagementPage() {
   };
 
   const handleReject = async (registrationId: number) => {
-    if (!confirm("¿Estás seguro de rechazar esta solicitud?")) return;
-
-    setProcessingIds((prev) => new Set(prev).add(registrationId));
-    try {
-      await manageRegistration(registrationId, "reject");
-      await loadData();
-    } catch (error) {
-      console.error("Error rechazando solicitud:", error);
-      alert("Error al rechazar la solicitud");
-    } finally {
-      setProcessingIds((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(registrationId);
-        return newSet;
-      });
-    }
+    notify.confirm({
+      title: "Rechazar solicitud",
+      message: "¿Estás seguro de rechazar esta solicitud?",
+      confirmText: "Rechazar",
+      onConfirm: async () => {
+        setProcessingIds((prev) => new Set(prev).add(registrationId));
+        try {
+          await manageRegistration(registrationId, "reject");
+          await loadData();
+          notify.success("Solicitud rechazada");
+        } catch (error) {
+          console.error("Error rechazando solicitud:", error);
+          notify.error("Error al rechazar la solicitud");
+        } finally {
+          setProcessingIds((prev) => {
+            const newSet = new Set(prev);
+            newSet.delete(registrationId);
+            return newSet;
+          });
+        }
+      },
+    });
   };
 
   const formatDate = (dateString: string) => {

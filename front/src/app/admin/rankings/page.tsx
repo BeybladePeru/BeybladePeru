@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { RankingForm } from "@/components/forms/RankingForm";
 import { Button } from "@/components/ui/Button";
 import { Plus, Eye, EyeOff, Trash2, Settings, Award, Users } from "lucide-react";
+import { notify } from "@/lib/services/notification.service";
 
 interface CustomRanking {
   id: string;
@@ -57,24 +58,32 @@ export default function AdminRankingsPage() {
     try {
       await customRankingService.updateRanking(id, { isPublished: !currentStatus }, token);
       loadRankings();
+      notify.success(`Ranking ${!currentStatus ? 'publicado' : 'despublicado'} correctamente`);
     } catch (error) {
       console.error("Error actualizando ranking:", error);
-      alert("Error al actualizar el estado del ranking");
+      notify.error("Error al actualizar el estado del ranking");
     }
   };
 
   const deleteRanking = async (id: string, name: string) => {
-    if (!confirm(`¿Estás seguro de eliminar el ranking "${name}"? Esta acción no se puede deshacer.`)) return;
-    const token = localStorage.getItem("auth_token");
-    if (!token) return;
+    notify.confirm({
+      title: "Eliminar ranking",
+      message: `¿Estás seguro de eliminar el ranking "${name}"? Esta acción no se puede deshacer.`,
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        const token = localStorage.getItem("auth_token");
+        if (!token) return;
 
-    try {
-      await customRankingService.deleteRanking(id, token);
-      loadRankings();
-    } catch (error) {
-      console.error("Error eliminando ranking:", error);
-      alert("Error al eliminar el ranking");
-    }
+        try {
+          await customRankingService.deleteRanking(id, token);
+          loadRankings();
+          notify.success("Ranking eliminado correctamente");
+        } catch (error) {
+          console.error("Error eliminando ranking:", error);
+          notify.error("Error al eliminar el ranking");
+        }
+      },
+    });
   };
 
   if (isLoading) {

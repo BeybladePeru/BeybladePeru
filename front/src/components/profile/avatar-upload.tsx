@@ -3,41 +3,66 @@
 import { useRef, useState, useEffect } from "react";
 import { Camera, Loader2, User, X, Trash2 } from "lucide-react";
 import { updateAvatar, deleteAvatar } from "@/lib/services/user";
+import { notify } from "@/lib/services/notification.service";
 
+/**
+ * Propiedades del componente AvatarUpload
+ */
 interface AvatarUploadProps {
-  currentAvatarUrl?: string | null;
-  nickname: string;
-  onAvatarChange?: (avatarUrl: string | null) => void;
-  size?: "sm" | "md" | "lg";
+  currentAvatarUrl?: string | null; // URL del avatar actual del usuario
+  nickname: string; // Nickname del usuario para mostrar la inicial si no tiene avatar
+  onAvatarChange?: (avatarUrl: string | null) => void; // Callback cuando el avatar cambia
+  size?: "sm" | "md" | "lg"; // Tamaño del avatar a mostrar
 }
 
+/**
+ * Componente para subir y editar avatares de usuario
+ * 
+ * Funcionalidades:
+ * - Permite seleccionar una imagen del dispositivo
+ * - Editor visual para recortar y ajustar la imagen (zoom y pan)
+ * - Validación de tipo y tamaño de archivo (máx 5MB)
+ * - Previsualización en tiempo real del recorte
+ * - Subida con barra de progreso
+ * - Eliminación de avatar con confirmación
+ * 
+ * Detalles técnicos:
+ * - Usa canvas HTML5 para el procesamiento de imagen
+ * - Renderiza a 500x500px antes de subir
+ * - Mantiene proporción cover (la imagen siempre llena el viewport)
+ * - Sistema de coordenadas: trabaja en píxeles CSS del editor (300x300)
+ */
 export function AvatarUpload({ 
   currentAvatarUrl, 
   nickname, 
   onAvatarChange,
   size = "md" 
 }: AvatarUploadProps) {
+  // Estados para el proceso de subida
   const [isUploading, setIsUploading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null | undefined>(currentAvatarUrl);
-  const [editingSrc, setEditingSrc] = useState<string | null>(null); // dataURL to edit
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   
-
-  // image state for editor
-  const imgRef = useRef<HTMLImageElement | null>(null);
+  // Estados para el editor de imagen
+  const [editingSrc, setEditingSrc] = useState<string | null>(null); // DataURL de la imagen a editar
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  
+  // Referencias para manipulación del DOM y canvas
+  const imgRef = useRef<HTMLImageElement | null>(null); // Imagen cargada en memoria
   const containerRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  
   const editorCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [imgNaturalW, setImgNaturalW] = useState(0);
-  const [imgNaturalH, setImgNaturalH] = useState(0);
-  const [scaleBase, setScaleBase] = useState(1); // base scale to fit
-  const [scale, setScale] = useState(1); // additional zoom multiplier
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  // Estados para transformaciones de imagen (zoom y pan)
+  const [imgNaturalW, setImgNaturalW] = useState(0); // Ancho natural de la imagen original
+  const [imgNaturalH, setImgNaturalH] = useState(0); // Alto natural de la imagen original
+  const [scaleBase, setScaleBase] = useState(1); // Escala base para hacer "cover" (llenar viewport)
+  const [scale, setScale] = useState(1); // Zoom adicional aplicado por el usuario
+  const [offset, setOffset] = useState({ x: 0, y: 0 }); // Desplazamiento (pan) de la imagen
+  
+  // Referencias para el sistema de arrastre (drag)
   const draggingRef = useRef(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const offsetStartRef = useRef({ x: 0, y: 0 });
@@ -60,35 +85,49 @@ export function AvatarUpload({
     lg: "w-8 h-8"
   };
 
-  // Open file selector
+  /**
+   * Abre el selector de archivos del sistema
+   */
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
   };
 
-  // When file picked -> load into editor (dataURL)
+  /**
+   * Maneja la selección de archivo por parte del usuario
+   * Valida tipo y tamaño, luego carga la imagen en el editor
+   */
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    
+    // Validar que sea una imagen
     if (!file.type.startsWith("image/")) {
-      alert("Por favor selecciona una imagen válida");
+      notify.error("Por favor selecciona una imagen válida");
       return;
     }
+    
+    // Validar tamaño máximo de 5MB
     if (file.size > 5 * 1024 * 1024) {
-      alert("La imagen no debe superar los 5MB");
+      notify.error("La imagen no debe superar los 5MB");
       return;
     }
 
+    // Leer el archivo como DataURL para mostrarlo en el editor
     const reader = new FileReader();
     reader.onload = () => {
       setEditingSrc(reader.result as string);
       setIsEditorOpen(true);
-      // clear input so selecting the same file later still triggers onChange
+      // Limpiar el input para permitir seleccionar el mismo archivo de nuevo
       try { if (fileInputRef.current) fileInputRef.current.value = ""; } catch {}
     };
     reader.readAsDataURL(file);
   };
 
-  // Initialize image metrics when editingSrc changes
+  /**
+   * Inicializa las métricas de la imagen cuando se carga una nueva
+   * Calcula la escala base para que la imagen cubra el viewport (efecto cover)
+   * y centra la imagen inicialmente
+   */
   useEffect(() => {
     if (!editingSrc) return;
     const img = new Image();
@@ -97,13 +136,14 @@ export function AvatarUpload({
       setImgNaturalW(img.naturalWidth);
       setImgNaturalH(img.naturalHeight);
 
-      // compute base scale so image covers viewport (cover)
-      const viewport = 300; // editor viewport px (CSS) - will scale down visually
+      // Calcular escala base para cubrir el viewport (300x300px)
+      // Usa Math.max para asegurar que la imagen siempre llene el viewport
+      const viewport = 300;
       const base = Math.max(viewport / img.naturalWidth, viewport / img.naturalHeight);
       setScaleBase(base);
-      setScale(1);
+      setScale(1); // Reset del zoom
 
-      // center image
+      // Centrar la imagen en el viewport
       const displayW = img.naturalWidth * base;
       const displayH = img.naturalHeight * base;
       setOffset({ x: (viewport - displayW) / 2, y: (viewport - displayH) / 2 });
@@ -111,7 +151,10 @@ export function AvatarUpload({
     img.src = editingSrc;
   }, [editingSrc]);
 
-  // Drag handlers
+  /**
+   * Inicia el arrastre de la imagen (pan)
+   * Captura el pointer para recibir eventos incluso fuera del elemento
+   */
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture(e.pointerId);
     draggingRef.current = true;
@@ -119,6 +162,9 @@ export function AvatarUpload({
     offsetStartRef.current = { ...offset };
   };
 
+  /**
+   * Actualiza la posición de la imagen durante el arrastre
+   */
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!draggingRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
@@ -128,11 +174,19 @@ export function AvatarUpload({
     clampAndSetOffset(newX, newY);
   };
 
+  /**
+   * Finaliza el arrastre y libera la captura del pointer
+   */
   const handlePointerUp = (e: React.PointerEvent) => {
     draggingRef.current = false;
     try { (e.target as Element).releasePointerCapture(e.pointerId); } catch {}
   };
 
+  /**
+   * Aplica límites al offset para que la imagen no se pueda arrastrar
+   * fuera del viewport. Si la imagen es más pequeña que el viewport,
+   * permite centrarla. Si es más grande, asegura que siempre cubra el viewport.
+   */
   function clampAndSetOffset(x: number, y: number) {
     if (!imgRef.current) {
       setOffset({ x, y });
@@ -142,11 +196,9 @@ export function AvatarUpload({
     const dispW = imgRef.current.naturalWidth * scaleBase * scale;
     const dispH = imgRef.current.naturalHeight * scaleBase * scale;
 
-    // min and max allow the image to be dragged or centered.
-    // If the displayed image is larger than the viewport, the range
-    // will be [viewport - dispW, 0] (negative..0) so it always covers.
-    // If the displayed image is smaller than the viewport, the range
-    // will be [0, viewport - dispW] (0..positive) allowing centering.
+    // Calcular rangos permitidos
+    // Si la imagen es más grande que el viewport: rango [viewport - dispW, 0]
+    // Si la imagen es más pequeña: rango [0, viewport - dispW]
     const minX = Math.min(0, viewport - dispW);
     const maxX = Math.max(0, viewport - dispW);
     const minY = Math.min(0, viewport - dispH);
@@ -157,38 +209,41 @@ export function AvatarUpload({
     setOffset({ x: clampedX, y: clampedY });
   }
 
-  // Confirm: render canvas using current transform and upload
+  /**
+   * Confirma el recorte y sube la imagen al servidor
+   * 
+   * Proceso:
+   * 1. Renderiza la vista actual del editor (300x300) en un canvas temporal
+   * 2. Escala ese canvas a 500x500 (tamaño final)
+   * 3. Convierte a JPEG con calidad 92%
+   * 4. Sube al servidor con seguimiento de progreso
+   * 5. Actualiza el avatar si la subida es exitosa
+   */
   const handleConfirmCrop = async () => {
     if (!imgRef.current) return;
     setIsUploading(true);
     try {
-      const canvasSize = 500; // match backend/cloudinary target
+      const canvasSize = 500; // Tamaño final que espera el backend
+      const viewport = 300; // Tamaño del viewport del editor
 
-      // Approach: render exactly what's visible in the editor viewport
-      // to an offscreen canvas sized `viewport` (300x300), then scale
-      // that canvas up to the final `canvasSize`. This reproduces the
-      // visual result 1:1 and avoids small math mismatches.
-      const viewport = 300;
-
-      // create viewport canvas and draw the scaled image at the current offset
+      // Paso 1: Crear canvas temporal con la vista actual del editor
       const vp = document.createElement("canvas");
       vp.width = viewport;
       vp.height = viewport;
       const vctx = vp.getContext("2d");
       if (!vctx) throw new Error("Canvas not supported");
 
-      // Clear
+      // Fondo negro
       vctx.fillStyle = "#000";
       vctx.fillRect(0, 0, viewport, viewport);
 
-      const displayScale = scaleBase * scale; // how natural pixels map to CSS/display px
+      // Calcular escala de visualización total (base * zoom)
+      const displayScale = scaleBase * scale;
 
-      // Draw the entire natural image scaled by displayScale into the viewport canvas
-      // at position (offset.x, offset.y) — these are CSS pixels used by the editor.
+      // Dibujar la imagen completa escalada y posicionada según offset
       const destW = imgRef.current.naturalWidth * displayScale;
       const destH = imgRef.current.naturalHeight * displayScale;
 
-      // drawImage with source = full natural image, dest = positioned/scaled in viewport coords
       vctx.drawImage(
         imgRef.current,
         0,
@@ -201,7 +256,7 @@ export function AvatarUpload({
         destH
       );
 
-      // Now scale the viewport canvas to the final canvas for upload
+      // Paso 2: Crear canvas final escalando el viewport a 500x500
       const canvas = document.createElement("canvas");
       canvas.width = canvasSize;
       canvas.height = canvasSize;
@@ -211,14 +266,16 @@ export function AvatarUpload({
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvasSize, canvasSize);
 
+      // Escalar el viewport al tamaño final
       ctx.drawImage(vp, 0, 0, viewport, viewport, 0, 0, canvasSize, canvasSize);
 
+      // Convertir a DataURL JPEG
       const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
 
-      // set preview before upload
+      // Mostrar previsualización antes de subir
       setPreviewDataUrl(dataUrl);
 
-      // Call API with progress callback
+      // Subir al servidor con callback de progreso
       const response = await updateAvatar(dataUrl, (percent) => {
         setUploadProgress(percent);
       });
@@ -236,7 +293,7 @@ export function AvatarUpload({
       }
     } catch (err: any) {
       console.error("Error uploading cropped avatar:", err);
-      alert(err?.message || "Error al subir la imagen");
+      notify.error(err?.message || "Error al subir la imagen");
     } finally {
       setIsUploading(false);
     }
@@ -278,23 +335,30 @@ export function AvatarUpload({
   // Delete current avatar
   const handleDeleteAvatar = async () => {
     if (!avatarUrl) return;
-    const ok = confirm('¿Eliminar foto de perfil?');
-    if (!ok) return;
-    setIsDeleting(true);
-    try {
-      const resp = await deleteAvatar();
-      if (resp?.success) {
-        setAvatarUrl(null);
-        if (onAvatarChange) onAvatarChange(null);
-      } else {
-        throw new Error(resp?.error || 'Error al eliminar avatar');
-      }
-    } catch (err: any) {
-      console.error('Error deleting avatar', err);
-      alert(err?.message || 'Error al eliminar la foto de perfil');
-    } finally {
-      setIsDeleting(false);
-    }
+    
+    notify.confirm({
+      title: "Eliminar foto de perfil",
+      message: "¿Estás seguro de eliminar tu foto de perfil?",
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        setIsDeleting(true);
+        try {
+          const resp = await deleteAvatar();
+          if (resp?.success) {
+            setAvatarUrl(null);
+            if (onAvatarChange) onAvatarChange(null);
+            notify.success("Foto de perfil eliminada");
+          } else {
+            throw new Error(resp?.error || 'Error al eliminar avatar');
+          }
+        } catch (err: any) {
+          console.error('Error deleting avatar', err);
+          notify.error(err?.message || 'Error al eliminar la foto de perfil');
+        } finally {
+          setIsDeleting(false);
+        }
+      },
+    });
   };
 
   return (

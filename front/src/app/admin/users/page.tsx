@@ -5,6 +5,7 @@ import { Users, Search, Shield, Calendar, Edit2, Trash2, Mail } from "lucide-rea
 import { userService, type User, type UserStats } from "@/lib/services/user.service";
 import { UserPointsModal } from "@/components/admin/UserPointsModal";
 import { Button } from "@/components/ui/Button";
+import { notify } from "@/lib/services/notification.service";
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -48,18 +49,24 @@ export default function UsersPage() {
   };
 
   const handleDeleteUser = async (userId: number, nickname: string) => {
-    if (!confirm(`¿Estás seguro de eliminar al usuario "${nickname}"? Esta acción no se puede deshacer.`)) return;
+    notify.confirm({
+      title: "Eliminar usuario",
+      message: `¿Estás seguro de eliminar al usuario "${nickname}"? Esta acción no se puede deshacer.`,
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        const token = localStorage.getItem("auth_token");
+        if (!token) return;
 
-    const token = localStorage.getItem("auth_token");
-    if (!token) return;
-
-    try {
-      await userService.deleteUser(userId, token);
-      loadData();
-    } catch (error) {
-      console.error("Error eliminando usuario:", error);
-      alert("Error al eliminar usuario");
-    }
+        try {
+          await userService.deleteUser(userId, token);
+          notify.success("Usuario eliminado correctamente");
+          loadData();
+        } catch (error) {
+          console.error("Error al eliminar usuario:", error);
+          notify.error("Error al eliminar usuario");
+        }
+      },
+    });
   };
 
   const handleUpdatePoints = async (userId: number, bonusPoints: number) => {
