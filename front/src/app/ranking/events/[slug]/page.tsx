@@ -41,9 +41,19 @@ export default function EventRankingPage() {
       setEvent(eventData);
 
       const rankingData = await eventResultService.getEventRanking(eventData.id.toString());
-      // Ordenar por puntos y asignar posiciones correctas
-      const sortedData = rankingData
-        .sort((a, b) => (b.points || b.totalPoints || 0) - (a.points || a.totalPoints || 0))
+      // Transformar y ordenar datos
+      const transformedData = rankingData.map((item: any) => ({
+        position: item.position,
+        userId: item.user.id.toString(),
+        nickname: item.user.nickname,
+        profileImage: item.user.avatarUrl,
+        bleyderId: item.user.bleyderId,
+        points: item.points,
+        totalPoints: item.points
+      }));
+      
+      const sortedData = transformedData
+        .sort((a, b) => (b.points || 0) - (a.points || 0))
         .map((entry, index) => ({
           ...entry,
           position: index + 1

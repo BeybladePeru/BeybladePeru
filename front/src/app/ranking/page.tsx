@@ -186,10 +186,10 @@ export default function RankingPage() {
                 No hay eventos con ranking disponibles
               </div>
             ) : (
-              events.map((event) => (
+              events.map((event: any) => (
                 <RankingCard
                   key={event.id}
-                  title={event.title}
+                  title={event.name || event.title}
                   subtitle={new Date(event.date).toLocaleDateString("es-PE", {
                     day: "numeric",
                     month: "long",
