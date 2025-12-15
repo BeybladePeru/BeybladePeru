@@ -139,12 +139,12 @@ export async function getEventParticipantsWithResults(eventId: number) {
   // Ordenar por posición (null al final), luego por puntos descendente
   return participantsList.sort((a, b) => {
     // Si ambos tienen posición, ordenar por posición
-    if (a.position !== null && b.position !== null) {
+    if (a.position != null && b.position != null) {
       return a.position - b.position;
     }
     // Posiciones null van al final
-    if (a.position === null && b.position !== null) return 1;
-    if (a.position !== null && b.position === null) return -1;
+    if (a.position == null && b.position != null) return 1;
+    if (a.position != null && b.position == null) return -1;
     // Si ambos son null, ordenar por puntos
     return b.points - a.points;
   });
