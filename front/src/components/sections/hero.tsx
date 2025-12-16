@@ -3,7 +3,7 @@
 import { Zap } from "lucide-react";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 import { heroStats } from "@/lib/data/hero";
-import { PrizeFlyers } from "@/components/sections/prize-flyers";
+import { LatestNews } from "@/components/sections/latest-news";
 
 interface HeroProps {
   onLoginClick: () => void;
@@ -55,8 +55,8 @@ export function Hero({ onLoginClick }: HeroProps) {
         </div>
       </div>
 
-      {/* Próximos Premios Section */}
-      <PrizeFlyers />
+      {/* Últimas Noticias Section */}
+      <LatestNews />
     </section>
   );
 }

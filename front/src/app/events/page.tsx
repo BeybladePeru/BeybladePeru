@@ -7,6 +7,7 @@ import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/sections/header";
+import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
 
 export default function EventsPage() {
   const router = useRouter();
@@ -52,31 +53,6 @@ export default function EventsPage() {
     }
 
     setFilteredEvents(filtered);
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "UPCOMING":
-        return "bg-blue-500/20 text-blue-300 border-blue-500/30";
-      case "ONGOING":
-        return "bg-green-500/20 text-green-300 border-green-500/30";
-      case "COMPLETED":
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-      default:
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat("es-PE", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
   };
 
   if (isLoading) {
@@ -162,7 +138,7 @@ export default function EventsPage() {
                       {event.name}
                     </h3>
                     <span
-                      className={`px-3 py-1 text-sm rounded border ${getStatusColor(event.status)}`}
+                      className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}
                     >
                       {statusLabels[event.status]}
                     </span>
@@ -172,7 +148,7 @@ export default function EventsPage() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-gray-300 text-sm">
                       <Calendar className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                      <span className="line-clamp-1">{formatDate(event.date)}</span>
+                      <span className="line-clamp-1">{formatEventDate(event.date)}</span>
                     </div>
 
                     {event.location && (

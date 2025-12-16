@@ -1,7 +1,64 @@
-import { Calendar, MapPin, Users, Trophy } from "lucide-react";
-import { events } from "@/lib/data/events";
+"use client";
 
+import { Trophy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { getEvents } from "@/lib/services/events";
+import type { Event } from "@/types/event";
+import { getUpcomingEvents } from "@/lib/utils/event-utils";
+import { EventCard } from "@/components/events/EventCard";
+
+/**
+ * Componente de sección de eventos para la página principal
+ * 
+ * Características:
+ * - Muestra los 3 eventos más próximos por fecha
+ * - Filtra solo eventos UPCOMING y ONGOING (excluye COMPLETED)
+ * - Reutiliza EventCard para consistencia visual
+ * - Navega al detalle del evento al hacer clic
+ */
 export function Events() {
+  const router = useRouter();
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadUpcomingEvents();
+  }, []);
+
+  /**
+   * Carga los 3 eventos más próximos de la base de datos
+   * Ordena por fecha ascendente y toma los primeros 3
+   */
+  const loadUpcomingEvents = async () => {
+    try {
+      const allEvents = await getEvents(false);
+      const upcoming = getUpcomingEvents(allEvents, 3, false);
+      setUpcomingEvents(upcoming);
+    } catch (error) {
+      console.error("Error cargando eventos próximos:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <section id="events" className="container mx-auto px-4 py-20">
+        <div className="text-center mb-12">
+          <h2 className="text-white text-4xl font-bold mb-4">Próximos Eventos</h2>
+          <p className="text-gray-300 text-lg">
+            Compite por gloria y premios increíbles
+          </p>
+        </div>
+        <div className="text-center py-12">
+          <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+          <p className="mt-4 text-gray-400">Cargando eventos...</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="events" className="container mx-auto px-4 py-20">
       <div className="text-center mb-12">
@@ -11,52 +68,25 @@ export function Events() {
         </p>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-        {events.map((event) => (
-          <div
-            key={event.id}
-            className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 hover:border-blue-400/40 transition-all hover:transform hover:scale-105"
-          >
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="text-white text-xl font-semibold">
-                {event.name}
-              </h3>
-              <span
-                className={`px-3 py-1 text-sm rounded-sm ${
-                  event.status === "Inscripciones Abiertas"
-                    ? "bg-blue-600/20 text-blue-300"
-                    : "bg-blue-500/20 text-blue-300"
-                }`}
-              >
-                {event.status}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-gray-300">
-                <Calendar className="w-4 h-4 text-blue-400" />
-                <span>{event.date}</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-300">
-                <MapPin className="w-4 h-4 text-blue-400" />
-                <span>{event.location}</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-300">
-                <Users className="w-4 h-4 text-blue-400" />
-                <span>{event.participants} Jugadores</span>
-              </div>
-              <div className="flex items-center gap-2 text-gray-300">
-                <Trophy className="w-4 h-4 text-blue-400" />
-                <span>{event.prize} Premio Total</span>
-              </div>
-            </div>
-
-            <button className="w-full mt-6 bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white py-2 rounded transition-colors">
-              Inscribirse Ahora
-            </button>
-          </div>
-        ))}
-      </div>
+      {upcomingEvents.length === 0 ? (
+        <div className="text-center py-12">
+          <Trophy className="w-24 h-24 text-blue-400/30 mx-auto mb-4" />
+          <p className="text-gray-400 text-lg">
+            No hay eventos próximos disponibles en este momento
+          </p>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+          {upcomingEvents.map((event) => (
+            <EventCard
+              key={event.id}
+              event={event}
+              onClick={() => router.push(`/events/${event.slug}`)}
+              showRegistrationCount={true}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

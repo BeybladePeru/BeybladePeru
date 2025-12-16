@@ -235,7 +235,7 @@ export default function VerifyEmailPage() {
                     <button
                       type="button"
                       onClick={() => setShowChangeEmail(true)}
-                      className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
+                      className="text-blue-400 hover:text-blue-300 text-sm transition-colors disabled:text-gray-500 disabled:cursor-not-allowed"
                     >
                       ¿Email incorrecto? Cambiar dirección de correo
                     </button>

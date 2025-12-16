@@ -6,6 +6,7 @@ import { userService, type User, type UserStats } from "@/lib/services/user.serv
 import { UserPointsModal } from "@/components/admin/UserPointsModal";
 import { Button } from "@/components/ui/Button";
 import { notify } from "@/lib/services/notification.service";
+import { formatEventDate } from "@/lib/utils/event-utils";
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -80,15 +81,6 @@ export default function UsersPage() {
       console.error("Error actualizando puntos:", error);
       throw error;
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat("es-PE", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }).format(date);
   };
 
   if (isLoading && !users.length) {
@@ -200,7 +192,7 @@ export default function UsersPage() {
                 )}
                 <div className="min-w-0">
                   <p className="text-white font-medium truncate">{user.nickname}</p>
-                  <p className="text-gray-400 text-xs">{formatDate(user.createdAt)}</p>
+                  <p className="text-gray-400 text-xs">{formatEventDate(user.createdAt)}</p>
                 </div>
               </div>
 

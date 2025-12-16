@@ -8,6 +8,7 @@ import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import EventResultsManager from "@/components/admin/EventResultsManager";
 import { notify } from "@/lib/services/notification.service";
+import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
 
 export default function EventManagementPage() {
   const params = useParams();
@@ -94,30 +95,6 @@ export default function EventManagementPage() {
     });
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat("es-PE", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "UPCOMING":
-        return "bg-blue-500/20 text-blue-300 border-blue-500/30";
-      case "ONGOING":
-        return "bg-green-500/20 text-green-300 border-green-500/30";
-      case "COMPLETED":
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-      default:
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-    }
-  };
-
   const getCounts = () => {
     return {
       pending: registrations.filter((r) => r.status === "PENDING").length,
@@ -178,7 +155,7 @@ export default function EventManagementPage() {
         <div className="flex flex-wrap gap-4 text-sm">
           <div className="flex items-center gap-2 text-gray-300">
             <Calendar className="w-4 h-4 text-blue-400" />
-            {formatDate(event.date)}
+            {formatEventDate(event.date)}
           </div>
           {event.location && (
             <div className="flex items-center gap-2 text-gray-300">
@@ -190,7 +167,7 @@ export default function EventManagementPage() {
             <Trophy className="w-4 h-4 text-blue-400" />
             {categoryLabels[event.category]}
           </div>
-          <span className={`px-3 py-1 text-sm rounded border ${getStatusColor(event.status)}`}>
+          <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}>
             {statusLabels[event.status]}
           </span>
         </div>

@@ -7,6 +7,7 @@ import { Header } from "@/components/sections/header";
 import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
+import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -72,19 +73,6 @@ export default function EventDetailPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "UPCOMING":
-        return "bg-blue-500/20 text-blue-300 border-blue-500/30";
-      case "ONGOING":
-        return "bg-green-500/20 text-green-300 border-green-500/30";
-      case "COMPLETED":
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-      default:
-        return "bg-gray-500/20 text-gray-300 border-gray-500/30";
-    }
-  };
-
   const getRegistrationStatusIcon = (status: string) => {
     switch (status) {
       case "APPROVED":
@@ -109,18 +97,6 @@ export default function EventDetailPage() {
       default:
         return "bg-gray-500/20 text-gray-300 border-gray-500/30";
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat("es-PE", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(date);
   };
 
   if (isLoading) {
@@ -189,7 +165,7 @@ export default function EventDetailPage() {
               <div>
                 <h1 className="text-white text-4xl font-bold mb-2">{event.name}</h1>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className={`px-3 py-1 text-sm rounded border ${getStatusColor(event.status)}`}>
+                  <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}>
                     {statusLabels[event.status]}
                   </span>
                   <span className="px-3 py-1 text-sm rounded border bg-blue-500/20 text-blue-300 border-blue-500/30">
@@ -232,7 +208,7 @@ export default function EventDetailPage() {
                   <Calendar className="w-5 h-5 text-blue-400 flex-shrink-0 mt-1" />
                   <div>
                     <p className="text-gray-400 text-sm">Fecha y hora</p>
-                    <p className="text-white">{formatDate(event.date)}</p>
+                    <p className="text-white">{formatEventDate(event.date)}</p>
                   </div>
                 </div>
 

@@ -25,7 +25,7 @@ export function Header() {
   useEffect(() => {
     const checkAuth = async () => {
       const authenticated = isAuthenticated();
-      
+
       if (!authenticated) {
         setIsAuth(false);
         setUserProfile(null);
@@ -36,7 +36,7 @@ export function Header() {
 
       try {
         const response = await getProfile();
-        
+
         // Validar que la respuesta tenga los datos necesarios
         if (response && response.nickname && response.email) {
           setUserProfile({
@@ -95,20 +95,13 @@ export function Header() {
                 <button className="text-gray-300 hover:text-blue-400 transition-colors flex items-center gap-1">
                   Generaciones
                   <ChevronDown
-                    className={`w-4 h-4 transition-transform ${
-                      isGeneracionesOpen ? "rotate-180" : ""
-                    }`}
+                    className={`w-4 h-4 transition-transform ${isGeneracionesOpen ? "rotate-180" : ""
+                      }`}
                   />
                 </button>
                 {isGeneracionesOpen && (
                   <div className="absolute top-full left-0 pt-2">
                     <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
-                      <a
-                        href="/#generacion-plastico"
-                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
-                      >
-                        Generación de plástico
-                      </a>
                       <a
                         href="/#bakuten-shoot"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
