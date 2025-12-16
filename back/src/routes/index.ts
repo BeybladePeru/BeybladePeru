@@ -6,6 +6,7 @@ import uploadRoutes from "./upload.routes";
 import rankingRoutes from "./ranking.routes";
 import customRankingRoutes from "./custom-ranking.routes";
 import eventResultRoutes from "./event-result.routes";
+import newsRoutes from "./news.routes";
 
 const router = Router();
 
@@ -17,5 +18,6 @@ router.use("/upload", uploadRoutes);
 router.use("/ranking", rankingRoutes);
 router.use("/custom-rankings", customRankingRoutes);
 router.use("/event-results", eventResultRoutes);
+router.use("/news", newsRoutes);
 
 export default router;

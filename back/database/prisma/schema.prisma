@@ -163,13 +163,13 @@ model Comment {
 // Noticias/Blog
 model News {
   id        Int      @id @default(autoincrement())
-  title     String
+  title     String?  // Título opcional (no necesario para solo imágenes)
   slug      String   @unique // Para URLs amigables
-  content   String   @db.Text
+  content   String?  @db.Text // Contenido opcional
   coverUrl  String?  // Imagen de portada (Cloudinary)
   author    User?    @relation("AuthorNews", fields: [authorId], references: [id], onDelete: SetNull)
   authorId  Int?
-  published Boolean  @default(false) // Publicado o borrador
+  published Boolean  @default(true) // Por defecto publicado al crear
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
