@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { X, Calendar } from "lucide-react";
 import { createEvent, updateEvent } from "@/lib/services/events";
+import { customRankingService } from "@/lib/services/ranking.service";
 import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { EventImageUpload } from "@/components/events/EventImageUpload";
@@ -13,6 +14,12 @@ interface EventFormProps {
   onClose: () => void;
   onSuccess: () => void;
   event?: Event; // Para editar un evento existente
+}
+
+interface CustomRanking {
+  id: number;
+  name: string;
+  slug: string;
 }
 
 export default function EventForm({ onClose, onSuccess, event }: EventFormProps) {
@@ -24,10 +31,28 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
     category: event?.category || "X_STANDARD",
     imageUrl: event?.imageUrl || "",
     status: event?.status,
+    customRankingId: event?.customRankingId || undefined,
   });
 
+  const [rankings, setRankings] = useState<CustomRanking[]>([]);
+  const [isLoadingRankings, setIsLoadingRankings] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // Cargar lista de rankings de comunidad al montar el componente
+  useEffect(() => {
+    async function loadRankings() {
+      try {
+        const data = await customRankingService.getAllRankings();
+        setRankings(data);
+      } catch (err) {
+        console.error("Error al cargar rankings:", err);
+      } finally {
+        setIsLoadingRankings(false);
+      }
+    }
+    loadRankings();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +88,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           category: formData.category as any,
           imageUrl: formData.imageUrl.trim() || undefined,
           status: formData.status as any,
+          customRankingId: formData.customRankingId || null,
         };
         await updateEvent(event.id, updatePayload);
       } else {
@@ -74,6 +100,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           location: formData.location.trim(),
           category: formData.category as any,
           imageUrl: formData.imageUrl.trim() || undefined,
+          customRankingId: formData.customRankingId || undefined,
         };
         await createEvent(createPayload);
       }
@@ -203,6 +230,31 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             currentImageUrl={formData.imageUrl}
             onImageChange={(url: string) => setFormData({ ...formData, imageUrl: url })}
           />
+
+          {/* Ranking de Comunidad (Opcional) */}
+          <div>
+            <label className="block text-gray-300 mb-2 font-medium">
+              Ranking de Comunidad (Opcional)
+            </label>
+            <select
+              value={formData.customRankingId || ""}
+              onChange={(e) =>
+                setFormData({ ...formData, customRankingId: e.target.value ? Number(e.target.value) : undefined })
+              }
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              disabled={isLoadingRankings}
+            >
+              <option value="">Evento Normal (solo ranking global)</option>
+              {rankings.map((ranking) => (
+                <option key={ranking.id} value={ranking.id}>
+                  {ranking.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-gray-500 text-sm mt-1">
+              Los puntos del evento se sumarán al ranking global y al ranking de comunidad seleccionado
+            </p>
+          </div>
 
           {/* Estado manual (solo al editar) */}
           {event && (

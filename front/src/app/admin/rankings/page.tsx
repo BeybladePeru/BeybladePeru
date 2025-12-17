@@ -103,10 +103,10 @@ export default function AdminRankingsPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <Award className="w-8 h-8 text-blue-400" />
-          Rankings Personalizados
+          Rankings de Comunidades
         </h1>
         <p className="text-gray-400">
-          Administra rankings personalizados y sus participantes
+          Administra rankings de comunidades y sus participantes
         </p>
       </div>
 

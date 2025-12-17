@@ -40,15 +40,15 @@ export default function CustomRankingPage() {
   const loadCustomRanking = async () => {
     await executeAsync(async () => {
       const data = await customRankingService.getRankingBySlug(slug);
-      // Ordenar participantes por puntos y asignar posiciones
+      // Usar totalPoints (puntaje global) en lugar de points
       const sortedParticipants = data.participants
-        .sort((a: any, b: any) => b.points - a.points)
+        .sort((a: any, b: any) => b.totalPoints - a.totalPoints)
         .map((p: any, index: number) => ({
           position: index + 1,
           userId: p.userId,
           nickname: p.user.nickname,
           profileImage: p.user.profileImage,
-          points: p.points,
+          points: p.totalPoints, // Usar totalPoints (puntaje global)
         }));
       const result = { ...data, participants: sortedParticipants };
       setRanking(result);

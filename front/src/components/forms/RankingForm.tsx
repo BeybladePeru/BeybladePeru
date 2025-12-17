@@ -1,5 +1,5 @@
 /**
- * RankingForm - Formulario reutilizable para crear/editar rankings personalizados
+ * RankingForm - Formulario reutilizable para crear/editar rankings de comunidades
  * Principio SOLID: Single Responsibility - Solo maneja el formulario de ranking
  * Principio Open/Closed: Puede extenderse sin modificar su código base
  */

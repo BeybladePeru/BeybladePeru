@@ -12,6 +12,7 @@ interface ParticipantPointsModalProps {
     userId: string;
     nickname: string;
     points: number;
+    totalPoints: number;
   } | null;
   onSave: (userId: string, newPoints: number) => Promise<void>;
 }
@@ -52,10 +53,10 @@ export function ParticipantPointsModal({ isOpen, onClose, participant, onSave }:
       title={`Modificar Puntos - ${participant.nickname}`}
     >
       <div className="space-y-4">
-        {/* Total actual */}
+        {/* Puntos actuales */}
         <div className="bg-slate-800 border border-blue-600/30 rounded-lg p-4 text-center">
           <p className="text-gray-400 text-sm mb-2">Puntos Actuales</p>
-          <p className="text-4xl font-bold text-blue-400">{participant.points}</p>
+          <p className="text-4xl font-bold text-blue-400">{participant.totalPoints}</p>
         </div>
 
         {/* Control de puntos a agregar/quitar */}

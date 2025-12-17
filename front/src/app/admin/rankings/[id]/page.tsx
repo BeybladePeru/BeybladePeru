@@ -12,7 +12,9 @@ import { notify } from "@/lib/services/notification.service";
 
 interface Participant {
   userId: string;
-  points: number;
+  points: number; // Puntos automáticos desde eventos
+  manualPoints: number; // Puntos manuales del admin
+  totalPoints: number; // Total = points + manualPoints
   user: {
     nickname: string;
     profileImage: string | null;
@@ -48,6 +50,7 @@ export default function ManageRankingPage() {
     userId: string;
     nickname: string;
     points: number;
+    totalPoints: number;
   } | null>(null);
 
   useEffect(() => {
@@ -61,8 +64,7 @@ export default function ManageRankingPage() {
     setLoading(true);
     try {
       const data = await customRankingService.getRankingBySlug(rankingId, token);
-      // Ordenar participantes por puntos
-      data.participants.sort((a: Participant, b: Participant) => b.points - a.points);
+      // Los participantes ya vienen ordenados del backend por totalPoints
       setRanking(data);
     } catch (error) {
       console.error("Error cargando ranking:", error);
@@ -119,9 +121,13 @@ export default function ManageRankingPage() {
         newPoints,
         token
       );
-      loadRanking();
+      // Esperar un momento para que la BD se actualice
+      await new Promise(resolve => setTimeout(resolve, 100));
+      await loadRanking();
+      notify.success("Puntos actualizados correctamente");
     } catch (error) {
       console.error("Error actualizando puntos:", error);
+      notify.error("Error al actualizar puntos");
     }
   };
 
@@ -255,9 +261,9 @@ export default function ManageRankingPage() {
 
                 {/* Puntos */}
                 <div className="text-center mr-4">
-                  <p className="text-3xl font-bold text-blue-400">{participant.points}</p>
-                  <p className="text-xs text-gray-400">puntos</p>
-                </div>
+                <p className="text-3xl font-bold text-blue-400">{participant.totalPoints}</p>
+                <p className="text-xs text-gray-400">puntos</p>
+              </div>
 
                 {/* Acciones */}
                 <div className="flex gap-2">
@@ -265,10 +271,11 @@ export default function ManageRankingPage() {
                     onClick={() => setEditingParticipant({
                       userId: participant.userId,
                       nickname: participant.user.nickname,
-                      points: participant.points
+                      points: participant.manualPoints,
+                      totalPoints: participant.totalPoints
                     })}
                     className="bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 p-2 rounded-lg transition-colors"
-                    title="Modificar puntos"
+                    title="Modificar puntos manuales"
                   >
                     <Edit2 className="w-5 h-5" />
                   </button>

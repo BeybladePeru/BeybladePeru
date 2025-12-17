@@ -7,7 +7,7 @@ import api from "./api";
 export interface RegisterData {
   email: string;
   password: string;
-  confirmPassword?: string;
+  confirmPassword: string; // Requerido para validación en backend
   nickname: string;
   firstName: string;
   lastName: string;

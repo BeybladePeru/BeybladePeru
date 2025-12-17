@@ -16,6 +16,12 @@ export interface Event {
   category: EventCategory;
   imageUrl?: string;
   status: EventStatus;
+  customRankingId?: number | null; // Ranking de comunidad asociado
+  customRanking?: {
+    id: number;
+    name: string;
+    slug: string;
+  } | null;
   _count?: {
     registrations: number;
   };
@@ -48,6 +54,7 @@ export interface CreateEventData {
   location?: string;
   category: EventCategory;
   imageUrl?: string;
+  customRankingId?: number; // Opcional: asociar a ranking de comunidad
 }
 
 export interface UpdateEventData {
@@ -58,6 +65,7 @@ export interface UpdateEventData {
   category?: EventCategory;
   imageUrl?: string;
   status?: EventStatus;
+  customRankingId?: number | null; // Permitir asociar/desasociar de comunidad
 }
 
 // Mapeo de categorías a texto legible

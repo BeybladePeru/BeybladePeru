@@ -91,7 +91,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
     const validation = validateRegisterForm(
       registerForm.email,
       registerForm.password,
-      (registerForm as any).confirmPassword,
+      registerForm.confirmPassword,
       registerForm.nickname,
       registerForm.firstName,
       registerForm.lastName
@@ -369,8 +369,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
               <label className="block text-gray-300 mb-2 text-sm">Confirmar Contraseña</label>
               <input
                 type="password"
-                value={(registerForm as any).confirmPassword}
-                onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value } as any)}
+                value={registerForm.confirmPassword}
+                onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
                 className={`w-full bg-black text-white px-4 py-2 rounded border ${
                   validationErrors.confirmPassword
                     ? "border-red-500/50 focus:border-red-400"

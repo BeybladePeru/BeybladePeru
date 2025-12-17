@@ -142,7 +142,7 @@ export default function RankingPage() {
                 : THEME_CLASSES.BUTTON_TAB_INACTIVE
             )}
           >
-            Rankings Personalizados
+            Ranking de Comunidades
           </button>
         </div>
 
@@ -204,12 +204,12 @@ export default function RankingPage() {
           </div>
         )}
 
-        {/* Rankings Personalizados */}
+        {/* Rankings de Comunidades */}
         {activeTab === "custom" && !isLoading && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
             {customRankings.length === 0 ? (
               <div className={cn("col-span-full text-center py-20", THEME_CLASSES.TEXT_TERTIARY)}>
-                No hay rankings personalizados disponibles
+                No hay rankings de comunidades disponibles
               </div>
             ) : (
               customRankings.map((ranking) => (
