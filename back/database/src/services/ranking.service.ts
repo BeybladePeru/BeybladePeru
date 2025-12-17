@@ -99,20 +99,35 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     }
   });
 
-  // 4. Ordenar por puntos totales y tomar top N
-  const sortedUsers = Array.from(userPointsMap.entries())
-    .map(([userId, data]) => ({
-      userId,
-      totalPoints: data.eventPoints + data.customPoints,
-      eventPoints: data.eventPoints,
-      customPoints: data.customPoints,
-      eventsPlayed: data.eventsPlayed,
-    }))
-    .sort((a, b) => b.totalPoints - a.totalPoints)
-    .slice(0, limit);
+  // 4. Obtener TODOS los usuarios con bonusPoints > 0 (pueden no tener eventos ni comunidades)
+  const usersWithBonusPoints = await prisma.user.findMany({
+    where: {
+      bonusPoints: {
+        gt: 0,
+      },
+    },
+    select: {
+      id: true,
+      bleyderId: true,
+      nickname: true,
+      avatarUrl: true,
+      bonusPoints: true,
+    },
+  });
 
-  // 5. Obtener información de usuarios (incluyendo bonusPoints)
-  const userIds = sortedUsers.map((u) => u.userId);
+  // Agregar usuarios con bonusPoints al mapa si no están ya
+  usersWithBonusPoints.forEach((user) => {
+    if (!userPointsMap.has(user.id)) {
+      userPointsMap.set(user.id, {
+        eventPoints: 0,
+        customPoints: 0,
+        eventsPlayed: 0,
+      });
+    }
+  });
+
+  // 5. Obtener información de TODOS los usuarios en el ranking
+  const userIds = Array.from(userPointsMap.keys());
   const users = await prisma.user.findMany({
     where: {
       id: { in: userIds },
@@ -126,23 +141,27 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     },
   });
 
-  // 6. Mapear a estructura de ranking (agregando bonusPoints al total)
+  // 6. Mapear a estructura de ranking y ordenar por puntos totales (incluyendo bonusPoints)
   const userMap = new Map(users.map((u) => [u.id, u]));
 
-  return sortedUsers.map((up) => {
-    const user = userMap.get(up.userId)!;
-    const bonusPoints = user.bonusPoints || 0;
-    return {
-      userId: user.id,
-      bleyderId: user.bleyderId,
-      nickname: user.nickname,
-      avatarUrl: user.avatarUrl,
-      totalPoints: up.totalPoints + bonusPoints,
-      eventsPlayed: up.eventsPlayed,
-      customRankingPoints: up.customPoints,
-    };
-  })
-  .sort((a, b) => b.totalPoints - a.totalPoints); // Re-ordenar después de agregar bonusPoints
+  const rankingEntries = Array.from(userPointsMap.entries())
+    .map(([userId, data]) => {
+      const user = userMap.get(userId)!;
+      const bonusPoints = user.bonusPoints || 0;
+      return {
+        userId: user.id,
+        bleyderId: user.bleyderId,
+        nickname: user.nickname,
+        avatarUrl: user.avatarUrl,
+        totalPoints: data.eventPoints + data.customPoints + bonusPoints,
+        eventsPlayed: data.eventsPlayed,
+        customRankingPoints: data.customPoints,
+      };
+    })
+    .sort((a, b) => b.totalPoints - a.totalPoints)
+    .slice(0, limit);
+
+  return rankingEntries;
 }
 
 /**

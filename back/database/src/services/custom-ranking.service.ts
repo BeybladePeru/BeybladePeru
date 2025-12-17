@@ -339,10 +339,37 @@ export async function updateParticipantPoints(rankingId: number, userId: number,
 }
 
 /**
- * Elimina un participante del ranking
+ * Elimina un participante del ranking de comunidad
+ * También elimina al usuario de todos los eventos anclados a este ranking
+ * NO afecta al ranking global (solo elimina de RankingParticipant)
  */
 export async function removeParticipantFromRanking(rankingId: number, userId: number) {
-  return prisma.rankingParticipant.delete({
+  console.log('🗑️ [REMOVE FROM RANKING] Iniciando eliminación:', { rankingId, userId });
+
+  // Obtener todos los eventos anclados a este ranking
+  const eventsLinked = await prisma.event.findMany({
+    where: { customRankingId: rankingId },
+    select: { id: true, name: true },
+  });
+
+  console.log('📋 [REMOVE FROM RANKING] Eventos anclados encontrados:', eventsLinked.length);
+
+  // Eliminar al usuario de todos los eventos anclados
+  if (eventsLinked.length > 0) {
+    const eventIds = eventsLinked.map(e => e.id);
+    
+    const deletedRegistrations = await prisma.eventRegistration.deleteMany({
+      where: {
+        userId,
+        eventId: { in: eventIds },
+      },
+    });
+
+    console.log('✅ [REMOVE FROM RANKING] Registros de eventos eliminados:', deletedRegistrations.count);
+  }
+
+  // Eliminar del ranking (NO afecta al ranking global, solo elimina RankingParticipant)
+  const result = await prisma.rankingParticipant.delete({
     where: {
       rankingId_userId: {
         rankingId,
@@ -350,6 +377,10 @@ export async function removeParticipantFromRanking(rankingId: number, userId: nu
       },
     },
   });
+
+  console.log('✅ [REMOVE FROM RANKING] Participante eliminado del ranking de comunidad');
+  
+  return result;
 }
 
 /**
