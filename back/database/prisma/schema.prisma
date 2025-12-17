@@ -21,10 +21,10 @@ enum Role {
 }
 
 enum EventCategory {
-  X_STANDARD  // X estándar
-  NO_META     // No meta
-  KIDS        // Kids
-  OPEN        // Abierto
+  STANDARD     // Estándar
+  NO_META      // No meta
+  TEAMS        // Equipos
+  FULL_ATTACK  // Full Attack
 }
 
 enum EventStatus {
