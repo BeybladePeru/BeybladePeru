@@ -316,6 +316,7 @@ export async function getEventRegistrations(eventId: number, status?: Registrati
 
 /**
  * Aprueba una solicitud de registro
+ * Si el evento está anclado a una comunidad, añade automáticamente al usuario al ranking
  */
 export async function approveRegistration(registrationId: number) {
   const registration = await prisma.eventRegistration.update({
@@ -333,10 +334,48 @@ export async function approveRegistration(registrationId: number) {
         select: {
           id: true,
           name: true,
+          customRankingId: true,
         },
       },
     },
   });
+
+  console.log('🔍 [APPROVE REGISTRATION] Registration approved:', {
+    userId: registration.user.id,
+    eventId: registration.event.id,
+    customRankingId: registration.event.customRankingId,
+  });
+
+  // Si el evento está anclado a una comunidad, añadir al usuario al ranking (si no existe)
+  if (registration.event.customRankingId) {
+    console.log('✅ [APPROVE REGISTRATION] Evento anclado a comunidad, verificando participante...');
+    
+    const existingParticipant = await prisma.rankingParticipant.findUnique({
+      where: {
+        rankingId_userId: {
+          rankingId: registration.event.customRankingId,
+          userId: registration.user.id,
+        },
+      },
+    });
+
+    if (existingParticipant) {
+      console.log('ℹ️ [APPROVE REGISTRATION] Participante ya existe en el ranking');
+    } else {
+      console.log('➕ [APPROVE REGISTRATION] Creando participante en el ranking...');
+      await prisma.rankingParticipant.create({
+        data: {
+          rankingId: registration.event.customRankingId,
+          userId: registration.user.id,
+          points: 0,
+          manualPoints: 0,
+        },
+      });
+      console.log('✅ [APPROVE REGISTRATION] Participante añadido al ranking exitosamente');
+    }
+  } else {
+    console.log('⚠️ [APPROVE REGISTRATION] Evento NO está anclado a ninguna comunidad');
+  }
 
   return registration;
 }
@@ -518,3 +557,131 @@ export async function getPendingRegistrations(eventId: number) {
     orderBy: { createdAt: "asc" },
   });
 }
+
+/**
+ * Añade un participante manualmente a un evento (directamente APPROVED)
+ * Similar a addParticipantToRanking, reutilizando lógica
+ * Si el evento está anclado a una comunidad, también lo añade al ranking
+ */
+export async function addParticipantToEvent(eventId: number, userId: number) {
+  // Verificar si el evento existe
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { id: true, customRankingId: true },
+  });
+
+  if (!event) {
+    throw new Error("Evento no encontrado");
+  }
+
+  // Verificar si el usuario ya está registrado
+  const existing = await prisma.eventRegistration.findUnique({
+    where: {
+      userId_eventId: {
+        userId,
+        eventId,
+      },
+    },
+  });
+
+  if (existing) {
+    throw new Error("El usuario ya está registrado en este evento");
+  }
+
+  // Crear registro directamente como APPROVED
+  const registration = await prisma.eventRegistration.create({
+    data: {
+      userId,
+      eventId,
+      status: RegistrationStatus.APPROVED,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          nickname: true,
+          email: true,
+        },
+      },
+      event: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+
+  console.log('➕ [ADD PARTICIPANT] Usuario añadido manualmente al evento:', {
+    userId,
+    eventId,
+    customRankingId: event.customRankingId,
+  });
+
+  // Si el evento está anclado a una comunidad, añadir al ranking
+  if (event.customRankingId) {
+    const existingParticipant = await prisma.rankingParticipant.findUnique({
+      where: {
+        rankingId_userId: {
+          rankingId: event.customRankingId,
+          userId,
+        },
+      },
+    });
+
+    if (!existingParticipant) {
+      await prisma.rankingParticipant.create({
+        data: {
+          rankingId: event.customRankingId,
+          userId,
+          points: 0,
+          manualPoints: 0,
+        },
+      });
+      console.log('✅ [ADD PARTICIPANT] Usuario también añadido al ranking de comunidad');
+    }
+  }
+
+  return registration;
+}
+
+/**
+ * Elimina un participante de un evento
+ * Solo elimina el registro del evento, NO afecta al ranking de comunidad
+ */
+export async function removeParticipantFromEvent(eventId: number, userId: number) {
+  // Verificar si el registro existe
+  const existing = await prisma.eventRegistration.findUnique({
+    where: {
+      userId_eventId: {
+        userId,
+        eventId,
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new Error("El usuario no está registrado en este evento");
+  }
+
+  console.log('🗑️ [REMOVE PARTICIPANT] Eliminando participante del evento:', {
+    userId,
+    eventId,
+    registrationId: existing.id,
+  });
+
+  // Eliminar solo el registro del evento (NO afecta al ranking)
+  await prisma.eventRegistration.delete({
+    where: {
+      userId_eventId: {
+        userId,
+        eventId,
+      },
+    },
+  });
+
+  console.log('✅ [REMOVE PARTICIPANT] Participante eliminado solo del evento (ranking no afectado)');
+
+  return { success: true };
+}
+

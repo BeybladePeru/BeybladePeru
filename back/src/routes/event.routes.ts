@@ -10,6 +10,8 @@ import {
   getRegistrations,
   manageRegistration,
   getMyRegistration,
+  addParticipant,
+  removeParticipant,
 } from "../controllers/event.controller";
 import {
   validateCreateEvent,
@@ -36,5 +38,7 @@ router.put("/:id", requireAuth, requireAdmin, validateUpdateEvent, update); // A
 router.delete("/:id", requireAuth, requireAdmin, remove); // Eliminar evento
 router.get("/:eventId/registrations", requireAuth, requireAdmin, getRegistrations); // Ver solicitudes
 router.post("/registrations/manage", requireAuth, requireAdmin, validateManageRegistration, manageRegistration); // Aprobar/rechazar
+router.post("/:eventId/participants", requireAuth, requireAdmin, addParticipant); // Añadir participante manualmente
+router.delete("/:eventId/participants/:userId", requireAuth, requireAdmin, removeParticipant); // Eliminar participante del evento
 
 export default router;

@@ -12,6 +12,8 @@ import {
   approveRegistration,
   rejectRegistration,
   getUserEventRegistration,
+  addParticipantToEvent,
+  removeParticipantFromEvent,
 } from "../../database/src/services/event.service";
 import { RegistrationStatus } from "@prisma/client";
 
@@ -299,6 +301,79 @@ export async function getMyRegistration(req: Request, res: Response, next: NextF
       data: registration || null,
     });
   } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Añade un participante manualmente a un evento (solo admin)
+ */
+export async function addParticipant(req: Request, res: Response, next: NextFunction) {
+  try {
+    const eventId = parseInt(req.params.eventId);
+    const { userId } = req.body;
+
+    if (isNaN(eventId)) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de evento inválido",
+      });
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        error: "userId es requerido",
+      });
+    }
+
+    const registration = await addParticipantToEvent(eventId, parseInt(userId));
+
+    res.status(201).json({
+      success: true,
+      data: registration,
+      message: "Participante añadido exitosamente",
+    });
+  } catch (error: any) {
+    if (error.message === "Evento no encontrado" || error.message === "El usuario ya está registrado en este evento") {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
+    next(error);
+  }
+}
+
+/**
+ * Elimina un participante de un evento (solo admin)
+ * Solo elimina del evento, NO del ranking de comunidad
+ */
+export async function removeParticipant(req: Request, res: Response, next: NextFunction) {
+  try {
+    const eventId = parseInt(req.params.eventId);
+    const userId = parseInt(req.params.userId);
+
+    if (isNaN(eventId) || isNaN(userId)) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de evento o usuario inválido",
+      });
+    }
+
+    await removeParticipantFromEvent(eventId, userId);
+
+    res.json({
+      success: true,
+      message: "Participante eliminado del evento exitosamente",
+    });
+  } catch (error: any) {
+    if (error.message === "El usuario no está registrado en este evento") {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
     next(error);
   }
 }
