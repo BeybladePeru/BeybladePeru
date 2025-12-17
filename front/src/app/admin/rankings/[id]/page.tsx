@@ -7,7 +7,9 @@ import { userService } from "@/lib/services/user.service";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { ParticipantPointsModal } from "@/components/admin/ParticipantPointsModal";
-import { ArrowLeft, Plus, Trophy, User, Search, Trash2, Edit2 } from "lucide-react";
+import { UserSearchSelector } from "@/components/admin/UserSearchSelector";
+import { useAsyncAction } from "@/lib/hooks/useAsyncAction";
+import { ArrowLeft, Plus, Trophy, User, Trash2, Edit2 } from "lucide-react";
 import { notify } from "@/lib/services/notification.service";
 
 interface Participant {
@@ -38,12 +40,11 @@ export default function ManageRankingPage() {
   const router = useRouter();
   const params = useParams();
   const rankingId = params.id as string;
+  const { execute, executeWithConfirmation } = useAsyncAction();
 
   const [ranking, setRanking] = useState<Ranking | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [newPoints, setNewPoints] = useState(0);
   const [editingParticipant, setEditingParticipant] = useState<{
@@ -64,7 +65,6 @@ export default function ManageRankingPage() {
     setLoading(true);
     try {
       const data = await customRankingService.getRankingBySlug(rankingId, token);
-      // Los participantes ya vienen ordenados del backend por totalPoints
       setRanking(data);
     } catch (error) {
       console.error("Error cargando ranking:", error);
@@ -73,39 +73,23 @@ export default function ManageRankingPage() {
     }
   };
 
-  const searchUsers = async (query: string) => {
-    const token = localStorage.getItem("auth_token");
-    if (!token || query.length < 2) {
-      setSearchResults([]);
-      return;
-    }
-
-    try {
-      const data = await userService.searchUsers(query, token);
-      setSearchResults(data || []);
-    } catch (error) {
-      console.error("Error buscando usuarios:", error);
-      setSearchResults([]);
-    }
-  };
-
   const addParticipant = async () => {
     if (!selectedUser || !ranking) return;
     const token = localStorage.getItem("auth_token");
     if (!token) return;
 
-    try {
-      await customRankingService.addParticipant(ranking.id, selectedUser.id, newPoints, token);
+    const result = await execute(
+      () => customRankingService.addParticipant(ranking.id, selectedUser.id, newPoints, token),
+      {
+        successMessage: "Participante añadido exitosamente",
+      }
+    );
+
+    if (result) {
       setShowAddModal(false);
       setSelectedUser(null);
       setNewPoints(0);
-      setSearchQuery("");
-      setSearchResults([]);
       loadRanking();
-    } catch (error: any) {
-      console.error("Error agregando participante:", error);
-      const errorMessage = error.response?.data?.error || "Error al agregar participante";
-      notify.error(errorMessage);
     }
   };
 
@@ -114,44 +98,38 @@ export default function ManageRankingPage() {
     const token = localStorage.getItem("auth_token");
     if (!token) return;
     
-    try {
-      await customRankingService.updateParticipantPoints(
-        ranking.id,
-        userId,
-        newPoints,
-        token
-      );
-      // Esperar un momento para que la BD se actualice
-      await new Promise(resolve => setTimeout(resolve, 100));
-      await loadRanking();
-      notify.success("Puntos actualizados correctamente");
-    } catch (error) {
-      console.error("Error actualizando puntos:", error);
-      notify.error("Error al actualizar puntos");
-    }
+    await execute(
+      () => customRankingService.updateParticipantPoints(ranking.id, userId, newPoints, token),
+      {
+        successMessage: "Puntos actualizados correctamente",
+        errorMessage: "Error al actualizar puntos",
+        onSuccess: async () => {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          await loadRanking();
+        },
+      }
+    );
   };
 
-  const removeParticipant = async (userId: string) => {
+  const removeParticipant = (userId: string) => {
     if (!ranking) return;
-    
-    notify.confirm({
-      title: "Eliminar participante",
-      message: "¿Estás seguro de eliminar este participante del ranking?",
-      confirmText: "Eliminar",
-      onConfirm: async () => {
-        const token = localStorage.getItem("auth_token");
-        if (!token) return;
 
-        try {
-          await customRankingService.removeParticipant(ranking.id, userId, token);
-          loadRanking();
-          notify.success("Participante eliminado del ranking");
-        } catch (error) {
-          console.error("Error eliminando participante:", error);
-          notify.error("Error al eliminar el participante");
-        }
+    executeWithConfirmation(
+      async () => {
+        const token = localStorage.getItem("auth_token");
+        if (!token) throw new Error("No autenticado");
+        return customRankingService.removeParticipant(ranking.id, userId, token);
       },
-    });
+      {
+        title: "Eliminar participante",
+        message: "¿Estás seguro de eliminar este participante del ranking?",
+        confirmText: "Eliminar",
+      },
+      {
+        successMessage: "Participante eliminado del ranking",
+        onSuccess: loadRanking,
+      }
+    );
   };
 
   if (loading) {
@@ -299,58 +277,18 @@ export default function ManageRankingPage() {
         onClose={() => {
           setShowAddModal(false);
           setSelectedUser(null);
-          setSearchQuery("");
-          setSearchResults([]);
         }}
         title="Agregar Participante"
       >
         {/* Búsqueda de usuarios */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Buscar Usuario
-          </label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                searchUsers(e.target.value);
-              }}
-              placeholder="Escribe el nickname..."
-              className="w-full bg-slate-800 text-white pl-10 pr-4 py-3 rounded-lg border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
-            />
-          </div>
-          
-          {searchResults && searchResults.length > 0 && (
-            <div className="mt-2 bg-slate-800 border border-blue-600/30 rounded-lg max-h-40 overflow-y-auto">
-              {searchResults.map((user) => (
-                <button
-                  key={user.id}
-                  onClick={() => {
-                    setSelectedUser(user);
-                    setSearchResults([]);
-                    setSearchQuery(user.nickname);
-                  }}
-                  className="w-full px-3 py-2 text-left hover:bg-slate-700 transition-colors flex items-center gap-2 text-white"
-                >
-                  {user.profileImage ? (
-                    <img
-                      src={user.profileImage}
-                      alt={user.nickname}
-                      className="w-8 h-8 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-sm font-bold">
-                      {user.nickname.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  {user.nickname}
-                </button>
-              ))}
-            </div>
-          )}
+          <UserSearchSelector
+            onSelect={(user) => setSelectedUser(user)}
+            selectedUser={selectedUser}
+            placeholder="Buscar usuario por nickname..."
+            label="Buscar Usuario"
+            showEmail={false}
+          />
         </div>
 
         {/* Puntos iniciales */}
@@ -374,8 +312,6 @@ export default function ManageRankingPage() {
             onClick={() => {
               setShowAddModal(false);
               setSelectedUser(null);
-              setSearchQuery("");
-              setSearchResults([]);
             }}
             className="flex-1"
           >

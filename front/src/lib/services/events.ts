@@ -95,3 +95,27 @@ export async function manageRegistration(
   });
   return response.data.data;
 }
+
+/**
+ * Añade un participante manualmente a un evento (solo admin)
+ */
+export async function addParticipantToEvent(
+  eventId: number,
+  userId: string
+): Promise<EventRegistration> {
+  const response = await api.post(`/api/events/${eventId}/participants`, {
+    userId,
+  });
+  return response.data.data;
+}
+
+/**
+ * Elimina un participante de un evento (solo admin)
+ * Solo elimina del evento, NO del ranking de comunidad
+ */
+export async function removeParticipantFromEvent(
+  eventId: number,
+  userId: number
+): Promise<void> {
+  await api.delete(`/api/events/${eventId}/participants/${userId}`);
+}

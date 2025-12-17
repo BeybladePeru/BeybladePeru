@@ -2,18 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award } from "lucide-react";
-import { getEventById, getEventRegistrations, manageRegistration } from "@/lib/services/events";
+import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2 } from "lucide-react";
+import { getEventById, getEventRegistrations, manageRegistration, addParticipantToEvent, removeParticipantFromEvent } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import EventResultsManager from "@/components/admin/EventResultsManager";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { UserSearchSelector } from "@/components/admin/UserSearchSelector";
+import { useAsyncAction } from "@/lib/hooks/useAsyncAction";
 import { notify } from "@/lib/services/notification.service";
 import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
+
+interface SelectedUser {
+  id: string;
+  nickname: string;
+  profileImage: string | null;
+  email?: string;
+}
 
 export default function EventManagementPage() {
   const params = useParams();
   const router = useRouter();
   const eventId = parseInt(params.id as string);
+  const { processingIds, executeWithId, executeWithConfirmation, execute } = useAsyncAction();
 
   const [event, setEvent] = useState<Event | null>(null);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
@@ -21,7 +33,9 @@ export default function EventManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<"registrations" | "results">("registrations");
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
-  const [processingIds, setProcessingIds] = useState<Set<number>>(new Set());
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<SelectedUser | null>(null);
+  const [isAddingParticipant, setIsAddingParticipant] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -52,47 +66,32 @@ export default function EventManagementPage() {
     setFilteredRegistrations(filtered);
   };
 
-  const handleApprove = async (registrationId: number) => {
-    setProcessingIds((prev) => new Set(prev).add(registrationId));
-    try {
-      await manageRegistration(registrationId, "approve");
-      await loadData();
-      notify.success("Solicitud aprobada correctamente");
-    } catch (error) {
-      console.error("Error aprobando solicitud:", error);
-      notify.error("Error al aprobar la solicitud");
-    } finally {
-      setProcessingIds((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(registrationId);
-        return newSet;
-      });
-    }
+  const handleApprove = (registrationId: number) => {
+    executeWithId(
+      registrationId,
+      () => manageRegistration(registrationId, "approve"),
+      {
+        successMessage: "Solicitud aprobada correctamente",
+        errorMessage: "Error al aprobar la solicitud",
+        onSuccess: loadData,
+      }
+    );
   };
 
-  const handleReject = async (registrationId: number) => {
-    notify.confirm({
-      title: "Rechazar solicitud",
-      message: "¿Estás seguro de rechazar esta solicitud?",
-      confirmText: "Rechazar",
-      onConfirm: async () => {
-        setProcessingIds((prev) => new Set(prev).add(registrationId));
-        try {
-          await manageRegistration(registrationId, "reject");
-          await loadData();
-          notify.success("Solicitud rechazada");
-        } catch (error) {
-          console.error("Error rechazando solicitud:", error);
-          notify.error("Error al rechazar la solicitud");
-        } finally {
-          setProcessingIds((prev) => {
-            const newSet = new Set(prev);
-            newSet.delete(registrationId);
-            return newSet;
-          });
-        }
+  const handleReject = (registrationId: number) => {
+    executeWithConfirmation(
+      () => manageRegistration(registrationId, "reject"),
+      {
+        title: "Rechazar solicitud",
+        message: "¿Estás seguro de rechazar esta solicitud?",
+        confirmText: "Rechazar",
       },
-    });
+      {
+        successMessage: "Solicitud rechazada",
+        errorMessage: "Error al rechazar la solicitud",
+        onSuccess: loadData,
+      }
+    );
   };
 
   const getCounts = () => {
@@ -101,6 +100,40 @@ export default function EventManagementPage() {
       approved: registrations.filter((r) => r.status === "APPROVED").length,
       rejected: registrations.filter((r) => r.status === "REJECTED").length,
     };
+  };
+
+  const handleAddParticipant = async () => {
+    if (!selectedUser) return;
+
+    setIsAddingParticipant(true);
+    const result = await execute(
+      () => addParticipantToEvent(eventId, selectedUser.id),
+      {
+        successMessage: "Participante añadido exitosamente",
+      }
+    );
+    setIsAddingParticipant(false);
+
+    if (result) {
+      setShowAddModal(false);
+      setSelectedUser(null);
+      await loadData();
+    }
+  };
+
+  const handleRemoveParticipant = (userId: number, nickname: string) => {
+    executeWithConfirmation(
+      () => removeParticipantFromEvent(eventId, userId),
+      {
+        title: "Eliminar participante",
+        message: `¿Estás seguro de eliminar a ${nickname} de este evento? Esta acción NO afectará al ranking de comunidad.`,
+        confirmText: "Eliminar",
+      },
+      {
+        successMessage: "Participante eliminado del evento",
+        onSuccess: loadData,
+      }
+    );
   };
 
   if (isLoading) {
@@ -206,6 +239,19 @@ export default function EventManagementPage() {
       {/* Registrations Section */}
       {activeSection === "registrations" && (
         <>
+          {/* Encabezado con botón de añadir */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex-1"></div>
+            <Button
+              onClick={() => setShowAddModal(true)}
+              icon={Plus}
+              size="md"
+              variant="primary"
+            >
+              Añadir Participante
+            </Button>
+          </div>
+
           {/* Tabs */}
           <div className="flex gap-2 mb-6 border-b border-blue-600/20">
             <button
@@ -319,6 +365,33 @@ export default function EventManagementPage() {
                     </button>
                   </div>
                 )}
+
+                {/* Acción para rechazados: permitir re-aprobar */}
+                {activeTab === "REJECTED" && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleApprove(registration.id)}
+                      disabled={processingIds.has(registration.id)}
+                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <CheckCircle className="w-4 h-4" />
+                      Re-aprobar
+                    </button>
+                  </div>
+                )}
+
+                {/* Acción para aprobados: permitir eliminar */}
+                {activeTab === "APPROVED" && (
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleRemoveParticipant(registration.user.id, registration.user.nickname || "Usuario")}
+                      className="px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded transition-colors text-sm font-medium flex items-center gap-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Eliminar
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -331,6 +404,46 @@ export default function EventManagementPage() {
       {activeSection === "results" && (
         <EventResultsManager eventId={eventId.toString()} />
       )}
+
+      {/* Modal Añadir Participante */}
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => {
+          setShowAddModal(false);
+          setSelectedUser(null);
+        }}
+        title="Añadir Participante al Evento"
+      >
+        <div className="mb-6">
+          <UserSearchSelector
+            onSelect={(user) => setSelectedUser(user)}
+            selectedUser={selectedUser}
+            placeholder="Buscar usuario por nickname..."
+            label="Seleccionar Usuario"
+            showEmail={true}
+          />
+        </div>
+
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowAddModal(false);
+              setSelectedUser(null);
+            }}
+            className="flex-1"
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleAddParticipant}
+            disabled={!selectedUser || isAddingParticipant}
+            className="flex-1"
+          >
+            {isAddingParticipant ? "Añadiendo..." : "Añadir"}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
