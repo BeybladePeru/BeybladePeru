@@ -15,6 +15,7 @@ export interface CreateEventDTO {
   location?: string;
   category: EventCategory;
   imageUrl?: string;
+  customRankingId?: number; // Opcional: asociar evento a ranking de comunidad
 }
 
 /**
@@ -28,6 +29,7 @@ export interface UpdateEventDTO {
   category?: EventCategory;
   imageUrl?: string;
   status?: EventStatus; // Permitir cambio manual
+  customRankingId?: number | null; // Permitir asociar/desasociar de comunidad
 }
 
 /**
@@ -44,6 +46,12 @@ export interface EventResponseDTO {
   imageUrl?: string;
   status: EventStatus;
   registrationsCount?: number;
+  customRankingId?: number | null; // Ranking de comunidad asociado (si existe)
+  customRanking?: {
+    id: number;
+    name: string;
+    slug: string;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }

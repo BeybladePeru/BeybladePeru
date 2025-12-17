@@ -31,10 +31,13 @@ interface RankingEntry {
  * @param limit - Cantidad de usuarios a retornar (por defecto 100)
  */
 export async function getGlobalRanking(limit: number = 100): Promise<RankingEntry[]> {
-  // 1. Obtener puntos de eventos
+  // 1. Obtener puntos de eventos SIN comunidad asociada
   const eventPoints = await prisma.eventResult.groupBy({
-    by: ["userId"],
-    _sum: {
+    by: ["userId"],    where: {
+      event: {
+        customRankingId: null,
+      },
+    },    _sum: {
       points: true,
     },
     _count: {
@@ -42,18 +45,35 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     },
   });
 
-  // 2. Obtener puntos de rankings personalizados publicados
-  const customPoints = await prisma.rankingParticipant.groupBy({
-    by: ["userId"],
+  // 2. Obtener puntos de TODOS los rankings de comunidad publicados
+  // Necesitamos sumar points (automáticos) + manualPoints
+  const customRankingParticipants = await prisma.rankingParticipant.findMany({
     where: {
       customRanking: {
         isPublished: true,
       },
     },
-    _sum: {
+    select: {
+      userId: true,
       points: true,
+      manualPoints: true,
     },
   });
+
+  // Agrupar por usuario sumando points + manualPoints
+  const customPoints = customRankingParticipants.reduce((acc, rp) => {
+    const existing = acc.find(item => item.userId === rp.userId);
+    const totalPoints = rp.points + rp.manualPoints;
+    if (existing) {
+      existing._sum.points += totalPoints;
+    } else {
+      acc.push({
+        userId: rp.userId,
+        _sum: { points: totalPoints },
+      });
+    }
+    return acc;
+  }, [] as { userId: number; _sum: { points: number } }[]);
 
   // 3. Combinar puntos
   const userPointsMap = new Map<number, { eventPoints: number; customPoints: number; eventsPlayed: number }>();

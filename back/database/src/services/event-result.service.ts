@@ -2,6 +2,7 @@
  * Servicio de Resultados de Eventos
  * 
  * Gestiona los resultados y puntos de participantes en eventos
+ * Incluye sincronización automática con rankings de comunidad
  */
 
 import { prisma } from "../lib/prisma";
@@ -12,8 +13,78 @@ export interface UpdateEventResultData {
 }
 
 /**
+ * Sincroniza los puntos de un evento asociado a un ranking de comunidad
+ * 
+ * Si el evento está asociado a un CustomRanking:
+ * - Actualiza/crea RankingParticipant con la suma de puntos de todos los eventos de esa comunidad
+ * 
+ * Patrón: Strategy Pattern - la sincronización solo ocurre si el evento tiene customRankingId
+ */
+async function syncEventResultsToCommunityRanking(eventId: number, userId: number) {
+  // Obtener el evento para verificar si está asociado a un ranking de comunidad
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { customRankingId: true },
+  });
+
+  // Si el evento NO está asociado a ninguna comunidad, no hacer nada
+  if (!event || !event.customRankingId) {
+    return;
+  }
+
+  const customRankingId = event.customRankingId;
+
+  // Obtener todos los eventos asociados a esta comunidad
+  const communityEvents = await prisma.event.findMany({
+    where: { customRankingId },
+    select: { id: true },
+  });
+
+  const communityEventIds = communityEvents.map(e => e.id);
+
+  // Calcular la suma total de puntos del usuario en TODOS los eventos de esta comunidad
+  const userResults = await prisma.eventResult.findMany({
+    where: {
+      userId,
+      eventId: { in: communityEventIds },
+    },
+    select: { points: true },
+  });
+
+  const totalCommunityPoints = userResults.reduce((sum, result) => sum + result.points, 0);
+
+  // Actualizar o crear el RankingParticipant con la suma total
+  const existingParticipant = await prisma.rankingParticipant.findUnique({
+    where: {
+      rankingId_userId: {
+        rankingId: customRankingId,
+        userId,
+      },
+    },
+  });
+
+  if (existingParticipant) {
+    // Actualizar solo puntos automáticos de eventos (no tocar manualPoints)
+    await prisma.rankingParticipant.update({
+      where: { id: existingParticipant.id },
+      data: { points: totalCommunityPoints },
+    });
+  } else {
+    // Crear nuevo participante con puntos de eventos (manualPoints = 0)
+    await prisma.rankingParticipant.create({
+      data: {
+        rankingId: customRankingId,
+        userId,
+        points: totalCommunityPoints,
+        manualPoints: 0,
+      },
+    });
+  }
+}
+
+/**
  * Actualiza o crea resultado de un participante en un evento
- * Calcula automáticamente la posición según los puntos
+ * Sincroniza automáticamente con ranking de comunidad si aplica
  */
 export async function updateEventResult(eventId: number, userId: number, points: number) {
   // Buscar si ya existe un resultado para este usuario en este evento
@@ -26,13 +97,13 @@ export async function updateEventResult(eventId: number, userId: number, points:
 
   if (existing) {
     // Actualizar puntos
-    return prisma.eventResult.update({
+    await prisma.eventResult.update({
       where: { id: existing.id },
       data: { points },
     });
   } else {
     // Crear nuevo resultado sin posición (será calculada después)
-    return prisma.eventResult.create({
+    await prisma.eventResult.create({
       data: {
         eventId,
         userId,
@@ -41,6 +112,9 @@ export async function updateEventResult(eventId: number, userId: number, points:
       },
     });
   }
+
+  // Sincronizar con ranking de comunidad si el evento está asociado
+  await syncEventResultsToCommunityRanking(eventId, userId);
 }
 
 /**
@@ -152,6 +226,7 @@ export async function getEventParticipantsWithResults(eventId: number) {
 
 /**
  * Elimina el resultado de un participante
+ * Sincroniza con ranking de comunidad si aplica
  */
 export async function deleteEventResult(eventId: number, userId: number) {
   const result = await prisma.eventResult.findFirst({
@@ -171,6 +246,9 @@ export async function deleteEventResult(eventId: number, userId: number) {
 
   // Recalcular posiciones
   await recalculateEventPositions(eventId);
+
+  // Sincronizar con ranking de comunidad (recalcula sin este evento)
+  await syncEventResultsToCommunityRanking(eventId, userId);
 }
 
 /**

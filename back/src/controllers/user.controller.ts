@@ -236,6 +236,11 @@ export async function getAllUsers(req: Request, res: Response, next: NextFunctio
           eventResults: {
             select: {
               points: true,
+              event: {
+                select: {
+                  customRankingId: true,
+                },
+              },
             },
           },
           rankingParticipants: {
@@ -246,33 +251,42 @@ export async function getAllUsers(req: Request, res: Response, next: NextFunctio
             },
             select: {
               points: true,
-            },
-          },
+          manualPoints: true,
         },
-        skip,
-        take: Number(limit),
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.user.count({ where }),
-    ]);
+      },
+    },
+    skip,
+    take: Number(limit),
+    orderBy: { createdAt: "desc" },
+  }),
+  prisma.user.count({ where }),
+]);
 
-    // Calcular puntos totales para cada usuario (eventos + rankings personalizados + bonus)
-    const usersWithPoints = users.map(user => {
-      const eventPoints = user.eventResults.reduce((sum: number, result) => sum + result.points, 0);
-      const customRankingPoints = user.rankingParticipants.reduce((sum: number, rp) => sum + rp.points, 0);
-      const bonusPoints = user.bonusPoints;
-      const totalPoints = eventPoints + customRankingPoints + bonusPoints;
+// Calcular puntos totales para cada usuario
+const usersWithPoints = users.map(user => {
+  // Solo eventos SIN comunidad (eventos normales)
+  const eventPoints = user.eventResults.reduce((sum: number, result) => {
+    return sum + (result.event.customRankingId === null ? result.points : 0);
+  }, 0);
+  
+  // Puntos de comunidades = puntos automáticos de eventos + puntos manuales
+  const customRankingPoints = user.rankingParticipants.reduce((sum: number, rp) => {
+    return sum + rp.points + rp.manualPoints;
+  }, 0);
+  
+  const bonusPoints = user.bonusPoints;
+  const totalPoints = eventPoints + customRankingPoints + bonusPoints;
 
-      return {
-        ...user,
-        eventPoints,
-        customRankingPoints,
-        bonusPoints,
-        points: totalPoints,
-        eventResults: undefined,
-        rankingParticipants: undefined,
-      };
-    });
+  return {
+    ...user,
+    eventPoints,
+    customRankingPoints,
+    bonusPoints,
+    points: totalPoints,
+    eventResults: undefined,
+    rankingParticipants: undefined,
+  };
+});
 
     return res.json({
       success: true,
@@ -364,6 +378,11 @@ export async function updateUserPoints(req: Request, res: Response, next: NextFu
         eventResults: {
           select: {
             points: true,
+            event: {
+              select: {
+                customRankingId: true,
+              },
+            },
           },
         },
         rankingParticipants: {
@@ -374,28 +393,37 @@ export async function updateUserPoints(req: Request, res: Response, next: NextFu
           },
           select: {
             points: true,
-          },
+          manualPoints: true,
         },
       },
-    });
+    },
+  });
 
-    const eventPoints = updatedUser.eventResults.reduce((sum: number, result) => sum + result.points, 0);
-    const customRankingPoints = updatedUser.rankingParticipants.reduce((sum: number, rp) => sum + rp.points, 0);
-    const totalPoints = eventPoints + customRankingPoints + updatedUser.bonusPoints;
+  // Solo sumar eventos SIN comunidad asociada
+  const eventPoints = updatedUser.eventResults.reduce((sum: number, result) => {
+    return sum + (result.event.customRankingId === null ? result.points : 0);
+  }, 0);
+  
+  // Puntos de comunidades = automáticos + manuales
+  const customRankingPoints = updatedUser.rankingParticipants.reduce((sum: number, rp) => {
+    return sum + rp.points + rp.manualPoints;
+  }, 0);
+  
+  const totalPoints = eventPoints + customRankingPoints + updatedUser.bonusPoints;
 
-    return res.json({
-      success: true,
-      data: {
-        id: updatedUser.id,
-        nickname: updatedUser.nickname,
-        eventPoints,
-        customRankingPoints,
-        bonusPoints: updatedUser.bonusPoints,
-        totalPoints,
-      },
-      message: "Puntos bonus actualizados correctamente",
-    });
-  } catch (error) {
+  return res.json({
+    success: true,
+    data: {
+      id: updatedUser.id,
+      nickname: updatedUser.nickname,
+      eventPoints,
+      customRankingPoints,
+      bonusPoints: updatedUser.bonusPoints,
+      totalPoints,
+    },
+    message: "Puntos bonus actualizados correctamente",
+  });
+} catch (error) {
     next(error);
   }
 }

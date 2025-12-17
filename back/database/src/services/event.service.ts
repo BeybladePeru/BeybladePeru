@@ -19,6 +19,7 @@ interface CreateEventInput {
   location?: string;
   category: EventCategory;
   imageUrl?: string;
+  customRankingId?: number; // Opcional: asociar a ranking de comunidad
 }
 
 interface UpdateEventInput {
@@ -29,6 +30,7 @@ interface UpdateEventInput {
   category?: EventCategory;
   imageUrl?: string;
   status?: EventStatus;
+  customRankingId?: number | null; // Permitir asociar/desasociar de comunidad
 }
 
 /**
@@ -104,8 +106,16 @@ export async function createEvent(data: CreateEventInput) {
       category: data.category,
       imageUrl: data.imageUrl,
       status,
+      customRankingId: data.customRankingId, // Asociar a comunidad si se proporciona
     },
     include: {
+      customRanking: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
       _count: {
         select: {
           registrations: {
@@ -134,6 +144,13 @@ export async function getAllEvents(includeCompleted = true) {
   const events = await prisma.event.findMany({
     where,
     include: {
+      customRanking: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
       _count: {
         select: {
           registrations: {
@@ -155,6 +172,13 @@ export async function getEventBySlug(slug: string) {
   const event = await prisma.event.findUnique({
     where: { slug },
     include: {
+      customRanking: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
       _count: {
         select: {
           registrations: {
@@ -183,6 +207,13 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
     where: { id },
     data: updateData,
     include: {
+      customRanking: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
       _count: {
         select: {
           registrations: {

@@ -37,12 +37,10 @@ export function generateBleyderId(userId: number): string {
  * El Bleyder ID se almacena en la BD y se genera automáticamente
  * en el backend usando el ID del usuario.
  * 
- * Proceso:
- * 1. Hashea la contraseña con bcrypt (10 rounds - balance seguridad/performance)
- * 2. Crea el usuario sin bleyderId (se generará después)
- * 3. Genera el bleyderId basado en el ID
- * 4. Actualiza el usuario con el bleyderId
- * 5. Retorna el usuario completo
+ * Proceso simplificado con transacción:
+ * 1. Obtiene el último ID de usuario
+ * 2. Calcula el próximo bleyderId
+ * 3. Crea el usuario con el bleyderId correcto en una transacción
  * 
  * @param data - Datos del usuario
  * @returns Usuario creado con bleyderId
@@ -51,39 +49,45 @@ export async function createUser(data: CreateUserInput) {
   // La contraseña ya viene hasheada desde el controlador
   // NO hashear de nuevo para evitar doble hash
 
-  // Crear usuario temporal sin bleyderId
-  const tempUser = await prisma.user.create({
-    data: {
-      email: data.email,
-      password: data.password, // Ya está hasheada
-      nickname: data.nickname,
-      firstName: data.firstName,
-      lastName: data.lastName,
-      role: data.role || "BEYBLADER",
-      emailVerified: false, // Por defecto no verificado
-      bleyderId: "TEMP", // Temporal, se actualizará inmediatamente
-    },
-  });
+  // Usar transacción para garantizar atomicidad
+  const user = await prisma.$transaction(async (tx) => {
+    // Obtener el último usuario para calcular el próximo ID
+    const lastUser = await tx.user.findFirst({
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
 
-  // Generar bleyderId basado en el ID
-  const bleyderId = generateBleyderId(tempUser.id);
+    // Calcular el próximo ID (si no hay usuarios, empezar en 1)
+    const nextId = (lastUser?.id || 0) + 1;
+    const bleyderId = generateBleyderId(nextId);
 
-  // Actualizar con el bleyderId correcto
-  const user = await prisma.user.update({
-    where: { id: tempUser.id },
-    data: { bleyderId },
-    select: {
-      id: true,
-      bleyderId: true,
-      email: true,
-      nickname: true,
-      firstName: true,
-      lastName: true,
-      avatarUrl: true,
-      role: true,
-      emailVerified: true,
-      createdAt: true,
-    },
+    // Crear usuario directamente con el bleyderId correcto
+    const newUser = await tx.user.create({
+      data: {
+        email: data.email,
+        password: data.password, // Ya está hasheada
+        nickname: data.nickname,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        role: data.role || "BEYBLADER",
+        emailVerified: false, // Por defecto no verificado
+        bleyderId, // bleyderId correcto desde el inicio
+      },
+      select: {
+        id: true,
+        bleyderId: true,
+        email: true,
+        nickname: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        role: true,
+        emailVerified: true,
+        createdAt: true,
+      },
+    });
+
+    return newUser;
   });
 
   return user;

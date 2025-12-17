@@ -89,6 +89,10 @@ model Event {
   imageUrl      String?                  // URL de la imagen del evento (Cloudinary)
   status        EventStatus              @default(UPCOMING) // Estado del evento
   
+  // Relación opcional con ranking de comunidad
+  customRanking   CustomRanking?  @relation("EventCommunityRanking", fields: [customRankingId], references: [id], onDelete: SetNull)
+  customRankingId Int?            // NULL = evento normal, valor = evento asociado a comunidad
+  
   // Relaciones
   registrations EventRegistration[]      // Usuarios inscritos
   results       EventResult[]            // Resultados del evento
@@ -100,6 +104,7 @@ model Event {
   @@index([date])
   @@index([category])
   @@index([status])
+  @@index([customRankingId])
 }
 
 // Inscripción de usuario a evento (relación many-to-many)
@@ -194,7 +199,7 @@ model VerificationToken {
   @@index([expiresAt])
 }
 
-// Ranking personalizado creado por admin (sin evento asociado)
+// Ranking de comunidad creado por admin
 model CustomRanking {
   id           Int                    @id @default(autoincrement())
   name         String                 // "Ranking Noviembre 2024"
@@ -203,7 +208,8 @@ model CustomRanking {
   isPublished  Boolean                @default(false) // Visible para usuarios o no
   
   // Relaciones
-  participants RankingParticipant[]  // Usuarios con puntos personalizados
+  participants RankingParticipant[]   // Usuarios con puntos personalizados
+  events       Event[]                @relation("EventCommunityRanking") // Eventos asociados a este ranking
   
   createdAt    DateTime               @default(now())
   updatedAt    DateTime               @updatedAt
@@ -219,7 +225,8 @@ model RankingParticipant {
   rankingId     Int
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        Int
-  points        Int            @default(0) // Puntos SOLO de este ranking
+  points        Int            @default(0) // Puntos automáticos desde eventos anclados
+  manualPoints  Int            @default(0) // Puntos agregados/modificados manualmente por admin
   
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt

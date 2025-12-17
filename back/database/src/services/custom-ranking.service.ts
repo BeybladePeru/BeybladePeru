@@ -25,6 +25,25 @@ export interface AddParticipantData {
 }
 
 /**
+ * Calcula el puntaje GLOBAL de un participante
+ * (eventos sin comunidad + todos los puntos de comunidades + bonus)
+ */
+function calculateGlobalPoints(participant: any): number {
+  // Eventos SIN comunidad
+  const eventPoints = participant.user.eventResults.reduce((sum: number, result: any) => {
+    return sum + (result.event.customRankingId === null ? result.points : 0);
+  }, 0);
+  
+  // Todos los puntos de comunidades
+  const customRankingPoints = participant.user.rankingParticipants.reduce((sum: number, rp: any) => {
+    return sum + rp.points + rp.manualPoints;
+  }, 0);
+  
+  const bonusPoints = participant.user.bonusPoints || 0;
+  return eventPoints + customRankingPoints + bonusPoints;
+}
+
+/**
  * Genera un slug único para el ranking
  */
 async function generateUniqueSlug(name: string): Promise<string> {
@@ -58,9 +77,10 @@ export async function createCustomRanking(data: CreateCustomRankingData) {
 
 /**
  * Obtiene todos los rankings personalizados (admin)
+ * Muestra el puntaje GLOBAL de cada usuario
  */
 export async function getAllCustomRankings() {
-  return prisma.customRanking.findMany({
+  const rankings = await prisma.customRanking.findMany({
     include: {
       participants: {
         include: {
@@ -70,6 +90,28 @@ export async function getAllCustomRankings() {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              bonusPoints: true,
+              eventResults: {
+                select: {
+                  points: true,
+                  event: {
+                    select: {
+                      customRankingId: true,
+                    },
+                  },
+                },
+              },
+              rankingParticipants: {
+                where: {
+                  customRanking: {
+                    isPublished: true,
+                  },
+                },
+                select: {
+                  points: true,
+                  manualPoints: true,
+                },
+              },
             },
           },
         },
@@ -84,6 +126,17 @@ export async function getAllCustomRankings() {
       createdAt: "desc",
     },
   });
+
+  // Transformar para incluir totalPoints GLOBAL y ordenar participantes
+  return rankings.map(ranking => ({
+    ...ranking,
+    participants: ranking.participants
+      .map(p => ({
+        ...p,
+        totalPoints: calculateGlobalPoints(p),
+      }))
+      .sort((a, b) => b.totalPoints - a.totalPoints),
+  }));
 }
 
 /**
@@ -109,9 +162,10 @@ export async function getPublishedCustomRankings() {
 
 /**
  * Obtiene un ranking por ID con participantes ordenados
+ * Muestra el puntaje GLOBAL de cada usuario (igual que en el ranking global)
  */
 export async function getCustomRankingById(id: number) {
-  return prisma.customRanking.findUnique({
+  const ranking = await prisma.customRanking.findUnique({
     where: { id },
     include: {
       participants: {
@@ -122,22 +176,55 @@ export async function getCustomRankingById(id: number) {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              bonusPoints: true,
+              eventResults: {
+                select: {
+                  points: true,
+                  event: {
+                    select: {
+                      customRankingId: true,
+                    },
+                  },
+                },
+              },
+              rankingParticipants: {
+                where: {
+                  customRanking: {
+                    isPublished: true,
+                  },
+                },
+                select: {
+                  points: true,
+                  manualPoints: true,
+                },
+              },
             },
           },
-        },
-        orderBy: {
-          points: "desc",
         },
       },
     },
   });
+
+  if (!ranking) return null;
+
+  // Calcular puntaje GLOBAL de cada participante
+  return {
+    ...ranking,
+    participants: ranking.participants
+      .map(p => ({
+        ...p,
+        totalPoints: calculateGlobalPoints(p),
+      }))
+      .sort((a, b) => b.totalPoints - a.totalPoints),
+  };
 }
 
 /**
  * Obtiene un ranking por slug (público)
+ * Muestra el puntaje GLOBAL de cada usuario (igual que en el ranking global)
  */
 export async function getCustomRankingBySlug(slug: string) {
-  return prisma.customRanking.findUnique({
+  const ranking = await prisma.customRanking.findUnique({
     where: { slug },
     include: {
       participants: {
@@ -148,15 +235,47 @@ export async function getCustomRankingBySlug(slug: string) {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              bonusPoints: true,
+              eventResults: {
+                select: {
+                  points: true,
+                  event: {
+                    select: {
+                      customRankingId: true,
+                    },
+                  },
+                },
+              },
+              rankingParticipants: {
+                where: {
+                  customRanking: {
+                    isPublished: true,
+                  },
+                },
+                select: {
+                  points: true,
+                  manualPoints: true,
+                },
+              },
             },
           },
-        },
-        orderBy: {
-          points: "desc",
         },
       },
     },
   });
+
+  if (!ranking) return null;
+
+  // Calcular puntaje GLOBAL de cada participante
+  return {
+    ...ranking,
+    participants: ranking.participants
+      .map(p => ({
+        ...p,
+        totalPoints: calculateGlobalPoints(p),
+      }))
+      .sort((a, b) => b.totalPoints - a.totalPoints),
+  };
 }
 
 /**
@@ -195,13 +314,15 @@ export async function addParticipantToRanking(rankingId: number, data: AddPartic
     data: {
       rankingId,
       userId: data.userId,
-      points: data.points ?? 0,
+      points: 0, // Puntos automáticos desde eventos (inicialmente 0)
+      manualPoints: data.points ?? 0, // Puntos manuales del admin
     },
   });
 }
 
 /**
- * Actualiza los puntos de un participante
+ * Actualiza los puntos MANUALES de un participante
+ * Los puntos automáticos desde eventos NO se modifican
  */
 export async function updateParticipantPoints(rankingId: number, userId: number, points: number) {
   return prisma.rankingParticipant.update({
@@ -212,7 +333,7 @@ export async function updateParticipantPoints(rankingId: number, userId: number,
       },
     },
     data: {
-      points,
+      manualPoints: points,
     },
   });
 }
