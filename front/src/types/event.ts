@@ -2,7 +2,7 @@
  * Tipos TypeScript para el sistema de eventos
  */
 
-export type EventCategory = "X_STANDARD" | "NO_META" | "KIDS" | "OPEN";
+export type EventCategory = "STANDARD" | "NO_META" | "TEAMS" | "FULL_ATTACK";
 export type EventStatus = "UPCOMING" | "ONGOING" | "COMPLETED";
 export type RegistrationStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -70,10 +70,10 @@ export interface UpdateEventData {
 
 // Mapeo de categorías a texto legible
 export const categoryLabels: Record<EventCategory, string> = {
-  X_STANDARD: "X Estándar",
+  STANDARD: "Estándar",
   NO_META: "No Meta",
-  KIDS: "Kids",
-  OPEN: "Abierto",
+  TEAMS: "Equipos",
+  FULL_ATTACK: "Full Attack",
 };
 
 // Mapeo de estados a texto legible

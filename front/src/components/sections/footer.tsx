@@ -1,4 +1,4 @@
-import { Trophy, Mail, MapPin } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
 
 export function Footer() {
   return (
@@ -6,15 +6,20 @@ export function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <Trophy className="w-6 h-6 text-blue-400" />
+            <div className="flex items-center gap-3 mb-4">
+              <div className="bg-white rounded p-0 flex items-center justify-center">
+                <img 
+                  src="/oficial.svg" 
+                  alt="Logo Beyblade Peru" 
+                  className="w-40 h-40 object-contain"
+                />
+              </div>
               <span className="text-white text-xl font-semibold">
                 Beyblade Peru
               </span>
             </div>
             <p className="text-gray-400">
-              La plataforma definitiva para entusiastas de Beyblade en todo el
-              mundo.
+              La plataforma definitiva para jugadores de beyblade en perú
             </p>
           </div>
 

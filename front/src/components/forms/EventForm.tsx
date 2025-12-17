@@ -5,7 +5,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { X, Calendar } from "lucide-react";
 import { createEvent, updateEvent } from "@/lib/services/events";
-import { customRankingService } from "@/lib/services/ranking.service";
+import { customRankingService, type CustomRanking } from "@/lib/services/ranking.service";
 import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { EventImageUpload } from "@/components/events/EventImageUpload";
@@ -16,19 +16,13 @@ interface EventFormProps {
   event?: Event; // Para editar un evento existente
 }
 
-interface CustomRanking {
-  id: number;
-  name: string;
-  slug: string;
-}
-
 export default function EventForm({ onClose, onSuccess, event }: EventFormProps) {
   const [formData, setFormData] = useState({
     name: event?.name || "",
     description: event?.description || "",
     date: event ? new Date(event.date) : new Date(),
     location: event?.location || "",
-    category: event?.category || "X_STANDARD",
+    category: event?.category || "STANDARD",
     imageUrl: event?.imageUrl || "",
     status: event?.status,
     customRankingId: event?.customRankingId || undefined,
@@ -43,8 +37,11 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
   useEffect(() => {
     async function loadRankings() {
       try {
-        const data = await customRankingService.getAllRankings();
-        setRankings(data);
+        const token = localStorage.getItem("auth_token");
+        if (token) {
+          const data = await customRankingService.getAllRankings(token);
+          setRankings(data);
+        }
       } catch (err) {
         console.error("Error al cargar rankings:", err);
       } finally {

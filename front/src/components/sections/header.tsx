@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy, LogIn, ChevronDown } from "lucide-react";
+import { LogIn, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { LoginModal } from "@/components/sections/login-modal";
 import { UserDropdown } from "@/components/ui/user-dropdown";
@@ -67,10 +67,16 @@ export function Header() {
   return (
     <>
       <header className="bg-black/80 backdrop-blur-md border-b border-blue-600/20 sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-4 py-2">
           <div className="flex items-center justify-between gap-8">
-            <a href="/" className="flex items-center gap-2 cursor-pointer">
-              <Trophy className="w-8 h-8 text-blue-400" />
+            <a href="/" className="flex items-center gap-3 cursor-pointer">
+              <div className="bg-white rounded p-0 flex items-center justify-center">
+                <img 
+                  src="/oficial.svg" 
+                  alt="Logo Beyblade Peru" 
+                  className="w-18 h-18 object-contain"
+                />
+              </div>
               <span className="text-white text-xl font-semibold">Beyblade Peru</span>
             </a>
 
@@ -103,31 +109,25 @@ export function Header() {
                   <div className="absolute top-full left-0 pt-2">
                     <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
                       <a
-                        href="/#bakuten-shoot"
+                        href="/generations/bakuten-shoot"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Bakuten Shoot
                       </a>
                       <a
-                        href="/#metal-fusion"
+                        href="/generations/metal-saga"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
-                        Metal Fusion
+                        Metal Saga
                       </a>
                       <a
-                        href="/#metal-master"
-                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
-                      >
-                        Metal Master
-                      </a>
-                      <a
-                        href="/#beyblade-burst"
+                        href="/generations/burst"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade Burst
                       </a>
                       <a
-                        href="/#beyblade-x"
+                        href="/generations/beyblade-x"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade X
