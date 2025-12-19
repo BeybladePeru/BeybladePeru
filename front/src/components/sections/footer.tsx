@@ -15,7 +15,7 @@ export function Footer() {
                 />
               </div>
               <span className="text-white text-xl font-semibold">
-                Beyblade Peru
+                Federación Peruana de Beyblade
               </span>
             </div>
             <p className="text-gray-400">

@@ -17,18 +17,18 @@ export interface Event {
 export interface SocialPlatform {
   name: string;
   icon: any; // LucideIcon type
-  members: string;
   description: string;
-  color: string;
+  url?: string;
 }
 
 /**
- * Tipos para actividad reciente
+ * Tipos para colaboradores
  */
-export interface RecentActivity {
-  user: string;
-  action: string;
-  time: string;
+export interface Collaborator {
+  name: string;
+  photoUrl: string;
+  profileUrl: string;
+  platform: string;
 }
 
 /**

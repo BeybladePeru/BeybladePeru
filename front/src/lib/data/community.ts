@@ -1,59 +1,56 @@
 /**
  * Data mock para redes sociales y actividad
  */
-import { MessageCircle, Youtube, Twitter, Instagram } from "lucide-react";
-import { SocialPlatform, RecentActivity } from "@/types";
+import { Instagram, Music, MessageCircle } from "lucide-react";
+import { SocialPlatform, Collaborator } from "@/types";
 
 export const socialPlatforms: SocialPlatform[] = [
   {
-    name: "Discord",
-    icon: MessageCircle,
-    members: "25K",
-    description: "Únete a batallas y discusiones diarias",
-    color: "bg-blue-700 hover:bg-blue-800",
-  },
-  {
-    name: "YouTube",
-    icon: Youtube,
-    members: "50K",
-    description: "Mira highlights de torneos y tutoriales",
-    color: "bg-blue-600 hover:bg-blue-700",
-  },
-  {
-    name: "Twitter",
-    icon: Twitter,
-    members: "35K",
-    description: "Últimas noticias y actualizaciones",
-    color: "bg-blue-600 hover:bg-blue-700",
-  },
-  {
     name: "Instagram",
     icon: Instagram,
-    members: "40K",
     description: "Comparte tu colección y batallas",
-    color: "bg-blue-500 hover:bg-blue-600",
+    url: "https://www.instagram.com/beybladezona.norte/",
+  },
+  {
+    name: "TikTok",
+    icon: Music,
+    description: "Videos cortos de batallas y tips",
+    url: "https://www.tiktok.com/@beybladezonanorte?lang=es-419",
+  },
+  {
+    name: "WhatsApp",
+    icon: MessageCircle,
+    description: "Únete al grupo oficial para coordinar encuentros",
+    url: "https://chat.whatsapp.com/GaR8lnx5JRMGEuBDjP5wyu",
   },
 ];
-
-export const recentActivity: RecentActivity[] = [
+export const collaborators: Collaborator[] = [
   {
-    user: "Carlos M.",
-    action: "ganó el Torneo Regional Lima",
-    time: "hace 2 horas",
+    name: "Jota Blader",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766110041/9c0c6335e114b0e21df0ca7545ecda20_tplv-tiktokx-cropcenter_1080_1080_ezt8jg.jpg",
+    profileUrl: "https://www.tiktok.com/@jotablader",
+    platform: "tiktok",
   },
   {
-    user: "María P.",
-    action: "alcanzó el Rango Maestro",
-    time: "hace 5 horas",
+    name: "BeyFactory",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766110045/587788112_17883704865408694_4403051793874718231_n_xxwhve.jpg",
+    profileUrl: "https://www.instagram.com/beyfactory_/",
+    platform: "instagram",
   },
   {
-    user: "Diego R.",
-    action: "compartió una nueva combinación de Beyblade",
-    time: "hace 8 horas",
+    name: "Rarefinds.ch",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766110040/538397038_17925695922099357_3039814995789646320_n_pdrdap.jpg",
+    profileUrl: "https://www.instagram.com/rarefinds.ch/",
+    platform: "instagram",
   },
   {
-    user: "Ana L.",
-    action: "se unió a la comunidad",
-    time: "hace 12 horas",
+    name: "JPMRECORDS",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766110041/1604b9346bde5e8717e9034416c42326_tplv-tiktokx-cropcenter_1080_1080_gmr9po.jpg",
+    profileUrl: "https://www.tiktok.com/@jpmrecords",
+    platform: "tiktok",
   },
 ];

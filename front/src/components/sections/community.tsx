@@ -1,72 +1,79 @@
-import { TrendingUp } from "lucide-react";
-import { socialPlatforms, recentActivity } from "@/lib/data/community";
+import { TrendingUp, ExternalLink, Instagram as InstagramIcon, Music as TiktokIcon } from "lucide-react";
+import { socialPlatforms, collaborators } from "@/lib/data/community";
 
 export function Community() {
   return (
     <section id="community" className="container mx-auto px-4 py-20">
       <div className="text-center mb-12">
-        <h2 className="text-white text-4xl font-bold mb-4">
-          Únete a la Comunidad
-        </h2>
-        <p className="text-gray-300 text-lg">
-          Conéctate con bladers de todo el mundo
-        </p>
+        <h2 className="text-white text-4xl font-bold mb-4">Únete a nosotros</h2>
+        <p className="text-gray-300 text-lg">Conéctate con bladers de todo el mundo</p>
       </div>
 
       <div className="max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+        <div className="flex justify-center mb-8">
+          <div className="bg-white rounded p-1 flex items-center justify-center">
+            <img
+              src="/oficial.svg"
+              alt="Logo Beyblade Peru"
+              className="w-80 h-80 object-contain"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-12">
           {socialPlatforms.map((platform) => {
             const Icon = platform.icon;
             return (
-              <div
+              <a
                 key={platform.name}
-                className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 hover:border-blue-400/40 transition-all"
+                href={platform.url || "#"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block"
               >
-                <div
-                  className={`${platform.color} w-12 h-12 rounded flex items-center justify-center mb-4 transition-colors`}
-                >
-                  <Icon className="w-6 h-6 text-white" />
+                <div className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 hover:border-blue-400/40 transition-all">
+                  <div className="bg-gradient-to-br from-blue-500 to-blue-700 w-12 h-12 rounded flex items-center justify-center mb-4 transition-colors">
+                    <Icon className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="text-white text-xl font-semibold mb-2">{platform.name}</h3>
+                  <p className="text-gray-400 text-sm">{platform.description}</p>
                 </div>
-                <h3 className="text-white text-xl font-semibold mb-2">
-                  {platform.name}
-                </h3>
-                <p className="text-blue-400 font-semibold mb-2">
-                  {platform.members} miembros
-                </p>
-                <p className="text-gray-400 text-sm">{platform.description}</p>
-              </div>
+              </a>
             );
           })}
         </div>
 
-        <div className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6">
-          <div className="flex items-center gap-2 mb-6">
-            <TrendingUp className="w-5 h-5 text-blue-400" />
-            <h3 className="text-white text-xl font-semibold">
-              Actividad Reciente
-            </h3>
-          </div>
-          <div className="space-y-4">
-            {recentActivity.map((activity, index) => (
-              <div
-                key={index}
-                className="flex items-start gap-3 pb-4 border-b border-slate-700 last:border-0"
+        <div className="text-center mb-8">
+          <h3 className="text-white text-3xl font-bold mb-2">Colaboradores</h3>
+          <p className="text-gray-300 text-lg">Esto es posible gracias a ellos</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
+          {collaborators.map((c) => {
+            const Icon = c.platform === "instagram" ? InstagramIcon : TiktokIcon;
+            return (
+              <a
+                key={c.name}
+                href={c.profileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block"
               >
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded flex items-center justify-center text-white font-semibold flex-shrink-0">
-                  {activity.user[0]}
+                <div className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 text-center hover:border-blue-400/40 transition-all">
+                  <img
+                    src={c.photoUrl}
+                    alt={c.name}
+                    className="w-28 h-28 rounded-full object-cover mx-auto mb-3 border-2 border-blue-600"
+                  />
+                  <div className="text-white font-semibold">{c.name}</div>
+                  <div className="mt-2 flex items-center justify-center">
+                    <div className="bg-gradient-to-br from-blue-500 to-blue-700 w-10 h-10 rounded flex items-center justify-center">
+                      <Icon className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-gray-300">
-                    <span className="text-blue-400 font-semibold">
-                      {activity.user}
-                    </span>{" "}
-                    {activity.action}
-                  </p>
-                  <p className="text-gray-500 text-sm">{activity.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              </a>
+            );
+          })}
         </div>
       </div>
     </section>

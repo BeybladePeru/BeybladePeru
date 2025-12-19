@@ -77,7 +77,7 @@ export function Header() {
                   className="w-18 h-18 object-contain"
                 />
               </div>
-              <span className="text-white text-xl font-semibold">Beyblade Peru</span>
+              <span className="text-white text-xl font-semibold">Federación Peruana de Beyblade</span>
             </a>
 
             <nav className="hidden md:flex items-center flex-1 justify-center gap-12">
