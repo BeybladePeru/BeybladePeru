@@ -40,7 +40,7 @@ export default function CustomRankingPage() {
   const loadCustomRanking = async () => {
     await executeAsync(async () => {
       const data = await customRankingService.getRankingBySlug(slug);
-      // Usar totalPoints (puntaje global) en lugar de points
+      // Usar totalPoints (puntaje de la comunidad: eventos de esta comunidad + bonusPoints)
       const sortedParticipants = data.participants
         .sort((a: any, b: any) => b.totalPoints - a.totalPoints)
         .map((p: any, index: number) => ({
@@ -48,7 +48,7 @@ export default function CustomRankingPage() {
           userId: p.userId,
           nickname: p.user.nickname,
           profileImage: p.user.profileImage,
-          points: p.totalPoints, // Usar totalPoints (puntaje global)
+          points: p.totalPoints, // Puntaje de la comunidad
         }));
       const result = { ...data, participants: sortedParticipants };
       setRanking(result);
