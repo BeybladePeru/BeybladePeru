@@ -31,6 +31,7 @@ export async function create(req: Request, res: Response, next: NextFunction) {
       location: data.location,
       category: data.category,
       imageUrl: data.imageUrl,
+      customRankingId: data.customRankingId, // Pasar customRankingId al crear
     });
 
     res.status(201).json({

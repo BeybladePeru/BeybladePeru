@@ -79,6 +79,23 @@ export function calculateEventStatus(eventDate: Date): EventStatus {
 }
 
 /**
+ * Aplica el status calculado automáticamente si el evento tiene status null
+ */
+function applyAutomaticStatus<T extends { status: EventStatus | null; date: Date }>(event: T): T {
+  return {
+    ...event,
+    status: event.status === null ? calculateEventStatus(event.date) : event.status,
+  };
+}
+
+/**
+ * Aplica el status automático a un array de eventos
+ */
+function applyAutomaticStatusToEvents<T extends { status: EventStatus | null; date: Date }>(events: T[]): T[] {
+  return events.map(applyAutomaticStatus);
+}
+
+/**
  * Crea un nuevo evento
  */
 export async function createEvent(data: CreateEventInput) {
@@ -93,9 +110,7 @@ export async function createEvent(data: CreateEventInput) {
     counter++;
   }
   
-  // Calcular estado automáticamente
-  const status = calculateEventStatus(eventDate);
-  
+  // Al crear, el status siempre es null (automático basado en fecha)
   const event = await prisma.event.create({
     data: {
       name: data.name,
@@ -105,7 +120,7 @@ export async function createEvent(data: CreateEventInput) {
       location: data.location,
       category: data.category,
       imageUrl: data.imageUrl,
-      status,
+      status: null, // Siempre null al crear (automático)
       customRankingId: data.customRankingId, // Asociar a comunidad si se proporciona
     },
     include: {
@@ -126,6 +141,7 @@ export async function createEvent(data: CreateEventInput) {
     },
   });
 
+  // NO aplicar status automático - retornar null para que el frontend sepa que es automático
   return event;
 }
 
@@ -162,7 +178,8 @@ export async function getAllEvents(includeCompleted = true) {
     orderBy: { date: "asc" },
   });
 
-  return events;
+  // Aplicar status automático donde sea null
+  return applyAutomaticStatusToEvents(events);
 }
 
 /**
@@ -189,6 +206,39 @@ export async function getEventBySlug(slug: string) {
     },
   });
 
+  if (!event) return null;
+  
+  // Aplicar status automático si es null
+  return applyAutomaticStatus(event);
+}
+
+/**
+ * Obtiene un evento por ID
+ */
+export async function getEventById(id: number) {
+  const event = await prisma.event.findUnique({
+    where: { id },
+    include: {
+      customRanking: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      _count: {
+        select: {
+          registrations: {
+            where: { status: RegistrationStatus.APPROVED },
+          },
+        },
+      },
+    },
+  });
+
+  if (!event) return null;
+  
+  // NO aplicar status automático aquí - necesitamos el valor original (null) para edición
   return event;
 }
 
@@ -198,9 +248,11 @@ export async function getEventBySlug(slug: string) {
 export async function updateEvent(id: number, data: UpdateEventInput) {
   const updateData: any = { ...data };
   
-  // Si se actualiza la fecha y no se especifica status manualmente, recalcular
-  if (data.date && !data.status) {
-    updateData.status = calculateEventStatus(new Date(data.date));
+  // Si status es undefined o null (automático), NO actualizar el campo status
+  // Se dejará como null en la BD y se calculará automáticamente al consultar
+  if (data.status === undefined || data.status === null) {
+    delete updateData.status; // No actualizar el campo status
+    updateData.status = null; // Guardar como null para indicar que es automático
   }
   
   const event = await prisma.event.update({
@@ -224,6 +276,7 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
     },
   });
 
+  // NO aplicar status automático aquí - retornar el valor original para que el frontend lo vea correctamente
   return event;
 }
 
@@ -495,10 +548,10 @@ export async function registerEventResults(eventId: number, results: ResultInput
 }
 
 /**
- * Obtiene el detalle completo de un evento
+ * Obtiene el detalle completo de un evento (versión extendida con registrations y results)
  */
-export async function getEventById(id: number) {
-  return prisma.event.findUnique({
+export async function getEventByIdWithDetails(id: number) {
+  const event = await prisma.event.findUnique({
     where: { id },
     include: {
       registrations: {
@@ -532,6 +585,11 @@ export async function getEventById(id: number) {
       },
     },
   });
+  
+  if (!event) return null;
+  
+  // Aplicar status automático si es null
+  return applyAutomaticStatus(event);
 }
 
 /**

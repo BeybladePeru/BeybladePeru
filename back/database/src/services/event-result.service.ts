@@ -85,8 +85,19 @@ async function syncEventResultsToCommunityRanking(eventId: number, userId: numbe
 /**
  * Actualiza o crea resultado de un participante en un evento
  * Sincroniza automáticamente con ranking de comunidad si aplica
+ * Acumula puntos permanentemente en el usuario
  */
 export async function updateEventResult(eventId: number, userId: number, points: number) {
+  // Obtener el evento para saber si es global o de comunidad
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { customRankingId: true },
+  });
+
+  if (!event) {
+    throw new Error("Evento no encontrado");
+  }
+
   // Buscar si ya existe un resultado para este usuario en este evento
   const existing = await prisma.eventResult.findFirst({
     where: {
@@ -95,8 +106,14 @@ export async function updateEventResult(eventId: number, userId: number, points:
     },
   });
 
+  const isGlobalEvent = event.customRankingId === null;
+  let pointsDifference = points;
+
   if (existing) {
-    // Actualizar puntos
+    // Calcular diferencia de puntos para ajustar acumulación
+    pointsDifference = points - existing.points;
+    
+    // Actualizar puntos del resultado
     await prisma.eventResult.update({
       where: { id: existing.id },
       data: { points },
@@ -113,8 +130,22 @@ export async function updateEventResult(eventId: number, userId: number, points:
     });
   }
 
-  // Sincronizar con ranking de comunidad si el evento está asociado
-  await syncEventResultsToCommunityRanking(eventId, userId);
+  // Si es evento GLOBAL, acumular puntos permanentemente en el usuario
+  if (isGlobalEvent && pointsDifference !== 0) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        accumulatedGlobalPoints: {
+          increment: pointsDifference,
+        },
+      },
+    });
+  }
+
+  // Si es evento de COMUNIDAD, sincronizar con RankingParticipant
+  if (!isGlobalEvent) {
+    await syncEventResultsToCommunityRanking(eventId, userId);
+  }
 }
 
 /**
@@ -227,6 +258,7 @@ export async function getEventParticipantsWithResults(eventId: number) {
 /**
  * Elimina el resultado de un participante
  * Sincroniza con ranking de comunidad si aplica
+ * NOTA: Los puntos acumulados permanecen en el usuario (no se restan)
  */
 export async function deleteEventResult(eventId: number, userId: number) {
   const result = await prisma.eventResult.findFirst({
@@ -249,6 +281,9 @@ export async function deleteEventResult(eventId: number, userId: number) {
 
   // Sincronizar con ranking de comunidad (recalcula sin este evento)
   await syncEventResultsToCommunityRanking(eventId, userId);
+  
+  // NOTA: NO restamos puntos acumulados del usuario porque queremos que persistan
+  // Los puntos ya ganados se mantienen incluso si se elimina el resultado
 }
 
 /**

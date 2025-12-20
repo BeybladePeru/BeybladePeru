@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `event` MODIFY `status` ENUM('UPCOMING', 'ONGOING', 'COMPLETED') NULL;

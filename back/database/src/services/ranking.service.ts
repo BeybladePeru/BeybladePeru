@@ -22,72 +22,23 @@ interface RankingEntry {
 /**
  * Obtiene el ranking global (todos los usuarios ordenados por puntos)
  * 
- * Estrategia:
- * 1. Agrupa todos los resultados por userId
- * 2. Suma los puntos de cada usuario de eventos
- * 3. Suma puntos de rankings personalizados publicados
- * 4. Ordena por puntos totales descendente
+ * Estrategia NUEVA (con puntos acumulados permanentes):
+ * 1. Obtiene usuarios con accumulatedGlobalPoints > 0 o bonusPoints > 0
+ * 2. Calcula totalPoints = accumulatedGlobalPoints + bonusPoints
+ * 3. Ordena por puntos totales descendente
+ * 
+ * Los puntos acumulados persisten aunque se eliminen eventos
  * 
  * @param limit - Cantidad de usuarios a retornar (por defecto 100)
  */
 export async function getGlobalRanking(limit: number = 100): Promise<RankingEntry[]> {
-  // 1. Obtener puntos de eventos SIN comunidad asociada (customRankingId = null)
-  const eventPoints = await prisma.eventResult.groupBy({
-    by: ["userId"],
-    where: {
-      event: {
-        customRankingId: null,
-      },
-    },
-    _sum: {
-      points: true,
-    },
-    _count: {
-      id: true,
-    },
-  });
-
-  // 2. Crear mapa de puntos por usuario (SOLO eventos sin comunidad)
-  const userPointsMap = new Map<number, { eventPoints: number; eventsPlayed: number }>();
-
-  eventPoints.forEach((ep: any) => {
-    userPointsMap.set(ep.userId, {
-      eventPoints: ep._sum.points || 0,
-      eventsPlayed: ep._count.id,
-    });
-  });
-
-  // 3. Obtener TODOS los usuarios con bonusPoints > 0 (pueden no tener eventos)
-  const usersWithBonusPoints = await prisma.user.findMany({
-    where: {
-      bonusPoints: {
-        gt: 0,
-      },
-    },
-    select: {
-      id: true,
-      bleyderId: true,
-      nickname: true,
-      avatarUrl: true,
-      bonusPoints: true,
-    },
-  });
-
-  // Agregar usuarios con bonusPoints al mapa si no están ya
-  usersWithBonusPoints.forEach((user) => {
-    if (!userPointsMap.has(user.id)) {
-      userPointsMap.set(user.id, {
-        eventPoints: 0,
-        eventsPlayed: 0,
-      });
-    }
-  });
-
-  // 4. Obtener información de TODOS los usuarios en el ranking
-  const userIds = Array.from(userPointsMap.keys());
+  // Obtener usuarios que tienen puntos (acumulados o bonus)
   const users = await prisma.user.findMany({
     where: {
-      id: { in: userIds },
+      OR: [
+        { accumulatedGlobalPoints: { gt: 0 } },
+        { bonusPoints: { gt: 0 } },
+      ],
     },
     select: {
       id: true,
@@ -95,25 +46,31 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
       nickname: true,
       avatarUrl: true,
       bonusPoints: true,
+      accumulatedGlobalPoints: true,
+      _count: {
+        select: {
+          eventResults: {
+            where: {
+              event: {
+                customRankingId: null, // Solo contar eventos globales para eventsPlayed
+              },
+            },
+          },
+        },
+      },
     },
   });
 
-  // 5. Mapear a estructura de ranking y ordenar por puntos totales (solo eventos globales + bonusPoints)
-  const userMap = new Map(users.map((u) => [u.id, u]));
-
-  const rankingEntries = Array.from(userPointsMap.entries())
-    .map(([userId, data]) => {
-      const user = userMap.get(userId)!;
-      const bonusPoints = user.bonusPoints || 0;
-      return {
-        userId: user.id,
-        bleyderId: user.bleyderId,
-        nickname: user.nickname,
-        avatarUrl: user.avatarUrl,
-        totalPoints: data.eventPoints + bonusPoints, // Solo eventos globales + bonusPoints
-        eventsPlayed: data.eventsPlayed,
-      };
-    })
+  // Mapear a estructura de ranking y ordenar
+  const rankingEntries = users
+    .map((user) => ({
+      userId: user.id,
+      bleyderId: user.bleyderId,
+      nickname: user.nickname,
+      avatarUrl: user.avatarUrl,
+      totalPoints: user.accumulatedGlobalPoints + user.bonusPoints,
+      eventsPlayed: user._count.eventResults,
+    }))
     .sort((a, b) => b.totalPoints - a.totalPoints)
     .slice(0, limit);
 
@@ -203,64 +160,68 @@ export async function getRankingByCategory(
 
 /**
  * Obtiene la posición de un usuario en el ranking global
- * Solo cuenta eventos sin comunidad asociada + bonusPoints
+ * Usa accumulatedGlobalPoints + bonusPoints (puntos permanentes)
  * 
  * @param userId - ID del usuario
  * @returns Posición en el ranking (1-indexed) o null si no tiene puntos
  */
 export async function getUserGlobalPosition(userId: number): Promise<number | null> {
-  // Obtener puntos de eventos SIN comunidad del usuario
-  const userResult = await prisma.eventResult.aggregate({
-    where: { 
-      userId,
-      event: {
-        customRankingId: null,
-      },
-    },
-    _sum: { points: true },
-  });
-
-  // Obtener bonusPoints del usuario
+  // Obtener puntos acumulados del usuario
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { bonusPoints: true },
+    select: { 
+      bonusPoints: true,
+      accumulatedGlobalPoints: true,
+    },
   });
 
-  const eventPoints = userResult._sum.points || 0;
-  const bonusPoints = user?.bonusPoints || 0;
-  const userTotalPoints = eventPoints + bonusPoints;
+  if (!user) return null;
+
+  const userTotalPoints = user.accumulatedGlobalPoints + user.bonusPoints;
 
   if (userTotalPoints === 0) return null;
 
-  // Obtener todos los usuarios con sus puntos totales (eventos SIN comunidad + bonus)
-  const allUsersPoints = await prisma.eventResult.groupBy({
-    by: ["userId"],
-    where: {
-      event: {
-        customRankingId: null,
-      },
-    },
-    _sum: {
-      points: true,
-    },
-  });
-
-  // Obtener bonusPoints de todos los usuarios
-  const allUserIds = allUsersPoints.map(u => u.userId);
-  const allUsers = await prisma.user.findMany({
-    where: { id: { in: allUserIds } },
-    select: { id: true, bonusPoints: true },
-  });
-
-  const bonusPointsMap = new Map(allUsers.map(u => [u.id, u.bonusPoints || 0]));
-
   // Contar cuántos usuarios tienen más puntos totales
-  const usersAbove = allUsersPoints.filter((up) => {
-    const otherEventPoints = up._sum.points || 0;
-    const otherBonusPoints = bonusPointsMap.get(up.userId) || 0;
-    const otherTotalPoints = otherEventPoints + otherBonusPoints;
-    return otherTotalPoints > userTotalPoints;
+  const usersAbove = await prisma.user.count({
+    where: {
+      OR: [
+        {
+          accumulatedGlobalPoints: {
+            gt: userTotalPoints,
+          },
+        },
+        {
+          AND: [
+            {
+              OR: [
+                { accumulatedGlobalPoints: { gt: 0 } },
+                { bonusPoints: { gt: 0 } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
   });
 
-  return usersAbove.length + 1; // Posición = usuarios con más puntos + 1
+  // Método más simple y preciso: obtener todos con puntos y filtrar
+  const allUsers = await prisma.user.findMany({
+    where: {
+      OR: [
+        { accumulatedGlobalPoints: { gt: 0 } },
+        { bonusPoints: { gt: 0 } },
+      ],
+    },
+    select: {
+      id: true,
+      accumulatedGlobalPoints: true,
+      bonusPoints: true,
+    },
+  });
+
+  const usersWithMorePoints = allUsers.filter(
+    (u) => u.accumulatedGlobalPoints + u.bonusPoints > userTotalPoints
+  );
+
+  return usersWithMorePoints.length + 1;
 }

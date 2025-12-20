@@ -62,6 +62,7 @@ model User {
   role          Role                     @default(BEYBLADER)
   emailVerified Boolean                  @default(false) // Email verificado
   bonusPoints   Int                      @default(0) // Puntos manuales/bonus agregados por admin
+  accumulatedGlobalPoints Int            @default(0) // Puntos acumulados de eventos globales (persisten aunque se elimine el evento)
   
   // Relaciones
   eventRegistrations EventRegistration[]      // Inscripciones a eventos
@@ -87,7 +88,7 @@ model Event {
   location      String?                  // Lugar/dirección
   category      EventCategory
   imageUrl      String?                  // URL de la imagen del evento (Cloudinary)
-  status        EventStatus              @default(UPCOMING) // Estado del evento
+  status        EventStatus?             // NULL = automático (calculado por fecha), valor = manual
   
   // Relación opcional con ranking de comunidad
   customRanking   CustomRanking?  @relation("EventCommunityRanking", fields: [customRankingId], references: [id], onDelete: SetNull)
