@@ -15,7 +15,7 @@ export interface Event {
   location?: string;
   category: EventCategory;
   imageUrl?: string;
-  status: EventStatus;
+  status: EventStatus | null; // null = automático (calculado por fecha)
   customRankingId?: number | null; // Ranking de comunidad asociado
   customRanking?: {
     id: number;

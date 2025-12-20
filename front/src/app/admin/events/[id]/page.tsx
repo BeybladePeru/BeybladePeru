@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { UserSearchSelector } from "@/components/admin/UserSearchSelector";
 import { useAsyncAction } from "@/lib/hooks/useAsyncAction";
 import { notify } from "@/lib/services/notification.service";
-import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
+import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 interface SelectedUser {
   id: string;
@@ -200,8 +200,8 @@ export default function EventManagementPage() {
             <Trophy className="w-4 h-4 text-blue-400" />
             {categoryLabels[event.category]}
           </div>
-          <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}>
-            {statusLabels[event.status]}
+          <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}>
+            {statusLabels[getEventStatus(event)]}
           </span>
         </div>
       </div>
@@ -384,7 +384,7 @@ export default function EventManagementPage() {
                 {activeTab === "APPROVED" && (
                   <div className="flex gap-2">
                     <button
-                      onClick={() => handleRemoveParticipant(registration.user.id, registration.user.nickname || "Usuario")}
+                      onClick={() => handleRemoveParticipant(registration.user?.id || 0, registration.user?.nickname || "Usuario")}
                       className="px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded transition-colors text-sm font-medium flex items-center gap-2"
                     >
                       <Trash2 className="w-4 h-4" />

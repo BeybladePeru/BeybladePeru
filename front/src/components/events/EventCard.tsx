@@ -6,7 +6,7 @@
 import { Calendar, MapPin, Trophy } from "lucide-react";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
-import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
+import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 interface EventCardProps {
   event: Event;
@@ -40,9 +40,9 @@ export function EventCard({ event, onClick, showRegistrationCount = true }: Even
           {event.name}
         </h3>
         <span
-          className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}
+          className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}
         >
-          {statusLabels[event.status]}
+          {statusLabels[getEventStatus(event)]}
         </span>
       </div>
 
@@ -80,17 +80,17 @@ export function EventCard({ event, onClick, showRegistrationCount = true }: Even
       {/* Botón de acción */}
       <button
         className={`w-full mt-6 py-2 rounded transition-colors ${
-          event.status === "COMPLETED"
+          getEventStatus(event) === "COMPLETED"
             ? "bg-gray-700 text-gray-400 cursor-not-allowed"
-            : event.status === "ONGOING"
+            : getEventStatus(event) === "ONGOING"
             ? "bg-gradient-to-r from-green-500 to-green-700 hover:from-green-600 hover:to-green-800 text-white"
             : "bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white"
         }`}
-        disabled={event.status === "COMPLETED"}
+        disabled={getEventStatus(event) === "COMPLETED"}
       >
-        {event.status === "COMPLETED" 
+        {getEventStatus(event) === "COMPLETED" 
           ? "Evento Finalizado" 
-          : event.status === "ONGOING" 
+          : getEventStatus(event) === "ONGOING" 
           ? "Evento en Curso" 
           : "Ver Detalles"}
       </button>

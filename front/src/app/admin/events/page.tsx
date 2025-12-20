@@ -8,7 +8,7 @@ import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import EventForm from "@/components/forms/EventForm";
 import { notify } from "@/lib/services/notification.service";
-import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
+import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 export default function EventsPage() {
   const router = useRouter();
@@ -134,8 +134,8 @@ export default function EventsPage() {
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
                   <h3 className="text-xl font-semibold text-white">{event.name}</h3>
-                  <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}>
-                    {statusLabels[event.status]}
+                  <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}>
+                    {statusLabels[getEventStatus(event)]}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-4 text-sm text-gray-400">

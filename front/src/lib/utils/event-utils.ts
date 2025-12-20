@@ -6,6 +6,44 @@
 import type { Event, EventStatus } from "@/types/event";
 
 /**
+ * Calcula el estado del evento según la fecha actual
+ * Se usa cuando el status es null (automático)
+ */
+export function calculateEventStatus(eventDate: string | Date): EventStatus {
+  const now = new Date();
+  const eventTime = new Date(eventDate).getTime();
+  const nowTime = now.getTime();
+  
+  // Si la fecha es futura
+  if (eventTime > nowTime) {
+    return "UPCOMING";
+  }
+  
+  // Si la fecha es hoy
+  const eventDay = new Date(eventDate).setHours(0, 0, 0, 0);
+  const today = new Date().setHours(0, 0, 0, 0);
+  
+  if (eventDay === today) {
+    return "ONGOING";
+  }
+  
+  // Si la fecha ya pasó
+  return "COMPLETED";
+}
+
+/**
+ * Obtiene el status actual del evento (calculado si es null)
+ */
+export function getEventStatus(event: Event): EventStatus {
+  // Si tiene status manual, usarlo
+  if (event.status) {
+    return event.status;
+  }
+  // Si es null (automático), calcular según la fecha
+  return calculateEventStatus(event.date);
+}
+
+/**
  * Formatea una fecha al formato español legible
  * Usado en múltiples componentes de eventos
  * 

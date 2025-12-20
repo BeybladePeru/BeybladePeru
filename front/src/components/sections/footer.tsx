@@ -6,13 +6,15 @@ export function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-4 gap-8 mb-8">
           <div>
+            <div className="max-w-7xl mx-auto">
             <div className="flex items-center gap-3 mb-4">
-              <div className="bg-white rounded p-0 flex items-center justify-center">
+              <div className="bg-white rounded p-1 flex items-center justify-center">
                 <img 
                   src="/oficial.svg" 
                   alt="Logo Beyblade Peru" 
-                  className="w-40 h-40 object-contain"
+                  className="w-30 h-30 object-contain"
                 />
+              </div>
               </div>
               <span className="text-white text-xl font-semibold">
                 Federación Peruana de Beyblade

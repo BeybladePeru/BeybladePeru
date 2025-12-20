@@ -7,7 +7,7 @@ import { Header } from "@/components/sections/header";
 import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
-import { formatEventDate, getEventStatusColor } from "@/lib/utils/event-utils";
+import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -131,7 +131,7 @@ export default function EventDetailPage() {
     );
   }
 
-  const canJoin = isAuthenticated && !registration && event.status !== "COMPLETED";
+  const canJoin = isAuthenticated && !registration && getEventStatus(event) !== "COMPLETED";
 
   return (
     <>
@@ -165,8 +165,8 @@ export default function EventDetailPage() {
               <div>
                 <h1 className="text-white text-4xl font-bold mb-2">{event.name}</h1>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(event.status)}`}>
-                    {statusLabels[event.status]}
+                  <span className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}>
+                    {statusLabels[getEventStatus(event)]}
                   </span>
                   <span className="px-3 py-1 text-sm rounded border bg-blue-500/20 text-blue-300 border-blue-500/30">
                     {categoryLabels[event.category]}

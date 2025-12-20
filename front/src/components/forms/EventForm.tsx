@@ -24,8 +24,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
     location: event?.location || "",
     category: event?.category || "STANDARD",
     imageUrl: event?.imageUrl || "",
-    status: event?.status,
-    customRankingId: event?.customRankingId || undefined,
+    status: event?.status === null ? undefined : event?.status, // null = undefined (automático)
+    customRankingId: event?.customRankingId !== undefined ? event.customRankingId : undefined,
   });
 
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
@@ -84,8 +84,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           location: formData.location.trim(),
           category: formData.category as any,
           imageUrl: formData.imageUrl.trim() || undefined,
-          status: formData.status as any,
-          customRankingId: formData.customRankingId || null,
+          ...(formData.status ? { status: formData.status as any } : {}),
+          customRankingId: formData.customRankingId !== undefined ? formData.customRankingId : null,
         };
         await updateEvent(event.id, updatePayload);
       } else {
@@ -234,9 +234,9 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               Ranking de Comunidad (Opcional)
             </label>
             <select
-              value={formData.customRankingId || ""}
+              value={formData.customRankingId === null || formData.customRankingId === undefined ? "" : formData.customRankingId}
               onChange={(e) =>
-                setFormData({ ...formData, customRankingId: e.target.value ? Number(e.target.value) : undefined })
+                setFormData({ ...formData, customRankingId: e.target.value ? Number(e.target.value) : null })
               }
               className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
               disabled={isLoadingRankings}
