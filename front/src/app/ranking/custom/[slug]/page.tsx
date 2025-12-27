@@ -9,6 +9,8 @@ import { useLoadingState } from "@/hooks/useLoadingState";
 import { customRankingService } from "@/lib/services/ranking.service";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { ArrowLeft } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
+import { matchesPositionQuery } from "@/lib/utils/search-utils";
 
 interface RankingEntry {
   position: number;
@@ -31,11 +33,26 @@ export default function CustomRankingPage() {
   const params = useParams();
   const slug = params.slug as string;
   const [ranking, setRanking] = useState<CustomRanking | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredParticipants, setFilteredParticipants] = useState<RankingEntry[]>([]);
   const { isLoading, executeAsync } = useLoadingState();
 
   useEffect(() => {
     loadCustomRanking();
   }, [slug]);
+
+  useEffect(() => {
+    if (!ranking) return;
+    if (!searchQuery.trim()) {
+      setFilteredParticipants(ranking.participants);
+      return;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    const filtered = ranking.participants.filter((p, idx) =>
+      p.nickname.toLowerCase().includes(q) || matchesPositionQuery(p.position, q)
+    );
+    setFilteredParticipants(filtered);
+  }, [searchQuery, ranking]);
 
   const loadCustomRanking = async () => {
     await executeAsync(async () => {
@@ -103,8 +120,13 @@ export default function CustomRankingPage() {
         </div>
 
         {/* Ranking Table */}
+        <div className="mb-6">
+            <div className="max-w-5xl mx-auto">
+              <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Buscar participantes... (ej: 1°)" />
+            </div>
+        </div>
         <RankingTable 
-          entries={ranking.participants}
+          entries={filteredParticipants}
           emptyMessage="No hay participantes en este ranking"
         />
       </div>

@@ -11,6 +11,8 @@ import { globalRankingService, customRankingService } from "@/lib/services/ranki
 import { getEvents } from "@/lib/services/events";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Trophy, Award, Search } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
+import { matchesPositionQuery } from "@/lib/utils/search-utils";
 
 interface RankingEntry {
   position: number;
@@ -44,24 +46,67 @@ export default function RankingPage() {
   const [customRankings, setCustomRankings] = useState<CustomRanking[]>([]);
   const [events, setEvents] = useState<EventWithRanking[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [eventsSearch, setEventsSearch] = useState("");
+  const [filteredEvents, setFilteredEvents] = useState<EventWithRanking[]>([]);
+  const [customSearch, setCustomSearch] = useState("");
+  const [filteredCustomRankings, setFilteredCustomRankings] = useState<CustomRanking[]>([]);
   const { isLoading, executeAsync } = useLoadingState();
 
   useEffect(() => {
     loadRankingData();
   }, [activeTab]);
 
+  useEffect(() => {
+    setFilteredEvents(events);
+  }, [events]);
+
+  useEffect(() => {
+    setFilteredCustomRankings(customRankings);
+  }, [customRankings]);
+
+  useEffect(() => {
+    if (!eventsSearch.trim()) {
+      setFilteredEvents(events);
+      return;
+    }
+    const q = eventsSearch.toLowerCase().trim();
+    setFilteredEvents(
+      events.filter((ev) =>
+        (ev.title || "").toLowerCase().includes(q) ||
+        ev.slug.toLowerCase().includes(q)
+      )
+    );
+  }, [eventsSearch, events]);
+
+  useEffect(() => {
+    if (!customSearch.trim()) {
+      setFilteredCustomRankings(customRankings);
+      return;
+    }
+    const q = customSearch.toLowerCase().trim();
+    setFilteredCustomRankings(
+      customRankings.filter((c) => c.name.toLowerCase().includes(q) || (c.description || "").toLowerCase().includes(q))
+    );
+  }, [customSearch, customRankings]);
+
   const loadRankingData = async () => {
     if (activeTab === "global") {
       await executeAsync(async () => {
         const data = await globalRankingService.getGlobalRanking();
+        // Asegurar que la propiedad `profileImage` exista (mapeo desde avatarUrl u otras variantes)
+        const normalized = (data || []).map((entry: any) => ({
+          ...entry,
+          profileImage: entry.profileImage || entry.avatarUrl || entry.user?.avatarUrl || entry.user?.profileImage || null,
+        }));
+
         // Ordenar por puntos y asignar posiciones
-        const sortedData = data
+        const sortedData = normalized
           .sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0))
-          .map((entry, index) => ({
+          .map((entry: any, index: number) => ({
             ...entry,
             position: index + 1
           }));
-        setGlobalRanking(sortedData);
+        setGlobalRanking(sortedData as any);
         return sortedData;
       });
     } else if (activeTab === "custom") {
@@ -90,8 +135,7 @@ export default function RankingPage() {
       if (entry.nickname.toLowerCase().includes(search)) return true;
       
       // Buscar por posición (ej: "1", "1°", "primero")
-      if (entry.position.toString() === search) return true;
-      if (`${entry.position}°` === search) return true;
+      if (matchesPositionQuery(entry.position, searchTerm)) return true;
       
       return false;
     });
@@ -180,49 +224,59 @@ export default function RankingPage() {
 
         {/* Rankings por Evento */}
         {activeTab === "events" && !isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {events.length === 0 ? (
-              <div className={cn("col-span-full text-center py-20", THEME_CLASSES.TEXT_TERTIARY)}>
-                No hay eventos con ranking disponibles
-              </div>
-            ) : (
-              events.map((event: any) => (
-                <RankingCard
-                  key={event.id}
-                  title={event.name || event.title}
-                  subtitle={new Date(event.date).toLocaleDateString("es-PE", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                  href={`/ranking/events/${event.slug}`}
-                  icon={Trophy}
-                  iconLabel="Ver ranking"
-                />
-              ))
-            )}
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="max-w-5xl mx-auto mb-2">
+              <SearchBar value={eventsSearch} onChange={setEventsSearch} placeholder="Buscar eventos..." />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredEvents.length === 0 ? (
+                <div className={cn("col-span-full text-center py-20", THEME_CLASSES.TEXT_TERTIARY)}>
+                  No hay eventos con ranking disponibles
+                </div>
+              ) : (
+                filteredEvents.map((event: any) => (
+                  <RankingCard
+                    key={event.id}
+                    title={event.name || event.title}
+                    subtitle={new Date(event.date).toLocaleDateString("es-PE", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                    href={`/ranking/events/${event.slug}`}
+                    icon={Trophy}
+                    iconLabel="Ver ranking"
+                  />
+                ))
+              )}
+            </div>
           </div>
         )}
 
         {/* Rankings de Comunidades */}
         {activeTab === "custom" && !isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {customRankings.length === 0 ? (
-              <div className={cn("col-span-full text-center py-20", THEME_CLASSES.TEXT_TERTIARY)}>
-                No hay rankings de comunidades disponibles
-              </div>
-            ) : (
-              customRankings.map((ranking) => (
-                <RankingCard
-                  key={ranking.id}
-                  title={ranking.name}
-                  subtitle={ranking.description || undefined}
-                  href={`/ranking/custom/${ranking.slug}`}
-                  icon={Award}
-                  iconLabel="Ver ranking"
-                />
-              ))
-            )}
+          <div className="max-w-7xl mx-auto space-y-6">
+            <div className="max-w-5xl mx-auto mb-2">
+              <SearchBar value={customSearch} onChange={setCustomSearch} placeholder="Buscar comunidades..." />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredCustomRankings.length === 0 ? (
+                <div className={cn("col-span-full text-center py-20", THEME_CLASSES.TEXT_TERTIARY)}>
+                  No hay rankings de comunidades disponibles
+                </div>
+              ) : (
+                filteredCustomRankings.map((ranking) => (
+                  <RankingCard
+                    key={ranking.id}
+                    title={ranking.name}
+                    subtitle={ranking.description || undefined}
+                    href={`/ranking/custom/${ranking.slug}`}
+                    icon={Award}
+                    iconLabel="Ver ranking"
+                  />
+                ))
+              )}
+            </div>
           </div>
         )}
       </div>

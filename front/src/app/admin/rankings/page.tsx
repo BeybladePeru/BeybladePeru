@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { RankingForm } from "@/components/forms/RankingForm";
 import { Button } from "@/components/ui/Button";
 import { Plus, Eye, EyeOff, Trash2, Settings, Award, Users } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
 import { notify } from "@/lib/services/notification.service";
 
 interface CustomRanking {
@@ -25,6 +26,8 @@ interface CustomRanking {
 export default function AdminRankingsPage() {
   const router = useRouter();
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredRankings, setFilteredRankings] = useState<CustomRanking[]>([]);
   const { isLoading, executeAsync } = useLoadingState();
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -38,9 +41,22 @@ export default function AdminRankingsPage() {
       if (!token) return;
       const data = await customRankingService.getAllRankings(token);
       setRankings(data);
+      setFilteredRankings(data);
       return data;
     });
   };
+
+  // Filtrar rankings por búsqueda
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredRankings(rankings);
+      return;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    setFilteredRankings(
+      rankings.filter((r) => r.name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q))
+    );
+  }, [searchQuery, rankings]);
 
   const createRanking = async (formData: { name: string; description: string; isPublished: boolean }) => {
     const token = localStorage.getItem("auth_token");
@@ -111,14 +127,19 @@ export default function AdminRankingsPage() {
       </div>
 
       {/* Barra de acciones */}
-      <div className="flex justify-end mb-6">
-        <Button
-          onClick={() => setShowCreateModal(true)}
-          icon={Plus}
-          size="lg"
-        >
-          Crear Ranking
-        </Button>
+      <div className="flex flex-col sm:flex-row gap-4 justify-between items-start mb-6">
+        <div className="flex-1 min-w-0">
+          <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Buscar rankings..." />
+        </div>
+        <div className="flex-shrink-0">
+          <Button
+            onClick={() => setShowCreateModal(true)}
+            icon={Plus}
+            size="lg"
+          >
+            Crear Ranking
+          </Button>
+        </div>
       </div>
 
       {/* Lista vacía */}
@@ -131,7 +152,7 @@ export default function AdminRankingsPage() {
 
       {/* Lista de rankings */}
       <div className="grid gap-4">
-        {rankings.map((ranking) => (
+        {filteredRankings.map((ranking) => (
           <div
             key={ranking.id}
             className="bg-slate-900 border border-blue-600/30 rounded-lg p-6 hover:border-blue-400/50 transition-colors"

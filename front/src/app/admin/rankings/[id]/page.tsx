@@ -10,13 +10,16 @@ import { ParticipantPointsModal } from "@/components/admin/ParticipantPointsModa
 import { UserSearchSelector } from "@/components/admin/UserSearchSelector";
 import { useAsyncAction } from "@/lib/hooks/useAsyncAction";
 import { ArrowLeft, Plus, Trophy, User, Trash2, Edit2 } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
+import { matchesPositionQuery } from "@/lib/utils/search-utils";
 import { notify } from "@/lib/services/notification.service";
 
 interface Participant {
-  userId: string;
+  userId: string | number;
   points: number; // Puntos automáticos desde eventos
   manualPoints: number; // Puntos manuales del admin
   totalPoints: number; // Total = points + manualPoints
+  position?: number; // Posición en el ranking completo
   user: {
     nickname: string;
     profileImage: string | null;
@@ -53,10 +56,38 @@ export default function ManageRankingPage() {
     points: number;
     totalPoints: number;
   } | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredParticipants, setFilteredParticipants] = useState<Participant[]>([]);
 
   useEffect(() => {
     loadRanking();
   }, [rankingId]);
+
+  useEffect(() => {
+    if (!ranking) return;
+    setFilteredParticipants(ranking.participants || []);
+  }, [ranking]);
+
+  useEffect(() => {
+    if (!ranking) return;
+    if (!searchQuery.trim()) {
+      setFilteredParticipants(ranking.participants || []);
+      return;
+    }
+    const q = searchQuery.trim();
+    setFilteredParticipants(
+      (ranking.participants || []).filter((p) => {
+        const nick = (p.user?.nickname || "").toString().toLowerCase();
+        const uid = String(p.userId || "").toLowerCase();
+        const position = p.position || 0;
+        return (
+          nick.includes(q.toLowerCase()) ||
+          uid.includes(q.toLowerCase()) ||
+          matchesPositionQuery(position, q)
+        );
+      })
+    );
+  }, [searchQuery, ranking]);
 
   const loadRanking = async () => {
     const token = localStorage.getItem("auth_token");
@@ -65,7 +96,15 @@ export default function ManageRankingPage() {
     setLoading(true);
     try {
       const data = await customRankingService.getRankingBySlug(rankingId, token);
-      setRanking(data);
+      // Agregar posiciones a los participantes basado en el orden del backend
+      const withPositions = {
+        ...data,
+        participants: (data.participants || []).map((p: Participant, index: number) => ({
+          ...p,
+          position: index + 1
+        }))
+      };
+      setRanking(withPositions);
     } catch (error) {
       console.error("Error cargando ranking:", error);
     } finally {
@@ -187,7 +226,10 @@ export default function ManageRankingPage() {
       </div>
 
       {/* Participantes */}
-      {ranking.participants.length === 0 ? (
+      <div className="max-w-5xl mb-4">
+        <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Buscar miembros o puesto (ej: 1°)" />
+      </div>
+      {filteredParticipants.length === 0 ? (
         <div className="text-center py-12">
           <User className="w-16 h-16 text-blue-400/30 mx-auto mb-4" />
           <p className="text-gray-400">No hay participantes en este ranking</p>
@@ -200,7 +242,7 @@ export default function ManageRankingPage() {
         </div>
       ) : (
         <div className="grid gap-3">
-          {ranking.participants.map((participant, index) => (
+          {filteredParticipants.map((participant, index) => (
             <div
               key={participant.userId}
               className="bg-slate-900 border border-blue-600/30 rounded-lg p-4 hover:border-blue-400/50 transition-colors"
@@ -209,12 +251,12 @@ export default function ManageRankingPage() {
                 {/* Posición */}
                 <div className="flex-shrink-0">
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg ${
-                    index === 0 ? "bg-gradient-to-br from-yellow-400 to-yellow-600 text-white" :
-                    index === 1 ? "bg-gradient-to-br from-gray-300 to-gray-500 text-white" :
-                    index === 2 ? "bg-gradient-to-br from-orange-400 to-orange-600 text-white" :
+                    participant.position === 1 ? "bg-gradient-to-br from-yellow-400 to-yellow-600 text-white" :
+                    participant.position === 2 ? "bg-gradient-to-br from-gray-300 to-gray-500 text-white" :
+                    participant.position === 3 ? "bg-gradient-to-br from-orange-400 to-orange-600 text-white" :
                     "bg-slate-800 text-gray-400"
                   }`}>
-                    {index + 1}
+                    {participant.position || '-'}
                   </div>
                 </div>
 
@@ -233,7 +275,7 @@ export default function ManageRankingPage() {
                   )}
                   <div>
                     <p className="font-semibold text-white">{participant.user.nickname}</p>
-                    <p className="text-sm text-gray-400">Posición #{index + 1}</p>
+                    <p className="text-sm text-gray-400">Posición #{participant.position || '-'}</p>
                   </div>
                 </div>
 
@@ -247,7 +289,7 @@ export default function ManageRankingPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setEditingParticipant({
-                      userId: participant.userId,
+                      userId: String(participant.userId),
                       nickname: participant.user.nickname,
                       points: participant.manualPoints,
                       totalPoints: participant.totalPoints
@@ -258,7 +300,7 @@ export default function ManageRankingPage() {
                     <Edit2 className="w-5 h-5" />
                   </button>
                   <button
-                    onClick={() => removeParticipant(participant.userId)}
+                    onClick={() => removeParticipant(String(participant.userId))}
                     className="bg-red-500/20 hover:bg-red-500/30 text-red-300 p-2 rounded-lg transition-colors"
                     title="Eliminar participante"
                   >

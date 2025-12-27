@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import SearchBar from "@/components/ui/SearchBar";
+import { matchesPositionQuery } from "@/lib/utils/search-utils";
 import { useSession } from "@/hooks/useSession";
 import { eventResultService } from "@/lib/services/ranking.service";
 import { EventResultPointsModal } from "./EventResultPointsModal";
@@ -40,10 +42,12 @@ interface Props {
 export default function EventResultsManager({ eventId }: Props) {
   const { data: session } = useSession();
   const [participants, setParticipants] = useState<ParticipantResult[]>([]);
+  const [filteredParticipants, setFilteredParticipants] = useState<ParticipantResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState<ParticipantResult | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (session?.accessToken) {
@@ -62,6 +66,7 @@ export default function EventResultsManager({ eventId }: Props) {
     try {
       const data = await eventResultService.getEventParticipants(eventId, session.accessToken);
       setParticipants(data);
+      setFilteredParticipants(data);
     } catch (error) {
       console.error("Error cargando participantes:", error);
     } finally {
@@ -93,6 +98,25 @@ export default function EventResultsManager({ eventId }: Props) {
     setSelectedParticipant(participant);
     setIsModalOpen(true);
   };
+
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredParticipants(participants);
+      return;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    setFilteredParticipants(
+      participants.filter((p) => {
+        const nick = (p.nickname || "").toLowerCase();
+        const uid = String(p.userId || "").toLowerCase();
+        return (
+          nick.includes(q) ||
+          uid.includes(q) ||
+          matchesPositionQuery(p.position ?? null, q)
+        );
+      })
+    );
+  }, [searchQuery, participants]);
 
   /**
    * Guarda todos los resultados en lote (actualmente no usado en la UI)
@@ -146,7 +170,11 @@ export default function EventResultsManager({ eventId }: Props) {
         </p>
       </div>
 
-      {participants.length === 0 ? (
+      <div className="mb-4 max-w-5xl">
+        <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Buscar participantes... (ej: 1°)" />
+      </div>
+
+      {filteredParticipants.length === 0 ? (
         <div className="bg-slate-900 border border-blue-600/30 rounded-lg p-8 text-center text-gray-400">
           No hay participantes aprobados para este evento
         </div>
@@ -170,7 +198,7 @@ export default function EventResultsManager({ eventId }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-blue-600/20">
-              {participants.map((participant) => (
+              {filteredParticipants.map((participant) => (
                 <tr key={participant.userId} className="hover:bg-slate-800/30 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap">
                     {participant.position ? (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2 } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
 import { getEventById, getEventRegistrations, manageRegistration, addParticipantToEvent, removeParticipantFromEvent } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
@@ -30,6 +31,7 @@ export default function EventManagementPage() {
   const [event, setEvent] = useState<Event | null>(null);
   const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
   const [filteredRegistrations, setFilteredRegistrations] = useState<EventRegistration[]>([]);
+  const [registrationsSearch, setRegistrationsSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [activeSection, setActiveSection] = useState<"registrations" | "results">("registrations");
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
@@ -44,6 +46,10 @@ export default function EventManagementPage() {
   useEffect(() => {
     filterRegistrations();
   }, [activeTab, registrations]);
+
+  useEffect(() => {
+    filterRegistrations();
+  }, [registrationsSearch]);
 
   const loadData = async () => {
     try {
@@ -62,7 +68,22 @@ export default function EventManagementPage() {
   };
 
   const filterRegistrations = () => {
-    const filtered = registrations.filter((r) => r.status === activeTab);
+    const base = registrations.filter((r) => r.status === activeTab);
+    if (!registrationsSearch.trim()) {
+      setFilteredRegistrations(base);
+      return;
+    }
+    const q = registrationsSearch.toLowerCase().trim();
+    const filtered = base.filter((r) => {
+      const nick = r.user?.nickname || "";
+      const email = r.user?.email || "";
+      const id = r.user?.id?.toString() || "";
+      return (
+        nick.toLowerCase().includes(q) ||
+        email.toLowerCase().includes(q) ||
+        id === q
+      );
+    });
     setFilteredRegistrations(filtered);
   };
 
@@ -241,7 +262,9 @@ export default function EventManagementPage() {
         <>
           {/* Encabezado con botón de añadir */}
           <div className="flex items-center justify-between mb-6">
-            <div className="flex-1"></div>
+            <div className="flex-1 max-w-5xl">
+              <SearchBar value={registrationsSearch} onChange={setRegistrationsSearch} placeholder="Buscar solicitudes por usuario..." />
+            </div>
             <Button
               onClick={() => setShowAddModal(true)}
               icon={Plus}

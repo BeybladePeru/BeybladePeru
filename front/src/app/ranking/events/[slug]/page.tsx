@@ -11,6 +11,8 @@ import { getEventBySlug } from "@/lib/services/events";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import type { Event } from "@/types/event";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
+import SearchBar from "@/components/ui/SearchBar";
+import { matchesPositionQuery } from "@/lib/utils/search-utils";
 
 interface RankingEntry {
   position: number;
@@ -29,11 +31,27 @@ export default function EventRankingPage() {
   const slug = params.slug as string;
   const [event, setEvent] = useState<Event | null>(null);
   const [ranking, setRanking] = useState<RankingEntry[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filteredRanking, setFilteredRanking] = useState<RankingEntry[]>([]);
   const { isLoading, executeAsync } = useLoadingState();
 
   useEffect(() => {
     loadEventRanking();
   }, [slug]);
+
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredRanking(ranking);
+      return;
+    }
+    const q = searchQuery.toLowerCase().trim();
+    const filtered = ranking.filter((r) =>
+      r.nickname.toLowerCase().includes(q) ||
+      (r.bleyderId || "").toLowerCase().includes(q) ||
+      r.position.toString() === q || matchesPositionQuery(r.position, q)
+    );
+    setFilteredRanking(filtered);
+  }, [searchQuery, ranking]);
 
   const loadEventRanking = async () => {
     await executeAsync(async () => {
@@ -121,8 +139,11 @@ export default function EventRankingPage() {
         </div>
 
         {/* Ranking Table */}
+        <div className="max-w-5xl mx-auto mb-6">
+          <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Buscar participantes... (ej: 1°)" />
+        </div>
         <RankingTable 
-          entries={ranking}
+          entries={filteredRanking}
           emptyMessage="No hay resultados disponibles para este evento"
         />
       </div>
