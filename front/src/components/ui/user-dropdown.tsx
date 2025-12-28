@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { User, LogOut, Settings, Trophy, Shield } from "lucide-react";
+import { User, LogOut, Shield } from "lucide-react";
 import { logout } from "@/lib/services/auth";
 
 interface UserDropdownProps {
@@ -121,28 +121,6 @@ export function UserDropdown({ user }: UserDropdownProps) {
             >
               <User className="w-4 h-4" />
               Mi Perfil
-            </button>
-
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                // Aquí podrías navegar a una página de torneos
-              }}
-              className="w-full px-4 py-2 text-left text-gray-300 hover:bg-slate-800/50 hover:text-white transition-colors flex items-center gap-3"
-            >
-              <Trophy className="w-4 h-4" />
-              Mis Torneos
-            </button>
-
-            <button
-              onClick={() => {
-                setIsOpen(false);
-                // Aquí podrías navegar a configuración
-              }}
-              className="w-full px-4 py-2 text-left text-gray-300 hover:bg-slate-800/50 hover:text-white transition-colors flex items-center gap-3"
-            >
-              <Settings className="w-4 h-4" />
-              Configuración
             </button>
           </div>
 
