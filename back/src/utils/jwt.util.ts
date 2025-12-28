@@ -7,7 +7,7 @@ interface JWTPayload {
 }
 
 const JWT_SECRET: Secret = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
-const JWT_EXPIRES_IN: string | undefined = process.env.JWT_EXPIRES_IN || "7d";
+const JWT_EXPIRES_IN: string | undefined = process.env.JWT_EXPIRES_IN || "1h";
 
 /**
  * Genera un token JWT
