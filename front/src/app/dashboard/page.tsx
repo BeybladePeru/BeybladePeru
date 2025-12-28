@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getProfile, logout } from "@/lib/services/auth";
+import { getProfile, logout, updateProfile } from "@/lib/services/auth";
 import { Loader2, LogOut, User, Trophy, Calendar, Award, Home, ArrowLeft } from "lucide-react";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
+import { Modal } from "@/components/ui";
 
 interface UserProfile {
   id: number;
@@ -24,6 +25,9 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formState, setFormState] = useState({ nickname: "", firstName: "", lastName: "", email: "" });
+  const [saving, setSaving] = useState(false);
 
   /**
    * Carga el perfil del usuario al montar el componente
@@ -75,6 +79,31 @@ export default function DashboardPage() {
       setProfile(userData);
     } catch (error) {
       console.error('Error al recargar perfil:', error);
+    }
+  };
+
+  const openEdit = () => {
+    if (!profile) return;
+    setFormState({ nickname: profile.nickname, firstName: profile.firstName, lastName: profile.lastName, email: profile.email });
+    setIsEditing(true);
+  };
+
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormState(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await updateProfile(formState);
+      setProfile(updated);
+      setIsEditing(false);
+    } catch (err: any) {
+      setError(err.message || "Error al actualizar perfil");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -163,33 +192,22 @@ export default function DashboardPage() {
                 <p className="text-gray-500 text-sm mb-3">{profile.email}</p>
 
                 <div className="flex items-center gap-2 text-blue-400">
-                  <Award className="w-5 h-5" />
-                  <span className="font-mono font-semibold">{profile.bleyderId}</span>
+                  {/* Bleyder ID eliminado del perfil visual */}
                 </div>
-              </div>
+                  <div className="mt-4">
+                    <button
+                      onClick={openEdit}
+                      className="px-3 py-2 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 text-blue-400"
+                    >
+                      Editar perfil
+                    </button>
+                  </div>
+                  </div>
             </div>
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-slate-900 rounded-sm border border-blue-600/30 p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Trophy className="w-6 h-6 text-yellow-400" />
-                <h3 className="text-gray-400 text-sm">Torneos</h3>
-              </div>
-              <p className="text-white text-3xl font-bold">0</p>
-              <p className="text-gray-500 text-sm mt-1">Participaciones</p>
-            </div>
-
-            <div className="bg-slate-900 rounded-sm border border-blue-600/30 p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Award className="w-6 h-6 text-blue-400" />
-                <h3 className="text-gray-400 text-sm">Puntos</h3>
-              </div>
-              <p className="text-white text-3xl font-bold">0</p>
-              <p className="text-gray-500 text-sm mt-1">Total acumulado</p>
-            </div>
-
+          {/* Stats: mostrar sólo 'Miembro desde' (contadores removidos) */}
+          <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mb-6">
             <div className="bg-slate-900 rounded-sm border border-blue-600/30 p-6">
               <div className="flex items-center gap-3 mb-2">
                 <Calendar className="w-6 h-6 text-green-400" />
@@ -208,22 +226,26 @@ export default function DashboardPage() {
           <div className="bg-slate-900 rounded-sm border border-blue-600/30 p-6">
             <h2 className="text-white text-xl font-bold mb-4">Acciones Rápidas</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
+              <button
+                onClick={() => router.push('/events')}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
                 <h3 className="text-blue-400 font-semibold mb-1">Ver Torneos</h3>
                 <p className="text-gray-400 text-sm">Explora los próximos torneos</p>
               </button>
 
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
+              <button
+                onClick={() => router.push('/ranking')}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
                 <h3 className="text-blue-400 font-semibold mb-1">Ranking</h3>
                 <p className="text-gray-400 text-sm">Consulta tu posición</p>
               </button>
 
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
-                <h3 className="text-blue-400 font-semibold mb-1">Mi Historial</h3>
-                <p className="text-gray-400 text-sm">Revisa tus participaciones</p>
-              </button>
-
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
+              <button
+                onClick={() => router.push('/settings')}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
                 <h3 className="text-blue-400 font-semibold mb-1">Configuración</h3>
                 <p className="text-gray-400 text-sm">Edita tu perfil</p>
               </button>
@@ -231,6 +253,36 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
+
+      <Modal isOpen={isEditing} onClose={() => setIsEditing(false)} title="Editar perfil" maxWidth="md">
+        {error && <p className="text-red-400 mb-2">{error}</p>}
+        <form className="grid grid-cols-1 gap-4" onSubmit={async (e) => { e.preventDefault(); await handleSave(); }}>
+          <div>
+            <label className="block text-gray-400 text-sm mb-1">Nickname</label>
+            <input name="nickname" value={formState.nickname} onChange={handleFormChange} className="w-full p-2 bg-slate-800 border border-blue-600/20 rounded text-white" required minLength={3} />
+          </div>
+
+          <div>
+            <label className="block text-gray-400 text-sm mb-1">Nombre</label>
+            <input name="firstName" value={formState.firstName} onChange={handleFormChange} className="w-full p-2 bg-slate-800 border border-blue-600/20 rounded text-white" required minLength={2} />
+          </div>
+
+          <div>
+            <label className="block text-gray-400 text-sm mb-1">Apellido</label>
+            <input name="lastName" value={formState.lastName} onChange={handleFormChange} className="w-full p-2 bg-slate-800 border border-blue-600/20 rounded text-white" required minLength={2} />
+          </div>
+
+          <div>
+            <label className="block text-gray-400 text-sm mb-1">Correo electrónico</label>
+            <input name="email" type="email" value={formState.email} onChange={handleFormChange} className="w-full p-2 bg-slate-800 border border-blue-600/20 rounded text-white" required />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setIsEditing(false)} className="px-3 py-2 bg-gray-800 border rounded text-gray-300">Cancelar</button>
+            <button type="submit" disabled={saving} className="px-3 py-2 bg-blue-500 text-white rounded">{saving ? 'Guardando...' : 'Guardar'}</button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -100,3 +100,14 @@ export function logout() {
 export function isAuthenticated(): boolean {
   return !!localStorage.getItem("auth_token");
 }
+
+/**
+ * Actualizar perfil del usuario autenticado
+ */
+export async function updateProfile(data: { nickname: string; firstName: string; lastName: string; email: string; }) {
+  const response = await api.put("/api/user/me", data);
+  if (response.data && response.data.success && response.data.data) {
+    return response.data.data;
+  }
+  throw new Error(response.data?.error || "No se pudo actualizar el perfil");
+}

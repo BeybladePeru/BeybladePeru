@@ -1,4 +1,11 @@
-import { TrendingUp, ExternalLink, Instagram as InstagramIcon, Music as TiktokIcon } from "lucide-react";
+import {
+  TrendingUp,
+  ExternalLink,
+  Instagram as InstagramIcon,
+  Music as TiktokIcon,
+  Facebook as FacebookIcon,
+  MessageCircle as MessageCircleIcon,
+} from "lucide-react";
 import { socialPlatforms, collaborators } from "@/lib/data/community";
 
 export function Community() {
@@ -47,34 +54,103 @@ export function Community() {
           <p className="text-gray-300 text-lg">Esto es posible gracias a ellos</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
-          {collaborators.map((c) => {
-            const Icon = c.platform === "instagram" ? InstagramIcon : TiktokIcon;
-            return (
-              <a
-                key={c.name}
-                href={c.profileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
-              >
-                <div className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 text-center hover:border-blue-400/40 transition-all">
-                  <img
-                    src={c.photoUrl}
-                    alt={c.name}
-                    className="w-28 h-28 rounded-full object-cover mx-auto mb-3 border-2 border-blue-600"
-                  />
-                  <div className="text-white font-semibold">{c.name}</div>
-                  <div className="mt-2 flex items-center justify-center">
-                    <div className="bg-gradient-to-br from-blue-500 to-blue-700 w-10 h-10 rounded flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-white" />
-                    </div>
+        {(() => {
+          const cols = 4;
+          const remainder = collaborators.length % cols;
+          const mainCount = collaborators.length - remainder;
+          return (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                {collaborators.slice(0, mainCount).map((c) => {
+                  const Icon =
+                    c.platform === "instagram"
+                      ? InstagramIcon
+                      : c.platform === "facebook"
+                      ? FacebookIcon
+                      : c.platform === "whatsapp"
+                      ? MessageCircleIcon
+                      : TiktokIcon;
+                  return (
+                    <a
+                      key={c.name}
+                      href={c.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <div className="w-full bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 text-center hover:border-blue-400/40 transition-all flex flex-col h-full justify-between">
+                        <img
+                          src={c.photoUrl}
+                          alt={c.name}
+                          className="w-28 h-28 rounded-full object-cover mx-auto mb-3 border-2 border-blue-600"
+                        />
+                        <div className="text-white font-semibold">{c.name}</div>
+                        <div className="mt-2 flex items-center justify-center">
+                          <div className="bg-gradient-to-br from-blue-500 to-blue-700 w-10 h-10 rounded flex items-center justify-center">
+                            <Icon className="w-5 h-5 text-white" />
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+              {remainder > 0 && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                    {(() => {
+                      const leftBlanks = Math.floor((cols - remainder) / 2);
+                      const rightBlanks = cols - remainder - leftBlanks;
+                      const left = Array.from({ length: leftBlanks });
+                      const right = Array.from({ length: rightBlanks });
+                      return (
+                        <>
+                          {left.map((_, i) => (
+                            <div key={`lb-${i}`} />
+                          ))}
+                          {collaborators.slice(mainCount).map((c) => {
+                            const Icon =
+                              c.platform === "instagram"
+                                ? InstagramIcon
+                                : c.platform === "facebook"
+                                ? FacebookIcon
+                                : c.platform === "whatsapp"
+                                ? MessageCircleIcon
+                                : TiktokIcon;
+                            return (
+                              <a
+                                key={c.name}
+                                href={c.profileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block"
+                              >
+                                <div className="w-full bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded-sm p-6 text-center hover:border-blue-400/40 transition-all flex flex-col h-full justify-between">
+                                  <img
+                                    src={c.photoUrl}
+                                    alt={c.name}
+                                    className="w-28 h-28 rounded-full object-cover mx-auto mb-3 border-2 border-blue-600"
+                                  />
+                                  <div className="text-white font-semibold">{c.name}</div>
+                                  <div className="mt-2 flex items-center justify-center">
+                                    <div className="bg-gradient-to-br from-blue-500 to-blue-700 w-10 h-10 rounded flex items-center justify-center">
+                                      <Icon className="w-5 h-5 text-white" />
+                                    </div>
+                                  </div>
+                                </div>
+                              </a>
+                            );
+                          })}
+                          {right.map((_, i) => (
+                            <div key={`rb-${i}`} />
+                          ))}
+                        </>
+                      );
+                    })()}
                   </div>
-                </div>
-              </a>
-            );
-          })}
-        </div>
+              )}
+            </>
+          );
+        })()}
       </div>
     </section>
   );

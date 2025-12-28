@@ -16,6 +16,7 @@ interface RankingEntry {
   bleyderId?: string;
   points?: number;
   totalPoints?: number;
+  email?: string | null;
   eventsPlayed?: number;
   customRankingPoints?: number;
 }
@@ -91,6 +92,7 @@ export function RankingTable({
                         beybladeId={entry.bleyderId}
                         totalPoints={entry.points ?? entry.totalPoints}
                         eventsPlayed={entry.eventsPlayed}
+                        email={entry.email}
                       >
                         <span className={cn("font-semibold text-sm sm:text-lg cursor-pointer transition-colors", THEME_CLASSES.TEXT_PRIMARY, THEME_CLASSES.TEXT_ACCENT_HOVER)}>
                           {entry.nickname}

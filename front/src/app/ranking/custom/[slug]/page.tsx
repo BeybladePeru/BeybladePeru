@@ -19,6 +19,7 @@ interface RankingEntry {
   profileImage: string | null;
   bleyderId?: string;
   points: number;
+  email?: string | null;
 }
 
 interface CustomRanking {
@@ -58,14 +59,12 @@ export default function CustomRankingPage() {
     await executeAsync(async () => {
       const data = await customRankingService.getRankingBySlug(slug);
       // Usar totalPoints (puntaje de la comunidad: eventos de esta comunidad + bonusPoints)
+      const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
       const sortedParticipants = data.participants
         .sort((a: any, b: any) => b.totalPoints - a.totalPoints)
         .map((p: any, index: number) => ({
+          ...normalizeRankingItem(p),
           position: index + 1,
-          userId: p.userId,
-          nickname: p.user.nickname,
-          profileImage: p.user.profileImage,
-          points: p.totalPoints, // Puntaje de la comunidad
         }));
       const result = { ...data, participants: sortedParticipants };
       setRanking(result);

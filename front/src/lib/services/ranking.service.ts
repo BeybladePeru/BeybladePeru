@@ -12,6 +12,7 @@ export interface RankingEntry {
   profileImage: string | null;
   totalPoints: number;
   points?: number; // Para rankings de evento
+  email?: string | null;
   eventsPlayed: number;
   customRankingPoints: number;
 }

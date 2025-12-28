@@ -53,4 +53,18 @@ export const collaborators: Collaborator[] = [
     profileUrl: "https://www.tiktok.com/@jpmrecords",
     platform: "tiktok",
   },
+  {
+    name: "Extramanía",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766865544/269627883_449811956701017_2913781628869407957_n_1_ejszkf.jpg",
+    profileUrl: "https://www.facebook.com/share/17JTJnQbLK/?mibextid=wwXIfr",
+    platform: "facebook",
+  },
+  {
+    name: "Club de anime y Manga \"Kita-Dan\"",
+    photoUrl:
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766865600/WhatsApp_Image_2025-12-27_at_11.53.59_AM_jh9djc.jpg",
+    profileUrl: "https://chat.whatsapp.com/KD2ajWAz8pQITsrqLcKOFC",
+    platform: "whatsapp",
+  },
 ];

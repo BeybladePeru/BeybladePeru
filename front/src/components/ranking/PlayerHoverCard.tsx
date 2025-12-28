@@ -7,7 +7,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { User, Trophy, Calendar } from "lucide-react";
+import { User, Calendar } from "lucide-react";
 
 interface PlayerHoverCardProps {
   userId: string;
@@ -16,6 +16,7 @@ interface PlayerHoverCardProps {
   beybladeId?: string;
   totalPoints?: number;
   eventsPlayed?: number;
+  email?: string | null;
   children: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export function PlayerHoverCard({
   beybladeId,
   totalPoints,
   eventsPlayed,
+  email,
   children
 }: PlayerHoverCardProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -106,23 +108,15 @@ export function PlayerHoverCard({
             )}
             <div className="flex-1">
               <h4 className="text-white font-semibold text-lg">{nickname}</h4>
-              <p className="text-gray-400 text-sm">{beybladeId || `ID: ${userId}`}</p>
+              {/* Mostrar correo si existe; en caso contrario mostrar ID (fallback) */}
+              <p className="text-gray-400 text-sm">{email ? email : `ID: ${userId}`}</p>
             </div>
           </div>
 
           {/* Stats */}
-          {(totalPoints !== undefined || eventsPlayed !== undefined) && (
-            <div className="space-y-2 mb-4 pb-4 border-b border-blue-500/20">
-              {totalPoints !== undefined && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400 flex items-center gap-2">
-                    <Trophy className="w-4 h-4" />
-                    Puntos Totales
-                  </span>
-                  <span className="text-blue-400 font-semibold">{totalPoints}</span>
-                </div>
-              )}
-              {eventsPlayed !== undefined && (
+            {/* Solo mostrar Eventos Jugados (el contador de Puntos Totales fue removido por petición) */}
+            {eventsPlayed !== undefined && (
+              <div className="space-y-2 mb-4 pb-4 border-b border-blue-500/20">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-400 flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
@@ -130,17 +124,10 @@ export function PlayerHoverCard({
                   </span>
                   <span className="text-blue-400 font-semibold">{eventsPlayed}</span>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {/* Ver Perfil Button */}
-          <a
-            href={`/profile/${userId}`}
-            className="block w-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 py-2 rounded-sm text-center font-medium transition-colors"
-          >
-            Ver Perfil
-          </a>
+            {/* Botón 'Ver Perfil' removido — solo info rápida en hover */}
         </div>,
         document.body
       )}

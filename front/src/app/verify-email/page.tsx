@@ -184,13 +184,17 @@ export default function VerifyEmailPage() {
         )}
 
         {!success && (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" autoComplete="off">
             <div>
               <label className="block text-gray-300 mb-2 text-sm font-medium">
                 Código de Verificación
               </label>
               <input
                 type="text"
+                name="verification-code"
+                autoComplete="off"
+                inputMode="numeric"
+                spellCheck={false}
                 value={code}
                 onChange={handleCodeChange}
                 className="w-full bg-black text-white px-4 py-3 rounded border border-blue-600/50 focus:border-blue-400 focus:outline-none transition-colors text-center text-2xl tracking-widest font-mono"

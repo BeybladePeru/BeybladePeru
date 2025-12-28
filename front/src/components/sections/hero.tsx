@@ -29,15 +29,11 @@ export function Hero({ onLoginClick }: HeroProps) {
               {heroStats.map((stat, index) => (
                 <div
                   key={index}
-                  className="bg-black/40 backdrop-blur-sm border border-blue-500/30 p-6 rounded-sm"
+                  className="px-6 py-6 backdrop-blur-sm hover:bg-blue-500/30 transition-all rounded-sm flex items-center justify-center bg-blue-500/20 border border-blue-400/30"
                 >
-                  <div className="text-blue-400 text-3xl font-bold mb-2">
-                    {stat.value}
-                  </div>
-                  <p className="text-gray-300 font-semibold mb-2">
-                    {stat.label}
+                  <p className="text-blue-300 text-lg md:text-xl font-semibold text-center">
+                    {stat.description}
                   </p>
-                  <p className="text-gray-500 text-sm">{stat.description}</p>
                 </div>
               ))}
             </div>

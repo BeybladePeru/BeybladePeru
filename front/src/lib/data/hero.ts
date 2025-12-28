@@ -5,18 +5,18 @@ import { HeroStat } from "@/types";
 
 export const heroStats: HeroStat[] = [
   {
-    value: "+5,000",
-    label: "Bladers Activos",
-    description: "Únete a la comunidad más grande de Beyblade en Perú",
+    value: "",
+    label: "Únete a la comunidad creciente de Beyblade en Perú",
+    description: "Únete a la comunidad creciente de Beyblade en Perú",
   },
   {
     value: "150+",
     label: "Torneos Realizados",
-    description: "Participa en eventos oficiales cada mes",
+    description: "Inscríbete y participa en eventos con recompensas increíbles.",
   },
   {
     value: "24/7",
     label: "Soporte Activo",
-    description: "Aprende técnicas y estrategias de los mejores",
+    description: "Entérate de las últimas novedades y noticias aquí.",
   },
 ];

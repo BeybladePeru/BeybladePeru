@@ -8,22 +8,14 @@ import { RankingCard } from "@/components/ranking/RankingCard";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { useLoadingState } from "@/hooks/useLoadingState";
 import { globalRankingService, customRankingService } from "@/lib/services/ranking.service";
+import type { RankingEntry as ServiceRankingEntry } from "@/lib/services/ranking.service";
 import { getEvents } from "@/lib/services/events";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Trophy, Award, Search } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import { matchesPositionQuery } from "@/lib/utils/search-utils";
 
-interface RankingEntry {
-  position: number;
-  userId: string;
-  nickname: string;
-  profileImage: string | null;
-  bleyderId?: string;
-  totalPoints: number;
-  eventsPlayed: number;
-  customRankingPoints: number;
-}
+type RankingEntry = ServiceRankingEntry;
 
 interface CustomRanking {
   id: string;
@@ -94,9 +86,9 @@ export default function RankingPage() {
       await executeAsync(async () => {
         const data = await globalRankingService.getGlobalRanking();
         // Asegurar que la propiedad `profileImage` exista (mapeo desde avatarUrl u otras variantes)
+        const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
         const normalized = (data || []).map((entry: any) => ({
-          ...entry,
-          profileImage: entry.profileImage || entry.avatarUrl || entry.user?.avatarUrl || entry.user?.profileImage || null,
+          ...normalizeRankingItem(entry),
         }));
 
         // Ordenar por puntos y asignar posiciones

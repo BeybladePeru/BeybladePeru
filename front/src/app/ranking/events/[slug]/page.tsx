@@ -20,6 +20,7 @@ interface RankingEntry {
   nickname: string;
   profileImage: string | null;
   bleyderId?: string;
+  email?: string | null;
   points?: number;
   totalPoints?: number;
   eventsPlayed?: number;
@@ -60,14 +61,10 @@ export default function EventRankingPage() {
 
       const rankingData = await eventResultService.getEventRanking(eventData.id.toString());
       // Transformar y ordenar datos
+      const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
       const transformedData = rankingData.map((item: any) => ({
+        ...normalizeRankingItem(item),
         position: item.position,
-        userId: item.user.id.toString(),
-        nickname: item.user.nickname,
-        profileImage: item.user.avatarUrl,
-        bleyderId: item.user.bleyderId,
-        points: item.points,
-        totalPoints: item.points
       }));
       
       const sortedData = transformedData
