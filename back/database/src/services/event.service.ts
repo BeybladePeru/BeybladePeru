@@ -307,7 +307,7 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
   // Si cambió el customRankingId (se anclá a una comunidad), sincronizar participantes existentes
   const changedToCommunity = originalEvent.customRankingId !== data.customRankingId && data.customRankingId != null;
   
-  if (changedToCommunity) {
+  if (changedToCommunity && data.customRankingId) {
     // Importar dinámicamente para evitar dependencia circular
     const { syncAllEventParticipantsToCommunityRanking } = await import("./event-result.service");
     await syncAllEventParticipantsToCommunityRanking(id, data.customRankingId);
