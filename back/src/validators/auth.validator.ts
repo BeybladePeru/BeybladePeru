@@ -93,3 +93,23 @@ export const validateVerifyEmail = validate(verifyEmailSchema);
 export const validateRequestPasswordReset = validate(requestPasswordResetSchema);
 export const validateResetPassword = validate(resetPasswordSchema);
 export const validateChangeUnverifiedEmail = validate(changeUnverifiedEmailSchema);
+
+// Schema para actualizar perfil (nickname, firstName, lastName, email)
+export const updateProfileSchema = z.object({
+  nickname: z
+    .string()
+    .min(3, "El nickname debe tener al menos 3 caracteres")
+    .max(50, "El nickname es demasiado largo")
+    .regex(/^[a-zA-Z0-9_]+$/, "El nickname solo puede contener letras, números y guiones bajos"),
+  firstName: z
+    .string()
+    .min(2, "El nombre debe tener al menos 2 caracteres")
+    .max(100, "El nombre es demasiado largo"),
+  lastName: z
+    .string()
+    .min(2, "El apellido debe tener al menos 2 caracteres")
+    .max(100, "El apellido es demasiado largo"),
+  email: z.string().email("Email inválido"),
+});
+
+export const validateUpdateProfile = validate(updateProfileSchema);

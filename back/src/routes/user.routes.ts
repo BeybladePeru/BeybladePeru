@@ -9,7 +9,9 @@ import {
   deleteUser, 
   updateUserPoints 
 } from "../controllers/user.controller";
+import { updateProfile } from "../controllers/user.controller";
 import { requireAuth, requireAdmin } from "../middlewares/auth.middleware";
+import { validateUpdateProfile } from "../validators/auth.validator";
 
 const userTestRouter = Router();
 
@@ -36,5 +38,8 @@ userTestRouter.get("/test", async (req: Request, res: Response) => {
     res.status(500).json({ success: false, message: "Error al obtener usuario.", error });
   }
 });
+
+// Actualizar perfil del usuario autenticado
+userTestRouter.put("/me", requireAuth, validateUpdateProfile, updateProfile);
 
 export default userTestRouter;

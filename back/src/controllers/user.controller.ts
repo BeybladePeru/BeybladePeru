@@ -427,3 +427,61 @@ export async function updateUserPoints(req: Request, res: Response, next: NextFu
     next(error);
   }
 }
+
+/**
+ * Actualizar perfil del usuario autenticado
+ */
+export async function updateProfile(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: "No autenticado" });
+    }
+
+    const { nickname, firstName, lastName, email } = req.body;
+
+    // Validaciones básicas (ya debería validarse con middleware zod)
+    if (!nickname || !firstName || !lastName || !email) {
+      return res.status(400).json({ success: false, error: "Campos incompletos" });
+    }
+
+    // Verificar unicidad de email y nickname
+    const existingByEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingByEmail && existingByEmail.id !== req.user.id) {
+      return res.status(400).json({ success: false, error: "El email ya está en uso" });
+    }
+
+    const existingByNickname = await prisma.user.findFirst({ where: { nickname } });
+    if (existingByNickname && existingByNickname.id !== req.user.id) {
+      return res.status(400).json({ success: false, error: "El nickname ya está en uso" });
+    }
+
+    // Actualizar usuario
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        nickname,
+        firstName,
+        lastName,
+        email,
+        // Marcar email como verificado según petición del producto
+        emailVerified: true,
+      },
+      select: {
+        id: true,
+        bleyderId: true,
+        email: true,
+        nickname: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+        emailVerified: true,
+        avatarUrl: true,
+        createdAt: true,
+      },
+    });
+
+    return res.json({ success: true, data: updated, message: "Perfil actualizado correctamente" });
+  } catch (error) {
+    next(error);
+  }
+}

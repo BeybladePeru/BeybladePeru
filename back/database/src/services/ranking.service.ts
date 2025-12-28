@@ -6,6 +6,7 @@
  */
 
 import { prisma, $Enums } from "../lib/prisma";
+import { attachEventsPlayedByUserId } from "./ranking.helpers";
 
 type EventCategory = $Enums.EventCategory;
 
@@ -14,6 +15,7 @@ interface RankingEntry {
   bleyderId: string;
   nickname: string;
   avatarUrl: string | null;
+  email?: string | null;
   totalPoints: number;
   eventsPlayed: number;
   customRankingPoints?: number; // Puntos de rankings personalizados
@@ -42,22 +44,12 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
     },
     select: {
       id: true,
+      email: true,
       bleyderId: true,
       nickname: true,
       avatarUrl: true,
       bonusPoints: true,
       accumulatedGlobalPoints: true,
-      _count: {
-        select: {
-          eventResults: {
-            where: {
-              event: {
-                customRankingId: null, // Solo contar eventos globales para eventsPlayed
-              },
-            },
-          },
-        },
-      },
     },
   });
 
@@ -67,13 +59,16 @@ export async function getGlobalRanking(limit: number = 100): Promise<RankingEntr
       userId: user.id,
       bleyderId: user.bleyderId,
       nickname: user.nickname,
+      email: user.email,
       avatarUrl: user.avatarUrl,
       totalPoints: user.accumulatedGlobalPoints + user.bonusPoints,
-      eventsPlayed: user._count.eventResults,
+      eventsPlayed: 0,
     }))
     .sort((a, b) => b.totalPoints - a.totalPoints)
     .slice(0, limit);
 
+  // Attach eventsPlayed using shared helper
+  await attachEventsPlayedByUserId(rankingEntries as any[], (r) => r.userId);
   return rankingEntries;
 }
 
@@ -141,7 +136,8 @@ export async function getRankingByCategory(
 
   const userMap = new Map(users.map((u) => [u.id, u]));
 
-  return userPoints
+  // Construir entradas con puntos y luego anexar eventsPlayed global
+  const entriesList = userPoints
     .map((up) => {
       const user = userMap.get(up.userId)!;
       const eventPoints = up._sum.points || 0;
@@ -152,10 +148,13 @@ export async function getRankingByCategory(
         nickname: user.nickname,
         avatarUrl: user.avatarUrl,
         totalPoints: eventPoints + bonusPoints,
-        eventsPlayed: up._count.id,
+        eventsPlayed: 0,
       };
     })
-    .sort((a, b) => b.totalPoints - a.totalPoints); // Re-ordenar después de agregar bonusPoints
+    .sort((a, b) => b.totalPoints - a.totalPoints);
+
+  await attachEventsPlayedByUserId(entriesList as any[], (e) => e.userId);
+  return entriesList;
 }
 
 /**

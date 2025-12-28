@@ -6,6 +6,7 @@
  */
 
 import { prisma } from "../lib/prisma";
+import { attachEventsPlayedByUserId } from "./ranking.helpers";
 
 export interface UpdateEventResultData {
   userId: number;
@@ -182,7 +183,7 @@ export async function recalculateEventPositions(eventId: number) {
  * Obtiene el ranking de un evento específico
  */
 export async function getEventRanking(eventId: number) {
-  return prisma.eventResult.findMany({
+  const results = await prisma.eventResult.findMany({
     where: { eventId },
     include: {
       user: {
@@ -191,6 +192,7 @@ export async function getEventRanking(eventId: number) {
           bleyderId: true,
           nickname: true,
           avatarUrl: true,
+          email: true,
         },
       },
     },
@@ -198,6 +200,9 @@ export async function getEventRanking(eventId: number) {
       position: "asc",
     },
   });
+
+  // Attach eventsPlayed using shared helper
+  return attachEventsPlayedByUserId(results, (r) => r.userId);
 }
 
 /**
@@ -216,6 +221,7 @@ export async function getEventParticipantsWithResults(eventId: number) {
           bleyderId: true,
           nickname: true,
           avatarUrl: true,
+          email: true,
         },
       },
     },
@@ -233,6 +239,7 @@ export async function getEventParticipantsWithResults(eventId: number) {
     return {
       userId: p.user.id,
       bleyderId: p.user.bleyderId,
+      email: p.user.email,
       nickname: p.user.nickname,
       avatarUrl: p.user.avatarUrl,
       points: result?.points ?? 0,
@@ -240,6 +247,12 @@ export async function getEventParticipantsWithResults(eventId: number) {
       hasResult: !!result,
     };
   });
+
+  // Añadir eventsPlayed para cada participante (conteo total de participaciones)
+  const participantUserIds = participantsList.map((p) => p.userId);
+  if (participantUserIds.length > 0) {
+    await attachEventsPlayedByUserId(participantsList as any[], (p) => p.userId);
+  }
 
   // Ordenar por posición (null al final), luego por puntos descendente
   return participantsList.sort((a, b) => {

@@ -5,6 +5,7 @@
  */
 
 import { prisma } from "../lib/prisma";
+import { attachEventsPlayedByUserId } from "./ranking.helpers";
 import slugify from "slugify";
 
 export interface CreateCustomRankingData {
@@ -91,6 +92,7 @@ export async function getAllCustomRankings() {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              email: true,
               bonusPoints: true,
             },
           },
@@ -107,16 +109,29 @@ export async function getAllCustomRankings() {
     },
   });
 
-  // Transformar para incluir totalPoints de la comunidad y ordenar participantes
-  return rankings.map(ranking => ({
-    ...ranking,
-    participants: ranking.participants
-      .map(p => ({
-        ...p,
-        totalPoints: calculateCommunityPoints(p),
-      }))
-      .sort((a, b) => b.totalPoints - a.totalPoints),
-  }));
+  // Transformar para incluir totalPoints de la comunidad, ordenar participantes
+  // y añadir eventsPlayed por participante
+  const transformed = await Promise.all(
+    rankings.map(async (ranking) => {
+      const participants = ranking.participants
+        .map((p) => ({
+          ...p,
+          totalPoints: calculateCommunityPoints(p),
+        }))
+        .sort((a, b) => b.totalPoints - a.totalPoints);
+
+      if (participants.length > 0) {
+        await attachEventsPlayedByUserId(participants as any[], (p) => p.user.id);
+      }
+
+      return {
+        ...ranking,
+        participants,
+      };
+    })
+  );
+
+  return transformed;
 }
 
 /**
@@ -156,6 +171,7 @@ export async function getCustomRankingById(id: number) {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              email: true,
               bonusPoints: true,
             },
           },
@@ -166,15 +182,21 @@ export async function getCustomRankingById(id: number) {
 
   if (!ranking) return null;
 
-  // Calcular puntaje de la comunidad de cada participante
+  // Calcular puntaje de la comunidad de cada participante, añadir eventsPlayed
+  const participants = ranking.participants
+    .map((p) => ({
+      ...p,
+      totalPoints: calculateCommunityPoints(p),
+    }))
+    .sort((a, b) => b.totalPoints - a.totalPoints);
+
+  if (participants.length > 0) {
+    await attachEventsPlayedByUserId(participants as any[], (p) => p.user.id);
+  }
+
   return {
     ...ranking,
-    participants: ranking.participants
-      .map(p => ({
-        ...p,
-        totalPoints: calculateCommunityPoints(p),
-      }))
-      .sort((a, b) => b.totalPoints - a.totalPoints),
+    participants,
   };
 }
 
@@ -194,6 +216,7 @@ export async function getCustomRankingBySlug(slug: string) {
               bleyderId: true,
               nickname: true,
               avatarUrl: true,
+              email: true,
               bonusPoints: true,
             },
           },
@@ -204,15 +227,21 @@ export async function getCustomRankingBySlug(slug: string) {
 
   if (!ranking) return null;
 
-  // Calcular puntaje de la comunidad de cada participante
+  // Calcular puntaje de la comunidad de cada participante, añadir eventsPlayed
+  const participants = ranking.participants
+    .map((p) => ({
+      ...p,
+      totalPoints: calculateCommunityPoints(p),
+    }))
+    .sort((a, b) => b.totalPoints - a.totalPoints);
+
+  if (participants.length > 0) {
+    await attachEventsPlayedByUserId(participants as any[], (p) => p.user.id);
+  }
+
   return {
     ...ranking,
-    participants: ranking.participants
-      .map(p => ({
-        ...p,
-        totalPoints: calculateCommunityPoints(p),
-      }))
-      .sort((a, b) => b.totalPoints - a.totalPoints),
+    participants,
   };
 }
 
