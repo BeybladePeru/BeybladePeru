@@ -119,3 +119,12 @@ export async function removeParticipantFromEvent(
 ): Promise<void> {
   await api.delete(`/api/events/${eventId}/participants/${userId}`);
 }
+
+/**
+ * Finaliza un evento (solo admin)
+ * Marca el evento como COMPLETED y añade 2 puntos a cada participante aprobado
+ */
+export async function finishEvent(eventId: number): Promise<Event> {
+  const response = await api.post(`/api/events/${eventId}/finish`);
+  return response.data.data;
+}

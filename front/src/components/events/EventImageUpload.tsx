@@ -7,11 +7,13 @@ import api from "@/lib/services/api";
 interface EventImageUploadProps {
   currentImageUrl?: string;
   onImageChange: (imageUrl: string) => void;
+  disabled?: boolean;
 }
 
 export function EventImageUpload({
   currentImageUrl,
   onImageChange,
+  disabled = false,
 }: EventImageUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string>(currentImageUrl || "");
   const [isUploading, setIsUploading] = useState(false);
@@ -91,8 +93,8 @@ export function EventImageUpload({
             <button
               type="button"
               onClick={handleRemoveImage}
-              className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-full transition-colors"
-              disabled={isUploading}
+              className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white p-2 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isUploading || disabled}
             >
               <X className="w-4 h-4" />
             </button>
@@ -107,13 +109,13 @@ export function EventImageUpload({
             accept="image/*"
             onChange={handleFileChange}
             className="hidden"
-            disabled={isUploading}
+            disabled={isUploading || disabled}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-            className="w-full border-2 border-dashed border-blue-400/30 hover:border-blue-400 rounded p-6 transition-colors flex flex-col items-center gap-2 text-gray-400 hover:text-white disabled:opacity-50"
+            disabled={isUploading || disabled}
+            className="w-full border-2 border-dashed border-blue-400/30 hover:border-blue-400 rounded p-6 transition-colors flex flex-col items-center gap-2 text-gray-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isUploading ? (
               <Loader2 className="w-8 h-8 animate-spin" />

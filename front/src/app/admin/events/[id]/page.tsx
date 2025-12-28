@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2, Flag } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
-import { getEventById, getEventRegistrations, manageRegistration, addParticipantToEvent, removeParticipantFromEvent } from "@/lib/services/events";
+import { getEventById, getEventRegistrations, manageRegistration, addParticipantToEvent, removeParticipantFromEvent, finishEvent } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import EventResultsManager from "@/components/admin/EventResultsManager";
@@ -157,6 +157,21 @@ export default function EventManagementPage() {
     );
   };
 
+  const handleFinishEvent = () => {
+    executeWithConfirmation(
+      () => finishEvent(eventId),
+      {
+        title: "Finalizar evento",
+        message: "¿Estás seguro de finalizar este evento? Se añadirán 2 puntos de participación a cada usuario aprobado y el evento se marcará como completado.",
+        confirmText: "Finalizar",
+      },
+      {
+        successMessage: "Evento finalizado exitosamente",
+        onSuccess: loadData,
+      }
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="p-8">
@@ -196,12 +211,25 @@ export default function EventManagementPage() {
         Volver a eventos
       </button>
 
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
-          <Trophy className="w-8 h-8 text-blue-400" />
-          {event.name}
-        </h1>
-        <p className="text-gray-400">Gestiona las solicitudes de participación</p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <Trophy className="w-8 h-8 text-blue-400" />
+            {event.name}
+          </h1>
+          <p className="text-gray-400">Gestiona las solicitudes de participación</p>
+        </div>
+        {/* Botón Finalizar Evento - Solo si no está completado */}
+        {getEventStatus(event) !== "COMPLETED" && (
+          <Button
+            onClick={handleFinishEvent}
+            variant="success"
+            className="flex items-center gap-2"
+          >
+            <Flag className="w-4 h-4" />
+            Finalizar Evento
+          </Button>
+        )}
       </div>
 
       {/* Información del evento */}
@@ -260,6 +288,12 @@ export default function EventManagementPage() {
       {/* Registrations Section */}
       {activeSection === "registrations" && (
         <>
+          {getEventStatus(event) === "COMPLETED" && (
+            <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
+              ⚠️ Este evento está finalizado. No se pueden gestionar participantes.
+            </div>
+          )}
+          
           {/* Encabezado con botón de añadir */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex-1 max-w-5xl">
@@ -270,6 +304,7 @@ export default function EventManagementPage() {
               icon={Plus}
               size="md"
               variant="primary"
+              disabled={getEventStatus(event) === "COMPLETED"}
             >
               Añadir Participante
             </Button>
@@ -372,7 +407,7 @@ export default function EventManagementPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleApprove(registration.id)}
-                      disabled={processingIds.has(registration.id)}
+                      disabled={processingIds.has(registration.id) || getEventStatus(event) === "COMPLETED"}
                       className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <CheckCircle className="w-4 h-4" />
@@ -380,7 +415,7 @@ export default function EventManagementPage() {
                     </button>
                     <button
                       onClick={() => handleReject(registration.id)}
-                      disabled={processingIds.has(registration.id)}
+                      disabled={processingIds.has(registration.id) || getEventStatus(event) === "COMPLETED"}
                       className="px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <XCircle className="w-4 h-4" />
@@ -394,7 +429,7 @@ export default function EventManagementPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleApprove(registration.id)}
-                      disabled={processingIds.has(registration.id)}
+                      disabled={processingIds.has(registration.id) || getEventStatus(event) === "COMPLETED"}
                       className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <CheckCircle className="w-4 h-4" />
@@ -408,7 +443,8 @@ export default function EventManagementPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleRemoveParticipant(registration.user?.id || 0, registration.user?.nickname || "Usuario")}
-                      className="px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded transition-colors text-sm font-medium flex items-center gap-2"
+                      disabled={getEventStatus(event) === "COMPLETED"}
+                      className="px-4 py-2 bg-red-600/20 hover:bg-red-600/30 text-red-300 rounded transition-colors text-sm font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Trash2 className="w-4 h-4" />
                       Eliminar
@@ -425,7 +461,10 @@ export default function EventManagementPage() {
 
       {/* Results Section */}
       {activeSection === "results" && (
-        <EventResultsManager eventId={eventId.toString()} />
+        <EventResultsManager 
+          eventId={eventId.toString()} 
+          isEventCompleted={getEventStatus(event) === "COMPLETED"}
+        />
       )}
 
       {/* Modal Añadir Participante */}

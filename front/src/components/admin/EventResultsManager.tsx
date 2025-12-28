@@ -22,6 +22,7 @@ interface ParticipantResult {
 
 interface Props {
   eventId: string;
+  isEventCompleted?: boolean;
 }
 
 /**
@@ -39,7 +40,7 @@ interface Props {
  * - Participantes sin puntos aparecen con posición null al final
  * - La UI muestra "-" para posiciones sin asignar
  */
-export default function EventResultsManager({ eventId }: Props) {
+export default function EventResultsManager({ eventId, isEventCompleted = false }: Props) {
   const { data: session } = useSession();
   const [participants, setParticipants] = useState<ParticipantResult[]>([]);
   const [filteredParticipants, setFilteredParticipants] = useState<ParticipantResult[]>([]);
@@ -164,6 +165,12 @@ export default function EventResultsManager({ eventId }: Props) {
         onSave={updatePoints}
       />
 
+      {isEventCompleted && (
+        <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
+          ⚠️ Este evento está finalizado. Los resultados no se pueden modificar.
+        </div>
+      )}
+
       <div className="mb-6">
         <p className="text-gray-400">
           Asigna puntos a los participantes aprobados. Las posiciones se calcularán automáticamente.
@@ -245,7 +252,8 @@ export default function EventResultsManager({ eventId }: Props) {
                   <td className="px-6 py-4 whitespace-nowrap text-center">
                     <button
                       onClick={() => handleEditPoints(participant)}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-lg transition-colors"
+                      disabled={isEventCompleted}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Edit className="w-4 h-4" />
                       Editar

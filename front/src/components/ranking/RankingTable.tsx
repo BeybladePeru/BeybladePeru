@@ -103,7 +103,7 @@ export function RankingTable({
                   <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-center">
                     <div className="flex flex-col items-center">
                       <span className={cn("text-xl sm:text-2xl font-bold", THEME_CLASSES.TEXT_ACCENT)}>
-                        {entry.points ?? entry.totalPoints ?? 0}
+                        {entry.totalPoints ?? entry.points ?? 0}
                       </span>
                     </div>
                   </td>

@@ -17,6 +17,10 @@ interface EventFormProps {
 }
 
 export default function EventForm({ onClose, onSuccess, event }: EventFormProps) {
+  // Importar getEventStatus para verificar si está finalizado
+  const { getEventStatus } = require("@/lib/utils/event-utils");
+  const isEventCompleted = event ? getEventStatus(event) === "COMPLETED" : false;
+
   const [formData, setFormData] = useState({
     name: event?.name || "",
     description: event?.description || "",
@@ -129,6 +133,12 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {isEventCompleted && (
+            <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
+              ⚠️ Este evento está finalizado y no se puede modificar.
+            </div>
+          )}
+          
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-3 rounded">
               {error}
@@ -145,7 +155,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Torneo Regional Beyblade 2025"
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isEventCompleted}
               required
             />
           </div>
@@ -158,7 +169,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Describe los detalles del evento, reglas, premios, etc."
               rows={4}
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors resize-none"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isEventCompleted}
             />
           </div>
 
@@ -176,9 +188,10 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
                 timeIntervals={30}
                 dateFormat="dd/MM/yyyy HH:mm"
                 minDate={event ? undefined : new Date()} // Solo bloquear en creación
-                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 wrapperClassName="w-full"
                 calendarClassName="bg-slate-800 border-blue-600/30"
+                disabled={isEventCompleted}
                 required
               />
               <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
@@ -198,7 +211,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
               placeholder="Lima, Perú - Centro Comercial XYZ"
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isEventCompleted}
               required
             />
           </div>
@@ -211,7 +225,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             <select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isEventCompleted}
               required
             >
               {Object.entries(categoryLabels).map(([key, label]) => (
@@ -226,6 +241,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           <EventImageUpload
             currentImageUrl={formData.imageUrl}
             onImageChange={(url: string) => setFormData({ ...formData, imageUrl: url })}
+            disabled={isEventCompleted}
           />
 
           {/* Ranking de Comunidad (Opcional) */}
@@ -238,8 +254,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               onChange={(e) =>
                 setFormData({ ...formData, customRankingId: e.target.value ? Number(e.target.value) : null })
               }
-              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
-              disabled={isLoadingRankings}
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoadingRankings || isEventCompleted}
             >
               <option value="">Evento Normal (solo ranking global)</option>
               {rankings.map((ranking) => (
@@ -264,17 +280,22 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
                 onChange={(e) =>
                   setFormData({ ...formData, status: (e.target.value || undefined) as any })
                 }
-                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
+                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isEventCompleted}
               >
                 <option value="">Automático (basado en fecha)</option>
-                {Object.entries(statusLabels).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
+                {Object.entries(statusLabels)
+                  .filter(([key]) => key !== "COMPLETED") // Eliminar opción COMPLETED
+                  .map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
               </select>
               <p className="text-gray-500 text-sm mt-1">
-                Dejar en "Automático" para que se calcule según la fecha
+                {isEventCompleted 
+                  ? "El evento está finalizado y no se puede modificar"
+                  : "Dejar en 'Automático' para que se calcule según la fecha. Usa el botón 'Finalizar evento' para marcar como finalizado."}
               </p>
             </div>
           )}
@@ -290,7 +311,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isEventCompleted}
               className="flex-1 bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-6 py-3 rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? "Guardando..." : event ? "Guardar Cambios" : "Crear Evento"}
