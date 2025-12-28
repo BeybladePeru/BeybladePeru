@@ -246,6 +246,34 @@ export async function getEventById(id: number) {
  * Actualiza un evento
  */
 export async function updateEvent(id: number, data: UpdateEventInput) {
+  // Obtener el evento original para comparar customRankingId y verificar estado
+  const originalEvent = await prisma.event.findUnique({
+    where: { id },
+    select: { 
+      customRankingId: true,
+      status: true,
+      date: true,
+    },
+  });
+
+  if (!originalEvent) {
+    throw new Error("Evento no encontrado");
+  }
+
+  // Verificar si el evento está finalizado
+  const currentStatus = originalEvent.status === null 
+    ? calculateEventStatus(originalEvent.date) 
+    : originalEvent.status;
+  
+  if (currentStatus === EventStatus.COMPLETED) {
+    throw new Error("No se puede modificar un evento finalizado");
+  }
+
+  // No permitir marcar manualmente como COMPLETED
+  if (data.status === EventStatus.COMPLETED) {
+    throw new Error("No se puede marcar manualmente un evento como finalizado. Use el botón 'Finalizar evento'");
+  }
+
   const updateData: any = { ...data };
   
   // Si status es undefined o null (automático), NO actualizar el campo status
@@ -275,6 +303,15 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
       },
     },
   });
+
+  // Si cambió el customRankingId (se anclá a una comunidad), sincronizar participantes existentes
+  const changedToCommunity = originalEvent.customRankingId !== data.customRankingId && data.customRankingId != null;
+  
+  if (changedToCommunity) {
+    // Importar dinámicamente para evitar dependencia circular
+    const { syncAllEventParticipantsToCommunityRanking } = await import("./event-result.service");
+    await syncAllEventParticipantsToCommunityRanking(id, data.customRankingId);
+  }
 
   // NO aplicar status automático aquí - retornar el valor original para que el frontend lo vea correctamente
   return event;
@@ -741,5 +778,69 @@ export async function removeParticipantFromEvent(eventId: number, userId: number
   console.log('✅ [REMOVE PARTICIPANT] Participante eliminado solo del evento (ranking no afectado)');
 
   return { success: true };
+}
+
+/**
+ * Finaliza un evento
+ * - Marca el evento como COMPLETED
+ * - Añade 2 puntos de participación a cada participante aprobado
+ * - Sincroniza automáticamente con rankings de comunidad si aplica
+ */
+export async function finishEvent(eventId: number) {
+  // Verificar que el evento existe
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { 
+      id: true,
+      status: true,
+      customRankingId: true,
+    },
+  });
+
+  if (!event) {
+    throw new Error("Evento no encontrado");
+  }
+
+  // Verificar que el evento no esté ya finalizado
+  if (event.status === EventStatus.COMPLETED) {
+    throw new Error("El evento ya está finalizado");
+  }
+
+  // Obtener todos los participantes aprobados
+  const approvedRegistrations = await prisma.eventRegistration.findMany({
+    where: {
+      eventId,
+      status: "APPROVED",
+    },
+    select: { userId: true },
+  });
+
+  // Importar dinámicamente para evitar dependencia circular
+  const { updateEventResult } = await import("./event-result.service");
+
+  // Añadir 2 puntos a cada participante aprobado
+  for (const registration of approvedRegistrations) {
+    // Buscar si ya tiene resultado en este evento
+    const existingResult = await prisma.eventResult.findFirst({
+      where: {
+        eventId,
+        userId: registration.userId,
+      },
+    });
+
+    const currentPoints = existingResult?.points || 0;
+    const newPoints = currentPoints + 2;
+
+    // Usar updateEventResult que maneja la sincronización automática
+    await updateEventResult(eventId, registration.userId, newPoints);
+  }
+
+  // Marcar evento como finalizado
+  const updatedEvent = await prisma.event.update({
+    where: { id: eventId },
+    data: { status: EventStatus.COMPLETED },
+  });
+
+  return applyAutomaticStatus(updatedEvent);
 }
 

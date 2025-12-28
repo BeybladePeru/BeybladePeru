@@ -12,6 +12,7 @@ import {
   getMyRegistration,
   addParticipant,
   removeParticipant,
+  finish,
 } from "../controllers/event.controller";
 import {
   validateCreateEvent,
@@ -40,5 +41,6 @@ router.get("/:eventId/registrations", requireAuth, requireAdmin, getRegistration
 router.post("/registrations/manage", requireAuth, requireAdmin, validateManageRegistration, manageRegistration); // Aprobar/rechazar
 router.post("/:eventId/participants", requireAuth, requireAdmin, addParticipant); // Añadir participante manualmente
 router.delete("/:eventId/participants/:userId", requireAuth, requireAdmin, removeParticipant); // Eliminar participante del evento
+router.post("/:id/finish", requireAuth, requireAdmin, finish); // Finalizar evento
 
 export default router;

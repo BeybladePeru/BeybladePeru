@@ -14,6 +14,28 @@ export interface UpdateEventResultData {
 }
 
 /**
+ * Sincroniza TODOS los participantes inscritos de un evento al ranking de comunidad
+ * cuando el evento se ancla a una comunidad.
+ * 
+ * Se usa cuando se edita un evento y se cambia su customRankingId.
+ */
+export async function syncAllEventParticipantsToCommunityRanking(eventId: number, customRankingId: number) {
+  // Obtener todos los usuarios aprobados en el evento
+  const registrations = await prisma.eventRegistration.findMany({
+    where: {
+      eventId,
+      status: "APPROVED",
+    },
+    select: { userId: true },
+  });
+
+  // Sincronizar cada participante al ranking de comunidad
+  for (const reg of registrations) {
+    await syncEventResultsToCommunityRanking(eventId, reg.userId);
+  }
+}
+
+/**
  * Sincroniza los puntos de un evento asociado a un ranking de comunidad
  * 
  * Si el evento está asociado a un CustomRanking:
@@ -92,11 +114,27 @@ export async function updateEventResult(eventId: number, userId: number, points:
   // Obtener el evento para saber si es global o de comunidad
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { customRankingId: true },
+    select: { 
+      customRankingId: true,
+      status: true,
+      date: true,
+    },
   });
 
   if (!event) {
     throw new Error("Evento no encontrado");
+  }
+
+  // Importar calculateEventStatus para verificar el estado
+  const { calculateEventStatus } = await import("./event.service");
+  
+  // Verificar si el evento está finalizado
+  const currentStatus = event.status === null 
+    ? calculateEventStatus(event.date) 
+    : event.status;
+  
+  if (currentStatus === "COMPLETED") {
+    throw new Error("No se pueden modificar los resultados de un evento finalizado");
   }
 
   // Buscar si ya existe un resultado para este usuario en este evento

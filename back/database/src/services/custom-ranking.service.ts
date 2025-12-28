@@ -30,7 +30,8 @@ export interface AddParticipantData {
  * Solo cuenta:
  * - Puntos automáticos de eventos anclados a ESA comunidad (participant.points)
  * - Puntos manuales del admin para esa comunidad (participant.manualPoints)
- * - Bonus points del usuario (afecta todos los rankings)
+ * 
+ * NOTA: bonusPoints del usuario NO se incluyen aquí, solo afectan al ranking global
  */
 function calculateCommunityPoints(participant: any): number {
   // Puntos de eventos anclados a ESTA comunidad (ya calculados en participant.points)
@@ -39,10 +40,7 @@ function calculateCommunityPoints(participant: any): number {
   // Puntos manuales agregados por admin para ESTA comunidad
   const manualPoints = participant.manualPoints || 0;
   
-  // Bonus points del usuario (afecta tanto global como todas las comunidades)
-  const bonusPoints = participant.user.bonusPoints || 0;
-  
-  return communityEventPoints + manualPoints + bonusPoints;
+  return communityEventPoints + manualPoints;
 }
 
 /**
@@ -79,7 +77,7 @@ export async function createCustomRanking(data: CreateCustomRankingData) {
 
 /**
  * Obtiene todos los rankings personalizados (admin)
- * Muestra el puntaje de la comunidad de cada usuario (eventos de esa comunidad + bonusPoints)
+ * Muestra el puntaje de la comunidad de cada usuario (eventos de esa comunidad + puntos manuales)
  */
 export async function getAllCustomRankings() {
   const rankings = await prisma.customRanking.findMany({
@@ -157,7 +155,7 @@ export async function getPublishedCustomRankings() {
 
 /**
  * Obtiene un ranking por ID con participantes ordenados
- * Muestra el puntaje de la comunidad de cada usuario (eventos de esa comunidad + bonusPoints)
+ * Muestra el puntaje de la comunidad de cada usuario (eventos de esa comunidad + puntos manuales)
  */
 export async function getCustomRankingById(id: number) {
   const ranking = await prisma.customRanking.findUnique({
@@ -292,7 +290,7 @@ export async function addParticipantToRanking(rankingId: number, data: AddPartic
  * Los puntos automáticos desde eventos NO se modifican
  */
 export async function updateParticipantPoints(rankingId: number, userId: number, points: number) {
-  return prisma.rankingParticipant.update({
+  const updated = await prisma.rankingParticipant.update({
     where: {
       rankingId_userId: {
         rankingId,
@@ -302,7 +300,32 @@ export async function updateParticipantPoints(rankingId: number, userId: number,
     data: {
       manualPoints: points,
     },
+    include: {
+      user: {
+        select: {
+          id: true,
+          bleyderId: true,
+          nickname: true,
+          avatarUrl: true,
+          email: true,
+          bonusPoints: true,
+        },
+      },
+    },
   });
+
+  // Calcular totalPoints para devolver información completa
+  const participant = {
+    ...updated,
+    totalPoints: calculateCommunityPoints(updated),
+  };
+
+  // Attach eventsPlayed
+  if (updated.user) {
+    await attachEventsPlayedByUserId([participant as any], (p) => p.user.id);
+  }
+
+  return participant;
 }
 
 /**

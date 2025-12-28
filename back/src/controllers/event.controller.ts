@@ -14,6 +14,7 @@ import {
   getUserEventRegistration,
   addParticipantToEvent,
   removeParticipantFromEvent,
+  finishEvent,
 } from "../../database/src/services/event.service";
 import { RegistrationStatus } from "@prisma/client";
 
@@ -370,6 +371,39 @@ export async function removeParticipant(req: Request, res: Response, next: NextF
     });
   } catch (error: any) {
     if (error.message === "El usuario no está registrado en este evento") {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
+    next(error);
+  }
+}
+
+/**
+ * Finaliza un evento (solo admin)
+ * Marca el evento como COMPLETED y añade 2 puntos a cada participante aprobado
+ */
+export async function finish(req: Request, res: Response, next: NextFunction) {
+  try {
+    const eventId = parseInt(req.params.id);
+
+    if (isNaN(eventId)) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de evento inválido",
+      });
+    }
+
+    const event = await finishEvent(eventId);
+
+    res.json({
+      success: true,
+      data: event,
+      message: "Evento finalizado exitosamente. Se han añadido 2 puntos a cada participante.",
+    });
+  } catch (error: any) {
+    if (error.message === "Evento no encontrado" || error.message === "El evento ya está finalizado") {
       return res.status(400).json({
         success: false,
         error: error.message,
