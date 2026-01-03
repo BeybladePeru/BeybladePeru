@@ -291,7 +291,7 @@ export function Header() {
                         </div>
                       </div>
                       <a
-                        href="/profile"
+                        href="/dashboard"
                         className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
