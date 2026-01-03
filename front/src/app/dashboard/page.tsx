@@ -176,11 +176,11 @@ export default function DashboardPage() {
               />
 
               {/* User Info */}
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-white text-3xl font-bold">{profile.nickname}</h1>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
+                  <h1 className="text-white text-2xl md:text-3xl font-bold">{profile.nickname}</h1>
                   {profile.role === "ADMIN" && (
-                    <span className="px-3 py-1 bg-purple-500/20 border border-purple-500/50 rounded text-purple-400 text-sm">
+                    <span className="px-2 md:px-3 py-1 bg-purple-500/20 border border-purple-500/50 rounded text-purple-400 text-xs md:text-sm whitespace-nowrap">
                       Admin
                     </span>
                   )}

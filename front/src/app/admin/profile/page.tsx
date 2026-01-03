@@ -77,10 +77,10 @@ export default function AdminProfilePage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <UserIcon className="w-8 h-8 text-blue-400" />
           Mi Perfil de Administrador
         </h1>
@@ -174,6 +174,22 @@ export default function AdminProfilePage() {
           <div className="bg-slate-900 border border-blue-600/30 rounded-lg p-6">
             <h3 className="text-white text-xl font-bold mb-4">Acciones Rápidas</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <button
+                onClick={() => router.push('/events')}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
+                <h4 className="text-blue-400 font-semibold mb-1">Ver Torneos</h4>
+                <p className="text-gray-400 text-sm">Explora los próximos torneos</p>
+              </button>
+
+              <button
+                onClick={() => router.push('/ranking')}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
+                <h4 className="text-blue-400 font-semibold mb-1">Ranking</h4>
+                <p className="text-gray-400 text-sm">Consulta tu posición</p>
+              </button>
+
               <button 
                 onClick={() => router.push("/admin/events")}
                 className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
@@ -190,15 +206,16 @@ export default function AdminProfilePage() {
                 <p className="text-gray-400 text-sm">Administrar usuarios y roles</p>
               </button>
 
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
-                <h4 className="text-blue-400 font-semibold mb-1">Cambiar Contraseña</h4>
-                <p className="text-gray-400 text-sm">Actualizar tu contraseña</p>
+              <button
+                onClick={() => router.push("/admin/rankings")}
+                className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
+              >
+                <h4 className="text-blue-400 font-semibold mb-1">Rankings Personalizados</h4>
+                <p className="text-gray-400 text-sm">Administrar rankings custom</p>
               </button>
 
-              <button className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left">
-                <h4 className="text-blue-400 font-semibold mb-1">Configuración</h4>
-                <p className="text-gray-400 text-sm">Preferencias de cuenta</p>
-              </button>
+              {/* Configuración quick action removed as requested */}
+              
             </div>
           </div>
         </div>

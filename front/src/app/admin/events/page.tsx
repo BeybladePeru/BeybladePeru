@@ -72,10 +72,10 @@ export default function EventsPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <Trophy className="w-8 h-8 text-blue-400" />
           Gestión de Eventos
         </h1>
@@ -101,10 +101,11 @@ export default function EventsPage() {
         {/* Botón crear evento */}
         <button
           onClick={() => setShowCreateForm(true)}
-          className="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-6 py-3 rounded-lg flex items-center gap-2 transition-colors font-medium"
+          className="bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-4 md:px-6 py-3 rounded-lg flex items-center gap-2 transition-colors font-medium whitespace-nowrap"
         >
           <Plus className="w-5 h-5" />
-          Crear Evento
+          <span className="hidden sm:inline">Crear Evento</span>
+          <span className="sm:hidden">Crear</span>
         </button>
       </div>
 

@@ -7,6 +7,7 @@ import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/sections/header";
+import { Footer } from "@/components/sections/footer";
 import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 export default function EventsPage() {
@@ -182,6 +183,7 @@ export default function EventsPage() {
         )}
       </div>
       </div>
+      <Footer />
     </>
   );
 }

@@ -11,9 +11,10 @@ interface AdminSidebarProps {
     avatarUrl?: string;
     role: string;
   };
+  onCloseMobile?: () => void;
 }
 
-export function AdminSidebar({ user }: AdminSidebarProps) {
+export function AdminSidebar({ user, onCloseMobile }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -30,6 +31,9 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
    */
   const handleLogout = () => {
     logout();
+    if (onCloseMobile) {
+      onCloseMobile();
+    }
   };
 
   /**
@@ -37,6 +41,10 @@ export function AdminSidebar({ user }: AdminSidebarProps) {
    */
   const navigateTo = (path: string) => {
     router.push(path);
+    // Cerrar sidebar en móvil después de navegar
+    if (onCloseMobile) {
+      onCloseMobile();
+    }
   };
 
   /**

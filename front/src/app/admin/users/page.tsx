@@ -21,12 +21,10 @@ export default function UsersPage() {
     customRankingPoints: number;
     bonusPoints: number;
   } | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     loadData();
-  }, [page, searchQuery]);
+  }, [searchQuery]);
 
   const loadData = async () => {
     const token = localStorage.getItem("auth_token");
@@ -36,12 +34,11 @@ export default function UsersPage() {
     try {
       const [statsData, usersData] = await Promise.all([
         userService.getUserStats(token),
-        userService.getAllUsers(token, searchQuery, page, 20),
+        userService.getAllUsers(token, searchQuery, 1, 9999),
       ]);
 
       setStats(statsData);
       setUsers(usersData.users);
-      setTotalPages(usersData.pagination.totalPages);
     } catch (error) {
       console.error("Error cargando datos:", error);
     } finally {
@@ -95,10 +92,10 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+        <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
           <Users className="w-8 h-8 text-blue-400" />
           Gestión de Usuarios
         </h1>
@@ -114,11 +111,8 @@ export default function UsersPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Buscar por nombre, email o Bleyder ID..."
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar por nombre o email..."
             className="w-full bg-slate-900 text-white pl-10 pr-4 py-3 rounded-lg border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors"
           />
         </div>
@@ -161,10 +155,10 @@ export default function UsersPage() {
 
       {/* Tabla de usuarios */}
       <div className="bg-slate-900 border border-blue-600/30 rounded-lg overflow-hidden">
-        {/* Header */}
-        <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-slate-800/50 border-b border-blue-600/20 text-sm font-semibold text-gray-300">
+        <div className="overflow-x-auto">
+          {/* Header */}
+          <div className="grid grid-cols-10 gap-4 px-6 py-4 bg-slate-800/50 border-b border-blue-600/20 text-sm font-semibold text-gray-300 min-w-[700px]">
           <div className="col-span-3">Usuario</div>
-          <div className="col-span-2">Bleyder ID</div>
           <div className="col-span-4">Email</div>
           <div className="col-span-1">Puntos</div>
           <div className="col-span-2">Acciones</div>
@@ -175,7 +169,7 @@ export default function UsersPage() {
           {users.map((user) => (
             <div
               key={user.id}
-              className="grid grid-cols-12 gap-4 px-6 py-4 hover:bg-slate-800/30 transition-colors"
+              className="grid grid-cols-10 gap-4 px-6 py-4 hover:bg-slate-800/30 transition-colors min-w-[700px]"
             >
               {/* Usuario */}
               <div className="col-span-3 flex items-center gap-3">
@@ -192,13 +186,7 @@ export default function UsersPage() {
                 )}
                 <div className="min-w-0">
                   <p className="text-white font-medium truncate">{user.nickname}</p>
-                  <p className="text-gray-400 text-xs">{formatEventDate(user.createdAt)}</p>
                 </div>
-              </div>
-
-              {/* Bleyder ID */}
-              <div className="col-span-2 flex items-center">
-                <span className="text-blue-400 font-mono text-sm">{user.bleyderId}</span>
               </div>
 
               {/* Email */}
@@ -241,30 +229,6 @@ export default function UsersPage() {
             </div>
           ))}
         </div>
-
-        {/* Paginación */}
-        <div className="px-6 py-4 bg-slate-800/50 border-t border-blue-600/20 flex items-center justify-between text-sm text-gray-400">
-          <span>
-            Página {page} de {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-            >
-              Siguiente
-            </Button>
-          </div>
         </div>
       </div>
       

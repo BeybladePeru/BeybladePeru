@@ -187,10 +187,18 @@ export function Header() {
             </button>
           </div>
 
-          {/* Mobile Navigation Menu */}
+          {/* Mobile Navigation Menu - Overlay */}
           {isMobileMenuOpen && (
-            <div className="lg:hidden mt-4 pb-4 border-t border-blue-600/20 pt-4">
-              <nav className="flex flex-col gap-4">
+            <>
+            {/* Backdrop borroso */}
+            <div 
+              className="lg:hidden fixed inset-0 bg-black/70 backdrop-blur-md z-30" 
+              onClick={() => setIsMobileMenuOpen(false)}
+              style={{ top: '72px' }}
+            />
+            {/* Menú */}
+            <div className="lg:hidden absolute top-full left-0 right-0 bg-slate-900/95 z-40">
+              <nav className="flex flex-col gap-4 px-6 py-6 max-h-[calc(100vh-72px)] overflow-y-auto">
                 <a
                   href="/"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
@@ -334,6 +342,7 @@ export function Header() {
                 </div>
               </nav>
             </div>
+            </>
           )}
         </div>
       </header>

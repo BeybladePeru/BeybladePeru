@@ -22,6 +22,7 @@ export default function AdminLayout({
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
     async function checkAdminAccess() {
@@ -94,12 +95,46 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex">
-      {/* Sidebar */}
-      <AdminSidebar user={user} />
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-slate-900 border border-blue-600/30 rounded text-white hover:bg-slate-800 transition-colors"
+        aria-label="Toggle sidebar"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-6 h-6"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 6h16M4 12h16M4 18h16"
+          />
+        </svg>
+      </button>
 
-      {/* Contenido principal */}
-      <main className="flex-1 overflow-auto">
-        {children}
+      {/* Backdrop para mobile */}
+      {isSidebarOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/70 z-30"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar - Desktop: siempre visible, Mobile: overlay con toggle */}
+      <div className={`${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-40 transition-transform duration-300`}>
+        <AdminSidebar user={user} onCloseMobile={() => setIsSidebarOpen(false)} />
+      </div>
+
+      {/* Contenido principal - Con padding en móvil para el botón hamburguesa */}
+      <main className="flex-1 w-full min-h-screen overflow-x-hidden overflow-y-auto">
+        <div className="pt-16 lg:pt-0">
+          {children}
+        </div>
       </main>
     </div>
   );

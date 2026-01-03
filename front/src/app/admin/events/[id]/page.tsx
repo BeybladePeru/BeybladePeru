@@ -174,7 +174,7 @@ export default function EventManagementPage() {
 
   if (isLoading) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <div className="text-center py-12 text-gray-400">Cargando...</div>
       </div>
     );
@@ -182,7 +182,7 @@ export default function EventManagementPage() {
 
   if (!event) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <div className="text-center py-12">
           <Trophy className="w-16 h-16 text-blue-400/30 mx-auto mb-4" />
           <p className="text-gray-400 mb-4">Evento no encontrado</p>
@@ -201,7 +201,7 @@ export default function EventManagementPage() {
   const counts = getCounts();
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       {/* Header */}
       <button
         onClick={() => router.push("/admin/events")}
@@ -213,7 +213,7 @@ export default function EventManagementPage() {
 
       <div className="mb-8 flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
             <Trophy className="w-8 h-8 text-blue-400" />
             {event.name}
           </h1>
@@ -311,7 +311,8 @@ export default function EventManagementPage() {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-2 mb-6 border-b border-blue-600/20">
+          <div className="overflow-x-auto">
+            <div className="flex gap-2 mb-6 border-b border-blue-600/20 min-w-max">
             <button
               onClick={() => setActiveTab("PENDING")}
               className={`px-6 py-3 font-medium transition-colors relative ${
@@ -366,7 +367,8 @@ export default function EventManagementPage() {
             )}
           </span>
         </button>
-      </div>
+            </div>
+          </div>
 
       {/* Lista de solicitudes */}
       {filteredRegistrations.length === 0 ? (
@@ -377,7 +379,8 @@ export default function EventManagementPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="overflow-x-auto">
+          <div className="grid gap-4 min-w-[600px]">
           {filteredRegistrations.map((registration) => (
             <div
               key={registration.id}
@@ -454,6 +457,7 @@ export default function EventManagementPage() {
               </div>
             </div>
           ))}
+        </div>
         </div>
       )}
         </>

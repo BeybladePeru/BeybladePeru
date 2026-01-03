@@ -194,7 +194,7 @@ export default function ManageRankingPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       {/* Header con navegación */}
       <div className="mb-8">
         <button
@@ -205,9 +205,9 @@ export default function ManageRankingPage() {
           Volver a Rankings
         </button>
         
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div className="flex-1">
+            <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 flex items-center gap-3">
               <Trophy className="w-8 h-8 text-blue-400" />
               {ranking.name}
             </h1>
@@ -219,6 +219,7 @@ export default function ManageRankingPage() {
             onClick={() => setShowAddModal(true)}
             icon={Plus}
             size="lg"
+            className="w-full md:w-auto"
           >
             Agregar Participante
           </Button>
@@ -241,7 +242,8 @@ export default function ManageRankingPage() {
           </button>
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="md:grid md:gap-3 overflow-x-auto md:overflow-x-visible">
+          <div className="grid gap-3 min-w-[600px] md:min-w-0">
           {filteredParticipants.map((participant, index) => (
             <div
               key={participant.userId}
@@ -310,6 +312,7 @@ export default function ManageRankingPage() {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 
