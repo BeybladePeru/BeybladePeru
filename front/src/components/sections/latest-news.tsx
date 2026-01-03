@@ -21,6 +21,7 @@ export function LatestNews() {
   const [news, setNews] = useState<News[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
 
   useEffect(() => {
     loadNews();
@@ -100,10 +101,10 @@ export function LatestNews() {
 
   if (news.length === 0) {
     return (
-      <section className="container mx-auto px-4 py-20">
-        <div className="text-center mb-12">
-          <h2 className="text-white text-4xl font-bold mb-4">Últimas Noticias</h2>
-          <p className="text-gray-300 text-lg">
+      <section className="container mx-auto px-4 py-12 md:py-20">
+        <div className="text-center mb-8 md:mb-12">
+          <h2 className="text-white text-2xl md:text-4xl font-bold mb-4">Últimas Noticias</h2>
+          <p className="text-gray-300 text-base md:text-lg">
             Mantente al día con las novedades de la comunidad
           </p>
         </div>
@@ -119,18 +120,32 @@ export function LatestNews() {
 
   const hasMultipleNews = news.length > 1;
 
+  /**
+   * Abre la imagen en tamaño completo
+   */
+  const openFullscreen = (imageUrl: string) => {
+    setFullscreenImage(imageUrl);
+  };
+
+  /**
+   * Cierra la vista de imagen completa
+   */
+  const closeFullscreen = () => {
+    setFullscreenImage(null);
+  };
+
   return (
-    <section className="container mx-auto px-4 py-20">
-      <div className="text-center mb-12">
-        <h2 className="text-white text-4xl font-bold mb-4">Últimas Noticias</h2>
-        <p className="text-gray-300 text-lg">
+    <section className="container mx-auto px-4 py-12 md:py-20">
+      <div className="text-center mb-8 md:mb-12">
+        <h2 className="text-white text-2xl md:text-4xl font-bold mb-4">Últimas Noticias</h2>
+        <p className="text-gray-300 text-base md:text-lg">
           Mantente al día con las novedades de la comunidad
         </p>
       </div>
 
       <div className="max-w-7xl mx-auto">
         {/* Carrusel tipo ruleta */}
-        <div className="relative h-[600px] flex items-center justify-center overflow-hidden">
+        <div className="relative h-[400px] md:h-[600px] flex items-center justify-center overflow-hidden">
           {news.map((item, index) => {
             // Calcular posición relativa al índice actual
             let position = index - currentIndex;
@@ -166,7 +181,8 @@ export function LatestNews() {
                 <img
                   src={item.coverUrl!}
                   alt={`Noticia ${index + 1}`}
-                  className="max-h-[600px] w-auto max-w-[800px] object-contain rounded-lg shadow-2xl"
+                  onClick={() => isCenter && openFullscreen(item.coverUrl!)}
+                  className="max-h-[400px] md:max-h-[600px] w-auto max-w-[90vw] md:max-w-[800px] object-contain rounded-lg shadow-2xl cursor-pointer hover:opacity-90 transition-opacity"
                   style={{ display: "block" }}
                 />
               </div>
@@ -213,6 +229,41 @@ export function LatestNews() {
           )}
         </div>
       </div>
+
+      {/* Modal de imagen completa */}
+      {fullscreenImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4"
+          onClick={closeFullscreen}
+        >
+          <button
+            onClick={closeFullscreen}
+            className="absolute top-4 right-4 p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-all"
+            aria-label="Cerrar"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="w-6 h-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+          <img
+            src={fullscreenImage}
+            alt="Vista completa"
+            className="max-w-full max-h-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </section>
   );
 }

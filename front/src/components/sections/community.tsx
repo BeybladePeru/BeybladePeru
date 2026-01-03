@@ -10,19 +10,19 @@ import { socialPlatforms, collaborators } from "@/lib/data/community";
 
 export function Community() {
   return (
-    <section id="community" className="container mx-auto px-4 py-20">
-      <div className="text-center mb-12">
-        <h2 className="text-white text-4xl font-bold mb-4">Únete a nosotros</h2>
-        <p className="text-gray-300 text-lg">Conéctate con bladers de todo el mundo</p>
+    <section id="community" className="container mx-auto px-4 py-12 md:py-20">
+      <div className="text-center mb-8 md:mb-12">
+        <h2 className="text-white text-2xl md:text-4xl font-bold mb-4">Únete a nosotros</h2>
+        <p className="text-gray-300 text-base md:text-lg">Conéctate con bladers de todo el mundo</p>
       </div>
 
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-center mb-8">
+        <div className="flex justify-center mb-6 md:mb-8">
           <div className="bg-white rounded p-1 flex items-center justify-center">
             <img
               src="/oficial.svg"
               alt="Logo Beyblade Peru"
-              className="w-80 h-80 object-contain"
+              className="w-48 h-48 md:w-80 md:h-80 object-contain"
             />
           </div>
         </div>
@@ -49,9 +49,9 @@ export function Community() {
           })}
         </div>
 
-        <div className="text-center mb-8">
-          <h3 className="text-white text-3xl font-bold mb-2">Colaboradores</h3>
-          <p className="text-gray-300 text-lg">Esto es posible gracias a ellos</p>
+        <div className="text-center mb-6 md:mb-8">
+          <h3 className="text-white text-xl md:text-3xl font-bold mb-2">Colaboradores</h3>
+          <p className="text-gray-300 text-base md:text-lg">Esto es posible gracias a ellos</p>
         </div>
 
         {(() => {
@@ -96,7 +96,7 @@ export function Community() {
                 })}
               </div>
               {remainder > 0 && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
                     {(() => {
                       const leftBlanks = Math.floor((cols - remainder) / 2);
                       const rightBlanks = cols - remainder - leftBlanks;
