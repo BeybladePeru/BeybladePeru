@@ -114,9 +114,17 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
     // Verificar si el email está verificado
     if (!user.emailVerified) {
+      // Generar nuevo código de verificación y reenviarlo
+      try {
+        const verificationToken = await createVerificationToken(user.id, "EMAIL_VERIFICATION");
+        await sendVerificationCode(user.email, verificationToken.code);
+      } catch (emailError: any) {
+        console.error('[LOGIN] Error al reenviar código:', emailError);
+      }
+      
       return res.status(403).json({
         success: false,
-        error: "Email no verificado",
+        error: "Email no verificado. Te hemos enviado un nuevo código de verificación.",
         requiresVerification: true,
         userId: user.id,
       });

@@ -39,7 +39,8 @@ export function useAuth(): UseAuthResult {
     } catch (err: any) {
       // Si el error es 403 y requiere verificación, lanzar con info adicional
       if (err.response?.status === 403 && err.response?.data?.requiresVerification) {
-        setError("Debes verificar tu email antes de iniciar sesión");
+        const errorMessage = err.response?.data?.error || "Debes verificar tu email antes de iniciar sesión";
+        setError(errorMessage);
         const verificationError: any = new Error("Email no verificado");
         verificationError.requiresVerification = true;
         verificationError.userId = err.response.data.userId;

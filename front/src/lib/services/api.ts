@@ -36,19 +36,10 @@ api.interceptors.response.use(
     const isAuthEndpoint = error.config?.url?.includes("/auth/login") || 
                           error.config?.url?.includes("/auth/register");
     
-    // Si es error 403 con requiresVerification, redirigir a verify-email
-    if (error.response?.status === 403 && error.response?.data?.requiresVerification) {
-      if (typeof window !== "undefined") {
-        const userId = error.response.data.userId;
-        localStorage.removeItem("auth_token");
-        window.location.href = `/verify-email?userId=${userId}`;
-      }
-      return Promise.reject(error);
-    }
-    
-    // Si es 403 pero NO es por verificación, es por permisos - NO cerrar sesión
+    // Si es 403, puede ser por falta de permisos o email no verificado
+    // El manejo específico de requiresVerification se hace en useAuth/login-modal
+    // Solo rechazar el error aquí para que lo manejen los componentes
     if (error.response?.status === 403) {
-      // Solo rechazar el error, no redirigir
       return Promise.reject(error);
     }
     
