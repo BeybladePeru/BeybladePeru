@@ -243,7 +243,7 @@ export default function DashboardPage() {
               </button>
 
               <button
-                onClick={() => router.push('/settings')}
+                onClick={openEdit}
                 className="p-4 bg-blue-500/10 border border-blue-500/50 rounded hover:bg-blue-500/20 transition-colors text-left"
               >
                 <h3 className="text-blue-400 font-semibold mb-1">Configuración</h3>
