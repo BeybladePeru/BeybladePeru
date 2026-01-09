@@ -16,6 +16,7 @@ interface UserProfile {
 export function Header() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isGeneracionesOpen, setIsGeneracionesOpen] = useState(false);
+  const [isReglamentoOpen, setIsReglamentoOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAuth, setIsAuth] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -95,12 +96,52 @@ export function Header() {
               >
                 Inicio
               </a>
-              <a
-                href="/#como-se-juega"
-                className="text-gray-300 hover:text-blue-400 transition-colors"
+              <div
+                className="relative"
+                onMouseEnter={() => setIsReglamentoOpen(true)}
+                onMouseLeave={() => setIsReglamentoOpen(false)}
               >
-                ¿Cómo se juega?
-              </a>
+                <a
+                  href="/reglamento"
+                  className="text-gray-300 hover:text-blue-400 transition-colors flex items-center gap-1"
+                >
+                  Reglamento
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${isReglamentoOpen ? "rotate-180" : ""
+                      }`}
+                  />
+                </a>
+                {isReglamentoOpen && (
+                  <div className="absolute top-full left-0 pt-2">
+                    <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
+                      <a
+                        href="/reglamento/estandar"
+                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
+                      >
+                        Estándar
+                      </a>
+                      <a
+                        href="/reglamento/equipos"
+                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
+                      >
+                        Equipos
+                      </a>
+                      <a
+                        href="/reglamento/no-meta"
+                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
+                      >
+                        No Meta
+                      </a>
+                      <a
+                        href="/reglamento/full-attack"
+                        className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
+                      >
+                        Full Attack
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
               <div
                 className="relative"
                 onMouseEnter={() => setIsGeneracionesOpen(true)}
@@ -206,13 +247,59 @@ export function Header() {
                 >
                   Inicio
                 </a>
-                <a
-                  href="/#como-se-juega"
-                  className="text-gray-300 hover:text-blue-400 transition-colors py-2"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  ¿Cómo se juega?
-                </a>
+                
+                {/* Mobile Reglamento Dropdown */}
+                <div>
+                  <button
+                    onClick={() => setIsReglamentoOpen(!isReglamentoOpen)}
+                    className="text-gray-300 hover:text-blue-400 transition-colors flex items-center gap-2 py-2 w-full"
+                  >
+                    Reglamento
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${isReglamentoOpen ? "rotate-180" : ""
+                        }`}
+                    />
+                  </button>
+                  {isReglamentoOpen && (
+                    <div className="ml-4 mt-2 space-y-2">
+                      <a
+                        href="/reglamento"
+                        className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        General
+                      </a>
+                      <a
+                        href="/reglamento/estandar"
+                        className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        Estándar
+                      </a>
+                      <a
+                        href="/reglamento/equipos"
+                        className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        Equipos
+                      </a>
+                      <a
+                        href="/reglamento/no-meta"
+                        className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        No Meta
+                      </a>
+                      <a
+                        href="/reglamento/full-attack"
+                        className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        Full Attack
+                      </a>
+                    </div>
+                  )}
+                </div>
                 
                 {/* Mobile Generaciones Dropdown */}
                 <div>
