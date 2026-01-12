@@ -178,7 +178,7 @@ export default function RankingPage() {
                 : THEME_CLASSES.BUTTON_TAB_INACTIVE
             )}
           >
-            Ranking de Comunidades
+            Ranking por Formato
           </button>
         </div>
 
