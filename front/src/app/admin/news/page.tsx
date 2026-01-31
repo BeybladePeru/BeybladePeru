@@ -1,19 +1,20 @@
 /**
- * Página de administración de noticias
+ * Página de administración de noticias con reordenamiento drag-and-drop
  * 
  * Permite al admin:
  * - Ver todas las noticias
  * - Subir nuevas imágenes
  * - Eliminar noticias existentes
+ * - Reordenar noticias arrastrando (drag-and-drop)
  * 
- * Mantiene el estilo visual del panel admin
+ * El orden se guarda automáticamente actualizando los timestamps
  */
 
 "use client";
 
 import { useEffect, useState } from "react";
-import { Image as ImageIcon, Plus, Trash2, Calendar, Eye } from "lucide-react";
-import { getAllNews, createNews, deleteNews, type News } from "@/lib/services/news";
+import { Image as ImageIcon, Plus, Trash2, Calendar, Eye, GripVertical } from "lucide-react";
+import { getAllNews, createNews, deleteNews, reorderNews, type News } from "@/lib/services/news";
 import { NewsImageUpload } from "@/components/admin/NewsImageUpload";
 import { notify } from "@/lib/services/notification.service";
 
@@ -22,6 +23,10 @@ export default function NewsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>("");
+  
+  // Estado para drag-and-drop
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [draggedOverIndex, setDraggedOverIndex] = useState<number | null>(null);
 
   useEffect(() => {
     loadNews();
@@ -101,6 +106,77 @@ export default function NewsPage() {
     }).format(date);
   };
 
+  /**
+   * Inicia el arrastre de una noticia
+   */
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  /**
+   * Maneja cuando se arrastra sobre otra noticia
+   */
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === index) return;
+    setDraggedOverIndex(index);
+  };
+
+  /**
+   * Limpia el estado cuando se sale del área de arrastre
+   */
+  const handleDragLeave = () => {
+    setDraggedOverIndex(null);
+  };
+
+  /**
+   * Limpia el estado cuando termina el arrastre (sin importar donde)
+   */
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDraggedOverIndex(null);
+  };
+
+  /**
+   * Finaliza el arrastre y reordena las noticias
+   */
+  const handleDrop = async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDraggedOverIndex(null);
+      return;
+    }
+
+    // Crear una copia del array para reordenar
+    const newOrder = [...news];
+    const draggedItem = newOrder[draggedIndex];
+    
+    // Remover el item de su posición original
+    newOrder.splice(draggedIndex, 1);
+    
+    // Insertar en la nueva posición
+    newOrder.splice(dropIndex, 0, draggedItem);
+    
+    // Actualizar el estado localmente para feedback inmediato
+    setNews(newOrder);
+    setDraggedIndex(null);
+    setDraggedOverIndex(null);
+
+    // Enviar el nuevo orden al servidor
+    try {
+      const orderedIds = newOrder.map(item => item.id);
+      await reorderNews(orderedIds);
+      notify.success("Orden actualizado correctamente");
+    } catch (error) {
+      console.error("Error reordenando noticias:", error);
+      notify.error("Error al actualizar el orden");
+      await loadNews();
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="p-4 md:p-8">
@@ -121,7 +197,7 @@ export default function NewsPage() {
           Gestión de Noticias
         </h1>
         <p className="text-gray-400">
-          Administra las imágenes del carrusel de últimas noticias
+          Arrastra las noticias para cambiar su orden en el carrusel
         </p>
       </div>
 
@@ -155,11 +231,35 @@ export default function NewsPage() {
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {news.map((item) => (
+          {news.map((item, index) => (
             <div
               key={item.id}
-              className="bg-slate-900 border border-blue-600/30 rounded-lg overflow-hidden hover:border-blue-400/50 transition-all group"
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(e, index)}
+              onDragEnd={handleDragEnd}
+              className={`
+                bg-slate-900 border rounded-lg overflow-hidden transition-all group cursor-move
+                ${draggedIndex === index ? 'opacity-40 scale-95' : 'opacity-100'}
+                ${draggedOverIndex === index ? 'border-blue-400 shadow-lg shadow-blue-500/20' : 'border-blue-600/30'}
+                hover:border-blue-400/50
+              `}
             >
+              {/* Indicador de drag */}
+              <div className="bg-slate-800 px-3 py-2 flex items-center justify-between border-b border-blue-600/20">
+                <div className="flex items-center gap-2 text-blue-400 text-sm">
+                  <GripVertical className="w-4 h-4" />
+                  <span>Posición {index + 1}</span>
+                </div>
+                {index === 0 && (
+                  <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-1 rounded">
+                    Primera
+                  </span>
+                )}
+              </div>
+
               {/* Imagen */}
               <div className="relative aspect-video bg-slate-800">
                 {item.coverUrl ? (
@@ -207,6 +307,16 @@ export default function NewsPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Ayuda */}
+      {news.length > 0 && (
+        <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+          <p className="text-sm text-gray-300">
+            <strong className="text-blue-300">Tip:</strong> Arrastra las noticias para cambiar su orden. 
+            La primera noticia será la que se muestre primero en el carrusel de inicio.
+          </p>
         </div>
       )}
 

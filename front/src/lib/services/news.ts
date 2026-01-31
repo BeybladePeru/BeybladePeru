@@ -111,3 +111,13 @@ export async function updateNews(id: number, data: UpdateNewsData): Promise<News
 export async function deleteNews(id: number): Promise<void> {
   await api.delete(`/api/news/${id}`);
 }
+
+/**
+ * Reordena las noticias según un array de IDs (solo admin)
+ * El primer ID en el array será el que se muestre primero
+ * 
+ * @param orderedIds - Array de IDs en el orden deseado
+ */
+export async function reorderNews(orderedIds: number[]): Promise<void> {
+  await api.post("/api/news/reorder", { orderedIds });
+}
