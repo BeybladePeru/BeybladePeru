@@ -19,6 +19,7 @@ import {
   updateNews,
   deleteNews,
   countPublishedNews,
+  reorderNews,
 } from "../../database/src/services/news.service";
 
 /**
@@ -180,6 +181,44 @@ export async function remove(req: Request, res: Response, next: NextFunction) {
     res.status(200).json({
       success: true,
       message: "Noticia eliminada exitosamente",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Reordena las noticias según un array de IDs
+ * POST /api/news/reorder
+ * Solo admin
+ * 
+ * Body: { orderedIds: [3, 1, 5, 2, 4] }
+ * El primer ID será el que se muestre primero en el carrusel
+ */
+export async function reorder(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { orderedIds } = req.body;
+
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Se requiere un array de IDs",
+      });
+    }
+
+    // Validar que todos sean números
+    if (!orderedIds.every((id) => typeof id === "number")) {
+      return res.status(400).json({
+        success: false,
+        message: "Todos los IDs deben ser números",
+      });
+    }
+
+    await reorderNews(orderedIds);
+
+    res.status(200).json({
+      success: true,
+      message: "Orden actualizado exitosamente",
     });
   } catch (error) {
     next(error);

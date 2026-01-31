@@ -171,3 +171,43 @@ export async function countPublishedNews(): Promise<number> {
     },
   });
 }
+
+/**
+ * Reordena las noticias actualizando sus timestamps de createdAt
+ * El primer ID en el array será el que tenga el createdAt más reciente
+ * 
+ * Esta solución usa el campo existente createdAt sin necesidad de migrar la BD.
+ * Al actualizar los timestamps, el ordenamiento natural por createdAt DESC
+ * reflejará el orden personalizado del admin.
+ * 
+ * @param orderedIds - Array de IDs en el orden deseado (primero = más visible)
+ */
+export async function reorderNews(orderedIds: number[]): Promise<void> {
+  // Validar que los IDs existan
+  const existingNews = await prisma.news.findMany({
+    where: {
+      id: { in: orderedIds },
+    },
+    select: { id: true },
+  });
+
+  if (existingNews.length !== orderedIds.length) {
+    throw new Error('Algunos IDs de noticias no existen');
+  }
+
+  // Obtener timestamp base (ahora)
+  const baseTimestamp = new Date();
+  
+  // Actualizar createdAt en una transacción
+  // El primer elemento tendrá el timestamp más reciente
+  await prisma.$transaction(
+    orderedIds.map((newsId, index) => {
+      // Restar segundos para crear orden: primer item = más reciente
+      const newTimestamp = new Date(baseTimestamp.getTime() - (index * 1000));
+      return prisma.news.update({
+        where: { id: newsId },
+        data: { createdAt: newTimestamp },
+      });
+    })
+  );
+}

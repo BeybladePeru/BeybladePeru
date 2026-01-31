@@ -13,6 +13,7 @@ import {
   getById,
   update,
   remove,
+  reorder,
 } from "../controllers/news.controller";
 import { requireAuth, requireAdmin } from "../middlewares/auth.middleware";
 
@@ -66,5 +67,13 @@ router.put("/:id", requireAuth, requireAdmin, update);
  * Solo admin
  */
 router.delete("/:id", requireAuth, requireAdmin, remove);
+
+/**
+ * POST /api/news/reorder
+ * Reordena las noticias según un array de IDs
+ * Body: { orderedIds: [3, 1, 5, 2] }
+ * Solo admin
+ */
+router.post("/reorder", requireAuth, requireAdmin, reorder);
 
 export default router;
