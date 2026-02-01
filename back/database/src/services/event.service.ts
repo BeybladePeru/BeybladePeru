@@ -81,23 +81,6 @@ export function calculateEventStatus(eventDate: Date): EventStatus {
 }
 
 /**
- * Aplica el status calculado automáticamente si el evento tiene status null
- */
-function applyAutomaticStatus<T extends { status: EventStatus | null; date: Date }>(event: T): T {
-  return {
-    ...event,
-    status: event.status === null ? calculateEventStatus(event.date) : event.status,
-  };
-}
-
-/**
- * Aplica el status automático a un array de eventos
- */
-function applyAutomaticStatusToEvents<T extends { status: EventStatus | null; date: Date }>(events: T[]): T[] {
-  return events.map(applyAutomaticStatus);
-}
-
-/**
  * Crea un nuevo evento
  */
 export async function createEvent(data: CreateEventInput) {
@@ -112,7 +95,9 @@ export async function createEvent(data: CreateEventInput) {
     counter++;
   }
   
-  // Al crear, el status siempre es null (automático basado en fecha)
+  // Calcular status automático basado en la fecha
+  const calculatedStatus = calculateEventStatus(eventDate);
+  
   const event = await prisma.event.create({
     data: {
       name: data.name,
@@ -122,7 +107,7 @@ export async function createEvent(data: CreateEventInput) {
       location: data.location,
       category: data.category,
       imageUrl: data.imageUrl,
-      status: null, // Siempre null al crear (automático)
+      status: calculatedStatus, // Guardar status calculado automáticamente
       customRankingId: data.customRankingId, // Asociar a comunidad si se proporciona
       contactUrl: data.contactUrl, // URL de contacto para eventos externos
     },
@@ -144,7 +129,6 @@ export async function createEvent(data: CreateEventInput) {
     },
   });
 
-  // NO aplicar status automático - retornar null para que el frontend sepa que es automático
   return event;
 }
 
@@ -181,8 +165,7 @@ export async function getAllEvents(includeCompleted = true) {
     orderBy: { date: "asc" },
   });
 
-  // Aplicar status automático donde sea null
-  return applyAutomaticStatusToEvents(events);
+  return events;
 }
 
 /**
@@ -211,8 +194,7 @@ export async function getEventBySlug(slug: string) {
 
   if (!event) return null;
   
-  // Aplicar status automático si es null
-  return applyAutomaticStatus(event);
+  return event;
 }
 
 /**
@@ -279,11 +261,10 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
 
   const updateData: any = { ...data };
   
-  // Si status es undefined o null (automático), NO actualizar el campo status
-  // Se dejará como null en la BD y se calculará automáticamente al consultar
+  // Si status es undefined o null, calcular automáticamente basado en la fecha
   if (data.status === undefined || data.status === null) {
-    delete updateData.status; // No actualizar el campo status
-    updateData.status = null; // Guardar como null para indicar que es automático
+    const eventDate = data.date ? new Date(data.date) : originalEvent.date;
+    updateData.status = calculateEventStatus(eventDate);
   }
   
   const event = await prisma.event.update({
@@ -628,8 +609,7 @@ export async function getEventByIdWithDetails(id: number) {
   
   if (!event) return null;
   
-  // Aplicar status automático si es null
-  return applyAutomaticStatus(event);
+  return event;
 }
 
 /**
@@ -844,6 +824,6 @@ export async function finishEvent(eventId: number) {
     data: { status: EventStatus.COMPLETED },
   });
 
-  return applyAutomaticStatus(updatedEvent);
+  return updatedEvent;
 }
 
