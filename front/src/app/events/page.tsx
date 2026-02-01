@@ -29,6 +29,8 @@ export default function EventsPage() {
   const loadEvents = async () => {
     try {
       const data = await getEvents(true);
+      console.log("Eventos cargados:", data);
+      console.log("Primer evento contactUrl:", data[0]?.contactUrl);
       setEvents(data);
     } catch (error) {
       console.error("Error cargando eventos:", error);
@@ -41,7 +43,7 @@ export default function EventsPage() {
     let filtered = events;
 
     if (statusFilter !== "all") {
-      filtered = filtered.filter((e) => e.status === statusFilter);
+      filtered = filtered.filter((e) => getEventStatus(e) === statusFilter);
     }
 
     if (searchQuery.trim()) {
@@ -55,6 +57,69 @@ export default function EventsPage() {
 
     setFilteredEvents(filtered);
   };
+
+  // Separar eventos próximos y en curso por tipo
+  const activeEvents = filteredEvents.filter((e) => {
+    const status = getEventStatus(e);
+    return status === "UPCOMING" || status === "ONGOING";
+  });
+  const fpbEvents = activeEvents.filter((e) => !e.contactUrl);
+  const communityEvents = activeEvents.filter((e) => e.contactUrl);
+  const completedEvents = filteredEvents.filter((e) => getEventStatus(e) === "COMPLETED");
+
+  // Determinar si mostrar secciones separadas
+  const showSeparateSections = (statusFilter === "all" || statusFilter === "UPCOMING" || statusFilter === "ONGOING") && !searchQuery.trim();
+
+  // Componente reutilizable para tarjeta de evento
+  const EventCard = ({ event }: { event: Event }) => (
+    <div
+      onClick={() => router.push(`/events/${event.slug}`)}
+      className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded hover:border-blue-400/40 transition-all hover:transform hover:scale-105 cursor-pointer overflow-hidden"
+    >
+      <div className="p-6">
+        <div className="flex justify-between items-start mb-4">
+          <h3 className="text-white text-xl font-semibold flex-1 pr-2">
+            {event.name}
+          </h3>
+          <span
+            className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}
+          >
+            {statusLabels[getEventStatus(event)]}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-gray-300 text-sm">
+            <Calendar className="w-4 h-4 text-blue-400 flex-shrink-0" />
+            <span className="line-clamp-1">{formatEventDate(event.date)}</span>
+          </div>
+
+          {event.location && (
+            <div className="flex items-center gap-2 text-gray-300 text-sm">
+              <MapPin className="w-4 h-4 text-blue-400 flex-shrink-0" />
+              <span className="line-clamp-1">{event.location}</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 text-gray-300 text-sm">
+            <Trophy className="w-4 h-4 text-blue-400 flex-shrink-0" />
+            <span>{categoryLabels[event.category]}</span>
+          </div>
+        </div>
+
+        <button
+          className={`w-full mt-6 py-2 rounded transition-colors ${
+            getEventStatus(event) === "COMPLETED"
+              ? "bg-gray-700 text-gray-400 cursor-not-allowed"
+              : "bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white"
+          }`}
+          disabled={getEventStatus(event) === "COMPLETED"}
+        >
+          {getEventStatus(event) === "COMPLETED" ? "Evento Finalizado" : "Ver Detalles"}
+        </button>
+      </div>
+    </div>
+  );
 
   if (isLoading) {
     return (
@@ -124,60 +189,57 @@ export default function EventsPage() {
                 : "No hay eventos disponibles"}
             </p>
           </div>
+        ) : showSeparateSections ? (
+          <div className="max-w-7xl mx-auto space-y-12">
+            {/* Sección: Eventos FPB */}
+            {fpbEvents.length > 0 && (
+              <div>
+                <h2 className="text-white text-3xl font-bold mb-6 flex items-center gap-3">
+                  <Trophy className="w-8 h-8 text-blue-400" />
+                  Eventos FPB
+                </h2>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {fpbEvents.map((event) => (
+                    <EventCard key={event.id} event={event} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sección: Eventos de otras comunidades */}
+            {communityEvents.length > 0 && (
+              <div>
+                <h2 className="text-white text-3xl font-bold mb-6 flex items-center gap-3">
+                  <Users className="w-8 h-8 text-blue-400" />
+                  Eventos de otras comunidades
+                </h2>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {communityEvents.map((event) => (
+                    <EventCard key={event.id} event={event} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sección: Eventos completados (si está en filtro "all") */}
+            {statusFilter === "all" && completedEvents.length > 0 && (
+              <div>
+                <h2 className="text-white text-3xl font-bold mb-6 flex items-center gap-3">
+                  <Clock className="w-8 h-8 text-gray-400" />
+                  Eventos Finalizados
+                </h2>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {completedEvents.map((event) => (
+                    <EventCard key={event.id} event={event} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
             {filteredEvents.map((event) => (
-              <div
-                key={event.id}
-                onClick={() => router.push(`/events/${event.slug}`)}
-                className="bg-slate-900/50 backdrop-blur-sm border border-blue-600/20 rounded hover:border-blue-400/40 transition-all hover:transform hover:scale-105 cursor-pointer overflow-hidden"
-              >
-                <div className="p-6">
-                  {/* Header con título y estado */}
-                  <div className="flex justify-between items-start mb-4">
-                    <h3 className="text-white text-xl font-semibold flex-1 pr-2">
-                      {event.name}
-                    </h3>
-                    <span
-                      className={`px-3 py-1 text-sm rounded border ${getEventStatusColor(getEventStatus(event))}`}
-                    >
-                      {statusLabels[getEventStatus(event)]}
-                    </span>
-                  </div>
-
-                  {/* Información del evento */}
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-gray-300 text-sm">
-                      <Calendar className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                      <span className="line-clamp-1">{formatEventDate(event.date)}</span>
-                    </div>
-
-                    {event.location && (
-                      <div className="flex items-center gap-2 text-gray-300 text-sm">
-                        <MapPin className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                        <span className="line-clamp-1">{event.location}</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 text-gray-300 text-sm">
-                      <Trophy className="w-4 h-4 text-blue-400 flex-shrink-0" />
-                      <span>{categoryLabels[event.category]}</span>
-                    </div>
-                  </div>
-
-                  {/* Botón de acción */}
-                  <button
-                    className={`w-full mt-6 py-2 rounded transition-colors ${
-                      getEventStatus(event) === "COMPLETED"
-                        ? "bg-gray-700 text-gray-400 cursor-not-allowed"
-                        : "bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white"
-                    }`}
-                    disabled={getEventStatus(event) === "COMPLETED"}
-                  >
-                    {getEventStatus(event) === "COMPLETED" ? "Evento Finalizado" : "Ver Detalles"}
-                  </button>
-                </div>
-              </div>
+              <EventCard key={event.id} event={event} />
             ))}
           </div>
         )}

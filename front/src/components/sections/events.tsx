@@ -33,7 +33,7 @@ export function Events() {
   const loadUpcomingEvents = async () => {
     try {
       const allEvents = await getEvents(false);
-      const upcoming = getUpcomingEvents(allEvents, 3, false);
+      const upcoming = getUpcomingEvents(allEvents, 6, false); // Aumentar a 6 para tener suficientes
       setUpcomingEvents(upcoming);
     } catch (error) {
       console.error("Error cargando eventos próximos:", error);
@@ -41,6 +41,10 @@ export function Events() {
       setIsLoading(false);
     }
   };
+
+  // Separar eventos por tipo y limitar a 3 cada uno
+  const fpbEvents = upcomingEvents.filter(e => !e.contactUrl).slice(0, 3);
+  const communityEvents = upcomingEvents.filter(e => e.contactUrl).slice(0, 3);
 
   if (isLoading) {
     return (
@@ -76,15 +80,46 @@ export function Events() {
           </p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-          {upcomingEvents.map((event) => (
-            <EventCard
-              key={event.id}
-              event={event}
-              onClick={() => router.push(`/events/${event.slug}`)}
-              showRegistrationCount={true}
-            />
-          ))}
+        <div className="space-y-12 max-w-7xl mx-auto">
+          {/* Sección: Eventos FPB */}
+          {fpbEvents.length > 0 && (
+            <div>
+              <h3 className="text-white text-2xl font-bold mb-6 flex items-center gap-3">
+                <Trophy className="w-6 h-6 text-blue-400" />
+                Eventos FPB
+              </h3>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {fpbEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onClick={() => router.push(`/events/${event.slug}`)}
+                    showRegistrationCount={true}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sección: Eventos de otras comunidades */}
+          {communityEvents.length > 0 && (
+            <div>
+              <h3 className="text-white text-2xl font-bold mb-6 flex items-center gap-3">
+                <Trophy className="w-6 h-6 text-blue-400" />
+                Eventos de otras comunidades
+              </h3>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {communityEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onClick={() => router.push(`/events/${event.slug}`)}
+                    showRegistrationCount={true}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
