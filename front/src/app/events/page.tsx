@@ -29,8 +29,6 @@ export default function EventsPage() {
   const loadEvents = async () => {
     try {
       const data = await getEvents(true);
-      console.log("Eventos cargados:", data);
-      console.log("Primer evento contactUrl:", data[0]?.contactUrl);
       setEvents(data);
     } catch (error) {
       console.error("Error cargando eventos:", error);

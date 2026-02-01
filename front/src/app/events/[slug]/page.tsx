@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Calendar, MapPin, Users, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
+import { Calendar, MapPin, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
 import { Header } from "@/components/sections/header";
 import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
@@ -229,16 +229,6 @@ export default function EventDetailPage() {
                     <p className="text-white">{categoryLabels[event.category]}</p>
                   </div>
                 </div>
-
-                {event._count && (
-                  <div className="flex items-start gap-3">
-                    <Users className="w-5 h-5 text-blue-400 flex-shrink-0 mt-1" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Participantes</p>
-                      <p className="text-white">{event._count.registrations} registrados</p>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 
