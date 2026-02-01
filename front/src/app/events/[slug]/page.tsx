@@ -242,7 +242,7 @@ export default function EventDetailPage() {
               </div>
             </div>
 
-            {/* Botón de unirse */}
+            {/* Botón de unirse o contacto */}
             {canJoin && (
               <div>
                 {error && (
@@ -251,25 +251,49 @@ export default function EventDetailPage() {
                   </div>
                 )}
 
-                <button
-                  onClick={handleJoinEvent}
-                  disabled={isJoining}
-                  className="w-full md:w-auto bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-8 py-3 rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isJoining ? "Enviando solicitud..." : "Solicitar Unirme"}
-                </button>
+                {event.customRankingId && event.contactUrl ? (
+                  <a
+                    href={event.contactUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block w-full md:w-auto bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-8 py-3 rounded transition-all text-center"
+                  >
+                    Contactar al Administrador
+                  </a>
+                ) : (
+                  <button
+                    onClick={handleJoinEvent}
+                    disabled={isJoining}
+                    className="w-full md:w-auto bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-8 py-3 rounded transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isJoining ? "Enviando solicitud..." : "Solicitar Unirme"}
+                  </button>
+                )}
               </div>
             )}
 
             {!isAuthenticated && event.status !== "COMPLETED" && (
               <div className="bg-blue-500/10 border border-blue-500/30 text-blue-300 px-4 py-3 rounded">
-                <button
-                  onClick={() => router.push("/")}
-                  className="text-blue-400 hover:text-blue-300 underline"
-                >
-                  Inicia sesión
-                </button>{" "}
-                para solicitar unirte a este evento
+                {event.customRankingId && event.contactUrl ? (
+                  <a
+                    href={event.contactUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-400 hover:text-blue-300 underline"
+                  >
+                    Contactar al administrador
+                  </a>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => router.push("/")}
+                      className="text-blue-400 hover:text-blue-300 underline"
+                    >
+                      Inicia sesión
+                    </button>{" "}
+                    para solicitar unirte a este evento
+                  </>
+                )}
               </div>
             )}
 

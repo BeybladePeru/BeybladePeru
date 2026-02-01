@@ -16,6 +16,7 @@ export interface Event {
   category: EventCategory;
   imageUrl?: string;
   status: EventStatus | null; // null = automático (calculado por fecha)
+  contactUrl?: string | null; // URL de contacto para eventos anclados a rankings
   customRankingId?: number | null; // Ranking de comunidad asociado
   customRanking?: {
     id: number;
@@ -55,6 +56,7 @@ export interface CreateEventData {
   category: EventCategory;
   imageUrl?: string;
   customRankingId?: number; // Opcional: asociar a ranking de comunidad
+  contactUrl?: string; // URL de contacto para eventos de ranking
 }
 
 export interface UpdateEventData {
@@ -66,6 +68,7 @@ export interface UpdateEventData {
   imageUrl?: string;
   status?: EventStatus;
   customRankingId?: number | null; // Permitir asociar/desasociar de comunidad
+  contactUrl?: string | null; // URL de contacto para eventos de ranking
 }
 
 // Mapeo de categorías a texto legible

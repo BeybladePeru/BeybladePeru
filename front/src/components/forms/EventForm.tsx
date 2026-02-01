@@ -30,6 +30,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
     imageUrl: event?.imageUrl || "",
     status: event?.status === null ? undefined : event?.status, // null = undefined (automático)
     customRankingId: event?.customRankingId !== undefined ? event.customRankingId : undefined,
+    contactUrl: event?.contactUrl || "",
   });
 
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
@@ -90,6 +91,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           imageUrl: formData.imageUrl.trim() || undefined,
           ...(formData.status ? { status: formData.status as any } : {}),
           customRankingId: formData.customRankingId !== undefined ? formData.customRankingId : null,
+          contactUrl: formData.contactUrl.trim() || null,
         };
         await updateEvent(event.id, updatePayload);
       } else {
@@ -102,6 +104,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           category: formData.category as any,
           imageUrl: formData.imageUrl.trim() || undefined,
           customRankingId: formData.customRankingId || undefined,
+          contactUrl: formData.contactUrl.trim() || undefined,
         };
         await createEvent(createPayload);
       }
@@ -268,6 +271,26 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               Los puntos del evento se sumarán al ranking global y al ranking de comunidad seleccionado
             </p>
           </div>
+
+          {/* URL de Contacto (solo si está anclado a un ranking) */}
+          {formData.customRankingId && (
+            <div>
+              <label className="block text-gray-300 mb-2 font-medium">
+                URL de Contacto
+              </label>
+              <input
+                type="url"
+                value={formData.contactUrl}
+                onChange={(e) => setFormData({ ...formData, contactUrl: e.target.value })}
+                placeholder="https://wa.me/51987654321 o https://t.me/usuario"
+                className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isEventCompleted}
+              />
+              <p className="text-gray-500 text-sm mt-1">
+                Los usuarios verán un botón de contacto en lugar de solicitar unirse
+              </p>
+            </div>
+          )}
 
           {/* Estado manual (solo al editar) */}
           {event && (
