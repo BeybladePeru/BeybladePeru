@@ -251,14 +251,14 @@ export default function EventDetailPage() {
                   </div>
                 )}
 
-                {event.customRankingId && event.contactUrl ? (
+                {event.contactUrl ? (
                   <a
                     href={event.contactUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block w-full md:w-auto bg-gradient-to-r from-blue-500 to-blue-700 hover:from-blue-600 hover:to-blue-800 text-white px-8 py-3 rounded transition-all text-center"
                   >
-                    Contactar al Administrador
+                    Contactar al Organizador
                   </a>
                 ) : (
                   <button
@@ -274,14 +274,14 @@ export default function EventDetailPage() {
 
             {!isAuthenticated && event.status !== "COMPLETED" && (
               <div className="bg-blue-500/10 border border-blue-500/30 text-blue-300 px-4 py-3 rounded">
-                {event.customRankingId && event.contactUrl ? (
+                {event.contactUrl ? (
                   <a
                     href={event.contactUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-blue-400 hover:text-blue-300 underline"
                   >
-                    Contactar al administrador
+                    Contactar al organizador
                   </a>
                 ) : (
                   <>

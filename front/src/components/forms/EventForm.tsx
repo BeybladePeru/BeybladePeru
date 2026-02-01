@@ -33,6 +33,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
     contactUrl: event?.contactUrl || "",
   });
 
+  const [isExternalEvent, setIsExternalEvent] = useState(!!event?.contactUrl);
+
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
   const [isLoadingRankings, setIsLoadingRankings] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,6 +79,12 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
       return;
     }
 
+    // Validar URL de contacto si es evento externo
+    if (isExternalEvent && !formData.contactUrl.trim()) {
+      setError("La URL de contacto es requerida para eventos de otra organización");
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -91,7 +99,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           imageUrl: formData.imageUrl.trim() || undefined,
           ...(formData.status ? { status: formData.status as any } : {}),
           customRankingId: formData.customRankingId !== undefined ? formData.customRankingId : null,
-          contactUrl: formData.contactUrl.trim() || null,
+          contactUrl: isExternalEvent ? formData.contactUrl.trim() : null,
         };
         await updateEvent(event.id, updatePayload);
       } else {
@@ -104,7 +112,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           category: formData.category as any,
           imageUrl: formData.imageUrl.trim() || undefined,
           customRankingId: formData.customRankingId || undefined,
-          contactUrl: formData.contactUrl.trim() || undefined,
+          contactUrl: isExternalEvent ? formData.contactUrl.trim() : undefined,
         };
         await createEvent(createPayload);
       }
@@ -272,11 +280,35 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             </p>
           </div>
 
-          {/* URL de Contacto (solo si está anclado a un ranking) */}
-          {formData.customRankingId && (
+          {/* Checkbox: Evento de otra organización */}
+          <div>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isExternalEvent}
+                onChange={(e) => {
+                  setIsExternalEvent(e.target.checked);
+                  if (!e.target.checked) {
+                    setFormData({ ...formData, contactUrl: "" });
+                  }
+                }}
+                className="w-5 h-5 bg-slate-800 border border-blue-600/30 rounded focus:ring-2 focus:ring-blue-400 text-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isEventCompleted}
+              />
+              <span className="text-gray-300 font-medium">
+                Evento de otra organización
+              </span>
+            </label>
+            <p className="text-gray-500 text-sm mt-1 ml-8">
+              Los usuarios no podrán inscribirse, solo contactar al organizador
+            </p>
+          </div>
+
+          {/* URL de Contacto (solo si es evento externo) */}
+          {isExternalEvent && (
             <div>
               <label className="block text-gray-300 mb-2 font-medium">
-                URL de Contacto
+                URL de Contacto <span className="text-red-400">*</span>
               </label>
               <input
                 type="url"
@@ -285,6 +317,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
                 placeholder="https://wa.me/51987654321 o https://t.me/usuario"
                 className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={isEventCompleted}
+                required
               />
               <p className="text-gray-500 text-sm mt-1">
                 Los usuarios verán un botón de contacto en lugar de solicitar unirse
