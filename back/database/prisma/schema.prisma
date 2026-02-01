@@ -89,6 +89,7 @@ model Event {
   category      EventCategory
   imageUrl      String?                  // URL de la imagen del evento (Cloudinary)
   status        EventStatus?             // NULL = automático (calculado por fecha), valor = manual
+  contactUrl    String?                  // URL de contacto para eventos anclados a rankings
   
   // Relación opcional con ranking de comunidad
   customRanking   CustomRanking?  @relation("EventCommunityRanking", fields: [customRankingId], references: [id], onDelete: SetNull)

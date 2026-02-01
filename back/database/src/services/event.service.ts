@@ -20,6 +20,7 @@ interface CreateEventInput {
   category: EventCategory;
   imageUrl?: string;
   customRankingId?: number; // Opcional: asociar a ranking de comunidad
+  contactUrl?: string; // URL de contacto para eventos de ranking
 }
 
 interface UpdateEventInput {
@@ -31,6 +32,7 @@ interface UpdateEventInput {
   imageUrl?: string;
   status?: EventStatus;
   customRankingId?: number | null; // Permitir asociar/desasociar de comunidad
+  contactUrl?: string | null; // URL de contacto para eventos de ranking
 }
 
 /**
