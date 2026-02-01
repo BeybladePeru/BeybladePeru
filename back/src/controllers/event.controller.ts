@@ -33,6 +33,7 @@ export async function create(req: Request, res: Response, next: NextFunction) {
       category: data.category,
       imageUrl: data.imageUrl,
       customRankingId: data.customRankingId, // Pasar customRankingId al crear
+      contactUrl: data.contactUrl, // Pasar contactUrl al crear
     });
 
     res.status(201).json({

@@ -124,6 +124,7 @@ export async function createEvent(data: CreateEventInput) {
       imageUrl: data.imageUrl,
       status: null, // Siempre null al crear (automático)
       customRankingId: data.customRankingId, // Asociar a comunidad si se proporciona
+      contactUrl: data.contactUrl, // URL de contacto para eventos externos
     },
     include: {
       customRanking: {
