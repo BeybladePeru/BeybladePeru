@@ -9,7 +9,7 @@ export const socialPlatforms: SocialPlatform[] = [
     name: "Instagram",
     icon: Instagram,
     description: "Comparte tu colección y batallas",
-    url: "https://www.instagram.com/beybladezona.norte/",
+    url: "https://www.instagram.com/beyblade.fpb/",
   },
   {
     name: "TikTok",
@@ -26,10 +26,10 @@ export const socialPlatforms: SocialPlatform[] = [
 ];
 export const collaborators: Collaborator[] = [
   {
-    name: "Jota Blader",
+    name: "TheCreed",
     photoUrl:
-      "https://res.cloudinary.com/dju1tqigl/image/upload/v1766110041/9c0c6335e114b0e21df0ca7545ecda20_tplv-tiktokx-cropcenter_1080_1080_ezt8jg.jpg",
-    profileUrl: "https://www.tiktok.com/@jotablader",
+      "https://res.cloudinary.com/dju1tqigl/image/upload/v1769978204/thecreed_m77zqs.jpg",
+    profileUrl: "https://www.tiktok.com/@creedblader",
     platform: "tiktok",
   },
   {
@@ -64,7 +64,7 @@ export const collaborators: Collaborator[] = [
     name: "Club de anime y Manga \"Kita-Dan\"",
     photoUrl:
       "https://res.cloudinary.com/dju1tqigl/image/upload/v1766865600/WhatsApp_Image_2025-12-27_at_11.53.59_AM_jh9djc.jpg",
-    profileUrl: "https://chat.whatsapp.com/KD2ajWAz8pQITsrqLcKOFC",
+    profileUrl: "https://chat.whatsapp.com/KFJIogGovK95o8RS6j0N4P?mode=gi_t",
     platform: "whatsapp",
   },
 ];
