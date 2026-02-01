@@ -310,16 +310,6 @@ export default function NewsPage() {
         </div>
       )}
 
-      {/* Ayuda */}
-      {news.length > 0 && (
-        <div className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-          <p className="text-sm text-gray-300">
-            <strong className="text-blue-300">Tip:</strong> Arrastra las noticias para cambiar su orden. 
-            La primera noticia será la que se muestre primero en el carrusel de inicio.
-          </p>
-        </div>
-      )}
-
       {/* Modal de subida */}
       {showUploadModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
