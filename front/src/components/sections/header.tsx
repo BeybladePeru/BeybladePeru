@@ -197,6 +197,18 @@ export function Header() {
               >
                 Ranking
               </a>
+              <a
+                href="/factions"
+                className="text-gray-300 hover:text-blue-400 transition-colors"
+              >
+                Facciones
+              </a>
+              <a
+                href="/clans"
+                className="text-gray-300 hover:text-blue-400 transition-colors"
+              >
+                Clanes
+              </a>
             </nav>
 
             {/* Desktop Auth Button */}
@@ -360,6 +372,20 @@ export function Header() {
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Ranking
+                </a>
+                <a
+                  href="/factions"
+                  className="text-gray-300 hover:text-blue-400 transition-colors py-2"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Facciones
+                </a>
+                <a
+                  href="/clans"
+                  className="text-gray-300 hover:text-blue-400 transition-colors py-2"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Clanes
                 </a>
 
                 {/* Mobile Auth Section */}

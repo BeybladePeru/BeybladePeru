@@ -1,4 +1,15 @@
 /**
+ * Exportaciones centralizadas de tipos
+ */
+
+// Eventos
+export * from "./event";
+
+// Facciones y Clanes
+export * from "./faction";
+export * from "./clan";
+
+/**
  * Tipos para los datos del evento
  */
 export interface Event {

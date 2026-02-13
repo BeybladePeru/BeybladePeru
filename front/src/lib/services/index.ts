@@ -10,3 +10,5 @@ export * from "./events";
 export * from "./ranking.service";
 export * from "./user.service";
 export * from "./user";
+export * from "./faction.service";
+export * from "./clan.service";

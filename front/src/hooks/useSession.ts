@@ -17,6 +17,7 @@ export interface User {
   role: string;
   emailVerified: boolean;
   avatarUrl?: string;
+  factionId?: number;
   createdAt: string;
 }
 

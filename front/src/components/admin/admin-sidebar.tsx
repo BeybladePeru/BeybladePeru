@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Trophy, Users, LogOut, Home, User, Award, Image } from "lucide-react";
+import { Trophy, Users, LogOut, Home, User, Award, Image, Shield, Flag } from "lucide-react";
 import { logout } from "@/lib/services/auth";
 
 interface AdminSidebarProps {
@@ -141,6 +141,30 @@ export function AdminSidebar({ user, onCloseMobile }: AdminSidebarProps) {
         >
           <Award className="w-5 h-5" />
           <span className="font-medium">Rankings</span>
+        </button>
+
+        <button
+          onClick={() => navigateTo("/admin/factions")}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+            isActive("/admin/factions")
+              ? "bg-blue-600 text-white"
+              : "text-gray-300 hover:bg-slate-800/50 hover:text-white"
+          }`}
+        >
+          <Shield className="w-5 h-5" />
+          <span className="font-medium">Facciones</span>
+        </button>
+
+        <button
+          onClick={() => navigateTo("/admin/clans")}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+            isActive("/admin/clans")
+              ? "bg-blue-600 text-white"
+              : "text-gray-300 hover:bg-slate-800/50 hover:text-white"
+          }`}
+        >
+          <Flag className="w-5 h-5" />
+          <span className="font-medium">Clanes</span>
         </button>
 
         <button
