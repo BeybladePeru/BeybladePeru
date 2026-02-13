@@ -9,6 +9,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import routes from "./routes";
 import { errorHandler, notFound } from "./middlewares/error.middleware";
+import { initializeSystem } from "./config/initializer";
 
 // Cargar variables de entorno
 dotenv.config();
@@ -60,10 +61,13 @@ app.use(errorHandler);
 // INICIAR SERVIDOR
 // ============================================
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`🚀 Servidor corriendo en puerto ${PORT}`);
   console.log(`📦 Entorno: ${process.env.NODE_ENV || "development"}`);
   console.log(`🔗 Health check: http://localhost:${PORT}/health`);
+  
+  // Inicializar sistema (facciones, etc.)
+  await initializeSystem();
 });
 
 export default app;

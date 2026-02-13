@@ -7,6 +7,8 @@ import rankingRoutes from "./ranking.routes";
 import customRankingRoutes from "./custom-ranking.routes";
 import eventResultRoutes from "./event-result.routes";
 import newsRoutes from "./news.routes";
+import factionRoutes from "./faction.routes";
+import clanRoutes from "./clan.routes";
 
 const router = Router();
 
@@ -19,5 +21,7 @@ router.use("/ranking", rankingRoutes);
 router.use("/custom-rankings", customRankingRoutes);
 router.use("/event-results", eventResultRoutes);
 router.use("/news", newsRoutes);
+router.use("/factions", factionRoutes);
+router.use("/clans", clanRoutes);
 
 export default router;

@@ -185,6 +185,29 @@ export async function updateEventResult(eventId: number, userId: number, points:
   if (!isGlobalEvent) {
     await syncEventResultsToCommunityRanking(eventId, userId);
   }
+
+  // NUEVO: Sincronizar con facción del usuario (si tiene facción)
+  if (pointsDifference !== 0) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { 
+        factionId: true,
+        clanMembership: { select: { clanId: true } },
+      },
+    });
+
+    // Añadir puntos a la facción
+    if (user?.factionId) {
+      const { addPointsToFaction } = await import("./faction.service");
+      await addPointsToFaction(user.factionId, userId, eventId, pointsDifference);
+    }
+
+    // Añadir puntos al clan
+    if (user?.clanMembership?.clanId) {
+      const { addPointsToClan } = await import("./clan.service");
+      await addPointsToClan(user.clanMembership.clanId, userId, eventId, pointsDifference);
+    }
+  }
 }
 
 /**
