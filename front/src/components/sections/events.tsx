@@ -94,7 +94,7 @@ export function Events() {
                     key={event.id}
                     event={event}
                     onClick={() => router.push(`/events/${event.slug}`)}
-                    showRegistrationCount={true}
+                    showRegistrationCount={false}
                   />
                 ))}
               </div>
