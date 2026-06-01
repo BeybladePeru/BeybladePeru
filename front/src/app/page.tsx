@@ -1,10 +1,8 @@
 "use client";
 
-import { Header } from "@/components/sections/header";
 import { Hero } from "@/components/sections/hero";
 import { Events } from "@/components/sections/events";
 import { Community } from "@/components/sections/community";
-import { Footer } from "@/components/sections/footer";
 import { useState } from "react";
 
 export default function Home() {
@@ -12,11 +10,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
-      <Header />
       <Hero onLoginClick={() => setIsLoginOpen(true)} />
       <Events />
       <Community />
-      <Footer />
     </div>
   );
 }

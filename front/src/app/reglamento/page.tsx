@@ -2,8 +2,7 @@
 
 import { Shield, BookOpen, Trophy, Users, Zap, Ban, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Header } from "@/components/sections/header";
-import { Footer } from "@/components/sections/footer";
+
 
 export default function ReglamentoPage() {
   const formatosEspeciales = [
@@ -39,7 +38,6 @@ export default function ReglamentoPage() {
 
   return (
     <>
-      <Header />
     <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
       {/* Hero Section */}
       <section className="relative py-16 md:py-24">

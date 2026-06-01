@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Calendar, MapPin, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
-import { Header } from "@/components/sections/header";
+
 import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
 import { getProfile } from "@/lib/services/auth";
 import { FactionSelectionModal } from "@/components/factions/FactionSelectionModal";
@@ -133,21 +133,16 @@ export default function EventDetailPage() {
 
   if (isLoading) {
     return (
-      <>
-        <Header />
-        <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
-          <div className="text-white text-xl">Cargando evento...</div>
-        </div>
-      </>
+      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
+        <div className="text-white text-xl">Cargando evento...</div>
+      </div>
     );
   }
 
   if (error || !event) {
     return (
-      <>
-        <Header />
-        <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
-          <div className="text-center">
+      <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black flex items-center justify-center">
+        <div className="text-center">
             <Trophy className="w-24 h-24 text-blue-400/30 mx-auto mb-4" />
             <p className="text-gray-400 text-lg mb-4">{error || "Evento no encontrado"}</p>
             <button
@@ -159,7 +154,6 @@ export default function EventDetailPage() {
             </button>
           </div>
         </div>
-      </>
     );
   }
 
@@ -167,7 +161,6 @@ export default function EventDetailPage() {
 
   return (
     <>
-      <Header />
       <FactionSelectionModal 
         isOpen={showFactionModal} 
         onSuccess={handleFactionSelected}

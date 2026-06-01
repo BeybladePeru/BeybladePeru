@@ -2,13 +2,11 @@
 
 import { Zap, ArrowLeft, Target, Clock, Crosshair, Flame, Circle } from "lucide-react";
 import Link from "next/link";
-import { Header } from "@/components/sections/header";
-import { Footer } from "@/components/sections/footer";
+
 
 export default function FullAttackPage() {
   return (
     <>
-      <Header />
     <div className="min-h-screen bg-gradient-to-b from-black via-orange-950 to-black">
       {/* Header */}
       <section className="relative py-16 md:py-24">

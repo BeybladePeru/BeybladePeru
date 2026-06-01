@@ -6,8 +6,7 @@ import { getEvents } from "@/lib/services/events";
 import type { Event } from "@/types/event";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/sections/header";
-import { Footer } from "@/components/sections/footer";
+
 import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
 
 export default function EventsPage() {
@@ -129,7 +128,6 @@ export default function EventsPage() {
 
   return (
     <>
-      <Header />
       <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
         {/* Header */}
         <div className="container mx-auto px-4 py-20">

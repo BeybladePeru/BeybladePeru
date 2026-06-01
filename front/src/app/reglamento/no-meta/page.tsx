@@ -2,13 +2,11 @@
 
 import { Ban, ArrowLeft, Lightbulb, Target, TrendingUp, Award, FileText } from "lucide-react";
 import Link from "next/link";
-import { Header } from "@/components/sections/header";
-import { Footer } from "@/components/sections/footer";
+
 
 export default function NoMetaPage() {
   return (
     <>
-      <Header />
     <div className="min-h-screen bg-gradient-to-b from-black via-green-950 to-black">
       {/* Header */}
       <section className="relative py-16 md:py-24">
