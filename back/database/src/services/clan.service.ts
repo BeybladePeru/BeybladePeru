@@ -200,20 +200,21 @@ export async function approveClan(clanId: number) {
 
 /**
  * Rechazar clan (Admin)
+ * Elimina la membresía del creador para que pueda crear/unirse a otro clan
  */
 export async function rejectClan(clanId: number) {
-  return prisma.clan.update({
-    where: { id: clanId },
-    data: { status: ClanStatus.REJECTED },
-  });
+  await prisma.$transaction([
+    prisma.clanMember.deleteMany({ where: { clanId } }),
+    prisma.clan.update({ where: { id: clanId }, data: { status: ClanStatus.REJECTED } }),
+  ]);
 }
 
 /**
- * Obtener clan por slug
+ * Obtener clan por slug (solo clanes aprobados)
  */
 export async function getClanBySlug(slug: string) {
-  return prisma.clan.findUnique({
-    where: { slug },
+  return prisma.clan.findFirst({
+    where: { slug, status: ClanStatus.APPROVED },
     include: {
       members: {
         include: {
@@ -271,6 +272,57 @@ export async function deleteClan(clanId: number) {
   return prisma.clan.delete({
     where: { id: clanId },
   });
+}
+
+/**
+ * Actualizar información del clan
+ * Solo el líder puede actualizar
+ */
+export async function updateClan(
+  clanId: number,
+  userId: number,
+  data: {
+    description?: string;
+    logoUrl?: string;
+  }
+) {
+  // Validar que quien actualiza sea el líder
+  const leader = await prisma.clanMember.findFirst({
+    where: {
+      clanId,
+      userId,
+      role: ClanRole.LIDER,
+    },
+  });
+
+  if (!leader) {
+    throw new Error("Solo el líder puede actualizar la información del clan");
+  }
+
+  // Actualizar clan — undefined omite el campo, string vacío lo limpia (null)
+  const updatedClan = await prisma.clan.update({
+    where: { id: clanId },
+    data: {
+      ...(data.description !== undefined && { description: data.description || null }),
+      ...(data.logoUrl !== undefined && { logoUrl: data.logoUrl || null }),
+    },
+    include: {
+      members: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              nickname: true,
+              avatarUrl: true,
+              bleyderId: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return updatedClan;
 }
 
 // ============================================
@@ -370,6 +422,22 @@ export async function removeMemberFromClan(clanId: number, userId: number, leade
       userId,
     },
   });
+}
+
+/**
+ * Verifica si un usuario pertenece a algún clan.
+ * Se usa para evitar que un usuario solicite crear un segundo clan.
+ *
+ * @param userId - ID del usuario.
+ * @returns Objeto con `hasClan: true` si el usuario tiene membresía activa.
+ */
+export async function getUserMembership(userId: number): Promise<{ hasClan: boolean }> {
+  const membership = await prisma.clanMember.findUnique({
+    where: { userId },
+    select: { clanId: true },
+  });
+
+  return { hasClan: membership !== null };
 }
 
 /**
@@ -479,6 +547,35 @@ export async function updateMemberRole(
   });
 }
 
+/**
+ * Transferir liderazgo a otro miembro
+ * Solo el líder puede hacerlo
+ */
+export async function transferLeadership(clanId: number, currentLeaderId: number, newLeaderId: number) {
+  if (currentLeaderId === newLeaderId) {
+    throw new Error("No puedes transferirte el liderazgo a ti mismo");
+  }
+
+  const [currentLeaderMember, newLeaderMember] = await Promise.all([
+    prisma.clanMember.findFirst({ where: { clanId, userId: currentLeaderId, role: ClanRole.LIDER } }),
+    prisma.clanMember.findFirst({ where: { clanId, userId: newLeaderId } }),
+  ]);
+
+  if (!currentLeaderMember) {
+    throw new Error("No eres el líder de este clan");
+  }
+  if (!newLeaderMember) {
+    throw new Error("El usuario no es miembro de este clan");
+  }
+
+  await prisma.$transaction([
+    prisma.clanMember.update({ where: { id: currentLeaderMember.id }, data: { role: ClanRole.MIEMBRO } }),
+    prisma.clanMember.update({ where: { id: newLeaderMember.id }, data: { role: ClanRole.LIDER } }),
+  ]);
+
+  return { success: true };
+}
+
 // ============================================
 // SOLICITUDES DE INGRESO
 // ============================================
@@ -511,24 +608,31 @@ export async function createJoinRequest(userId: number, clanId: number, message?
     throw new Error(`El clan ha alcanzado el límite de ${MAX_CLAN_MEMBERS} miembros`);
   }
 
-  // Crear solicitud
+  const userSelect = { select: { id: true, nickname: true, avatarUrl: true, bleyderId: true } };
+
+  // Verificar si ya existe una solicitud previa para este clan
+  const existingRequest = await prisma.clanJoinRequest.findUnique({
+    where: { clanId_userId: { clanId, userId } },
+  });
+
+  if (existingRequest) {
+    if (existingRequest.status === ClanRequestStatus.PENDING) {
+      throw new Error("Ya tienes una solicitud pendiente para este clan");
+    }
+    if (existingRequest.status === ClanRequestStatus.ACCEPTED) {
+      throw new Error("Ya eres miembro de este clan");
+    }
+    // Si fue rechazada, permitir re-solicitar
+    return prisma.clanJoinRequest.update({
+      where: { id: existingRequest.id },
+      data: { status: ClanRequestStatus.PENDING, message },
+      include: { user: userSelect },
+    });
+  }
+
   return prisma.clanJoinRequest.create({
-    data: {
-      clanId,
-      userId,
-      message,
-      status: ClanRequestStatus.PENDING,
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          nickname: true,
-          avatarUrl: true,
-          bleyderId: true,
-        },
-      },
-    },
+    data: { clanId, userId, message, status: ClanRequestStatus.PENDING },
+    include: { user: userSelect },
   });
 }
 
@@ -610,18 +714,18 @@ export async function acceptJoinRequest(requestId: number, leaderId: number) {
     throw new Error("El usuario ya pertenece a un clan");
   }
 
-  // Aceptar solicitud y añadir miembro
+  // Aceptar solicitud, añadir miembro y cerrar otras solicitudes pendientes del usuario
   await prisma.$transaction([
     prisma.clanJoinRequest.update({
       where: { id: requestId },
       data: { status: ClanRequestStatus.ACCEPTED },
     }),
     prisma.clanMember.create({
-      data: {
-        clanId: request.clanId,
-        userId: request.userId,
-        role: ClanRole.RECLUTA,
-      },
+      data: { clanId: request.clanId, userId: request.userId, role: ClanRole.RECLUTA },
+    }),
+    prisma.clanJoinRequest.updateMany({
+      where: { userId: request.userId, status: ClanRequestStatus.PENDING, id: { not: requestId } },
+      data: { status: ClanRequestStatus.REJECTED },
     }),
   ]);
 
@@ -834,7 +938,7 @@ export async function getClanStats(clanId: number) {
     // Eventos únicos en los que participaron miembros
     prisma.clanActivityLog.groupBy({
       by: ["eventId"],
-      where: { clanId },
+      where: { clanId, eventId: { not: null } },
       _count: { eventId: true },
     }),
     // Top contribuidores

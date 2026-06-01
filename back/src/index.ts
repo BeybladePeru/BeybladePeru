@@ -10,6 +10,7 @@ import dotenv from "dotenv";
 import routes from "./routes";
 import { errorHandler, notFound } from "./middlewares/error.middleware";
 import { initializeSystem } from "./config/initializer";
+import { initializeJobs, stopAllJobs } from "./jobs";
 
 // Cargar variables de entorno
 dotenv.config();
@@ -61,13 +62,60 @@ app.use(errorHandler);
 // INICIAR SERVIDOR
 // ============================================
 
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log(`🚀 Servidor corriendo en puerto ${PORT}`);
   console.log(`📦 Entorno: ${process.env.NODE_ENV || "development"}`);
   console.log(`🔗 Health check: http://localhost:${PORT}/health`);
   
   // Inicializar sistema (facciones, etc.)
   await initializeSystem();
+  
+  // Inicializar jobs programados (cron jobs)
+  await initializeJobs();
+});
+
+// ============================================
+// SHUTDOWN GRACEFUL
+// ============================================
+
+/**
+ * Maneja el cierre ordenado del servidor
+ * Detiene los jobs y cierra las conexiones abiertas
+ */
+function gracefulShutdown(signal: string) {
+  console.log(`\n${signal} recibido. Iniciando cierre ordenado...`);
+  
+  // Detener jobs programados
+  stopAllJobs();
+  
+  // Cerrar servidor HTTP
+  server.close(() => {
+    console.log("✅ Servidor HTTP cerrado");
+    console.log("👋 Proceso terminado correctamente");
+    process.exit(0);
+  });
+  
+  // Forzar cierre después de 10 segundos si no termina
+  setTimeout(() => {
+    console.error("⚠️  Forzando cierre después de timeout");
+    process.exit(1);
+  }, 10000);
+}
+
+// Handlers para señales de terminación
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
+// Handler para errores no capturados
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("❌ Unhandled Rejection at:", promise, "reason:", reason);
+  // En producción, podrías querer hacer graceful shutdown aquí
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("❌ Uncaught Exception:", error);
+  // En producción, hacer shutdown inmediato
+  gracefulShutdown("UNCAUGHT_EXCEPTION");
 });
 
 export default app;

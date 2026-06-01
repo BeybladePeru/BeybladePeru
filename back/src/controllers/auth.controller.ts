@@ -294,7 +294,12 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
         role: true,
         emailVerified: true,
         avatarUrl: true,
+        factionId: true,
+        factionJoinedAt: true,
         createdAt: true,
+        accumulatedGlobalPoints: true,
+        bonusPoints: true,
+        clanMembership: { select: { clanId: true } },
       },
     });
 

@@ -11,5 +11,6 @@ const router = Router();
 router.get("/global", rankingController.getGlobalRanking);
 router.get("/category/:category", rankingController.getRankingByCategory);
 router.get("/user/:userId/position", rankingController.getUserPosition);
+router.get("/clanes", rankingController.getClanRanking);
 
 export default router;

@@ -169,45 +169,11 @@ export async function updateEventResult(eventId: number, userId: number, points:
     });
   }
 
-  // Si es evento GLOBAL, acumular puntos permanentemente en el usuario
-  if (isGlobalEvent && pointsDifference !== 0) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        accumulatedGlobalPoints: {
-          increment: pointsDifference,
-        },
-      },
-    });
-  }
-
   // Si es evento de COMUNIDAD, sincronizar con RankingParticipant
   if (!isGlobalEvent) {
     await syncEventResultsToCommunityRanking(eventId, userId);
   }
-
-  // NUEVO: Sincronizar con facción del usuario (si tiene facción)
-  if (pointsDifference !== 0) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { 
-        factionId: true,
-        clanMembership: { select: { clanId: true } },
-      },
-    });
-
-    // Añadir puntos a la facción
-    if (user?.factionId) {
-      const { addPointsToFaction } = await import("./faction.service");
-      await addPointsToFaction(user.factionId, userId, eventId, pointsDifference);
-    }
-
-    // Añadir puntos al clan
-    if (user?.clanMembership?.clanId) {
-      const { addPointsToClan } = await import("./clan.service");
-      await addPointsToClan(user.clanMembership.clanId, userId, eventId, pointsDifference);
-    }
-  }
+  // Nota: accumulatedGlobalPoints, facción y clan se sincronizan SOLO al finalizar (finishEvent)
 }
 
 /**
@@ -332,7 +298,8 @@ export async function getEventParticipantsWithResults(eventId: number) {
 /**
  * Elimina el resultado de un participante
  * Sincroniza con ranking de comunidad si aplica
- * NOTA: Los puntos acumulados permanecen en el usuario (no se restan)
+ * NOTA: Los puntos acumulados globales permanecen en el usuario (no se restan)
+ * Los puntos de facción/clan solo se revierten si el evento ya está FINALIZADO
  */
 export async function deleteEventResult(eventId: number, userId: number) {
   const result = await prisma.eventResult.findFirst({
@@ -346,6 +313,34 @@ export async function deleteEventResult(eventId: number, userId: number) {
     throw new Error("Resultado no encontrado");
   }
 
+  // Solo revertir facción/clan si el evento ya fue finalizado (los puntos se añadieron en finishEvent)
+  if (result.points !== 0) {
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { status: true },
+    });
+
+    if (event?.status === "COMPLETED") {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          factionId: true,
+          clanMembership: { select: { clanId: true } },
+        },
+      });
+
+      if (user?.factionId) {
+        const { addPointsToFaction } = await import("./faction.service");
+        await addPointsToFaction(user.factionId, userId, eventId, -result.points);
+      }
+
+      if (user?.clanMembership?.clanId) {
+        const { addPointsToClan } = await import("./clan.service");
+        await addPointsToClan(user.clanMembership.clanId, userId, eventId, -result.points);
+      }
+    }
+  }
+
   await prisma.eventResult.delete({
     where: { id: result.id },
   });
@@ -355,9 +350,8 @@ export async function deleteEventResult(eventId: number, userId: number) {
 
   // Sincronizar con ranking de comunidad (recalcula sin este evento)
   await syncEventResultsToCommunityRanking(eventId, userId);
-  
-  // NOTA: NO restamos puntos acumulados del usuario porque queremos que persistan
-  // Los puntos ya ganados se mantienen incluso si se elimina el resultado
+
+  // NOTA: accumulatedGlobalPoints permanecen en el usuario (puntos históricos no se restan)
 }
 
 /**

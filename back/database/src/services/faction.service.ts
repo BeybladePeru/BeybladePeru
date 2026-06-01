@@ -53,6 +53,29 @@ export async function getAllFactions() {
 }
 
 /**
+ * Obtiene una facción específica por ID
+ */
+export async function getFactionById(factionId: number) {
+  const faction = await prisma.faction.findUnique({
+    where: { id: factionId },
+    include: {
+      _count: {
+        select: { members: true },
+      },
+    },
+  });
+
+  if (!faction) {
+    return null;
+  }
+
+  return {
+    ...faction,
+    memberCount: faction._count.members,
+  };
+}
+
+/**
  * Obtiene la facción de un usuario
  */
 export async function getUserFaction(userId: number) {
@@ -126,12 +149,28 @@ export async function canChangeFaction(userId: number): Promise<boolean> {
 
 /**
  * Cambia la facción de un usuario
- * Valida que haya pasado 1 año
+ * Valida que el usuario tenga facción y haya pasado 1 año
  */
 export async function changeFaction(userId: number, newFactionType: FactionType) {
-  // Verificar si puede cambiar
-  const canChange = await canChangeFaction(userId);
-  if (!canChange) {
+  // Una sola query: verificar que tiene facción y calcular cooldown
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { factionId: true, factionJoinedAt: true },
+  });
+
+  if (!user?.factionId) {
+    throw new Error("No perteneces a ninguna facción. Únete primero.");
+  }
+
+  if (!user.factionJoinedAt) {
+    throw new Error("No puedes cambiar de facción. Debes esperar 1 año desde que te uniste.");
+  }
+
+  const daysSinceJoined = Math.floor(
+    (Date.now() - user.factionJoinedAt.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  if (daysSinceJoined < 365) {
     throw new Error("No puedes cambiar de facción. Debes esperar 1 año desde que te uniste.");
   }
 
@@ -149,7 +188,7 @@ export async function changeFaction(userId: number, newFactionType: FactionType)
     where: { id: userId },
     data: {
       factionId: faction.id,
-      factionJoinedAt: new Date(), // Resetear fecha
+      factionJoinedAt: new Date(),
     },
   });
 
@@ -248,7 +287,7 @@ export async function getFactionStats(factionId: number) {
     // Eventos únicos en los que participaron miembros
     prisma.factionActivityLog.groupBy({
       by: ["eventId"],
-      where: { factionId },
+      where: { factionId, eventId: { not: null } },
       _count: { eventId: true },
     }),
     // Top 10 contribuidores

@@ -44,6 +44,40 @@ export async function getFactionRanking(req: Request, res: Response, next: NextF
 }
 
 /**
+ * Obtiene una facción específica por ID
+ * Ruta pública
+ */
+export async function getFactionById(req: Request, res: Response, next: NextFunction) {
+  try {
+    const factionId = Number(req.params.id);
+
+    if (!factionId || isNaN(factionId)) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de facción inválido",
+      });
+    }
+
+    const faction = await factionService.getFactionById(factionId);
+
+    if (!faction) {
+      return res.status(404).json({
+        success: false,
+        error: "Facción no encontrada",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: faction,
+    });
+  } catch (error) {
+    console.error("Error en getFactionById:", error);
+    next(error);
+  }
+}
+
+/**
  * Usuario se une a una facción
  * Requiere autenticación
  */
@@ -106,6 +140,13 @@ export async function changeFaction(req: Request, res: Response, next: NextFunct
   } catch (error: any) {
     console.error("Error en changeFaction:", error);
     
+    if (error.message === "No perteneces a ninguna facción. Únete primero.") {
+      return res.status(400).json({
+        success: false,
+        error: error.message,
+      });
+    }
+
     if (error.message.includes("No puedes cambiar de facción")) {
       return res.status(403).json({
         success: false,
@@ -161,10 +202,19 @@ export async function getMyFaction(req: Request, res: Response, next: NextFuncti
  */
 export async function getFactionActivity(req: Request, res: Response, next: NextFunction) {
   try {
-    const { id } = req.params;
-    const limit = req.query.limit ? Number(req.query.limit) : 50;
+    const factionId = Number(req.params.id);
 
-    const activity = await factionService.getFactionActivityLogs(Number(id), limit);
+    if (!factionId || isNaN(factionId)) {
+      return res.status(400).json({
+        success: false,
+        error: "ID de facción inválido",
+      });
+    }
+
+    const requested = req.query.limit ? Number(req.query.limit) : 50;
+    const limit = Math.min(isNaN(requested) ? 50 : requested, 100);
+
+    const activity = await factionService.getFactionActivityLogs(factionId, limit);
 
     return res.status(200).json({
       success: true,

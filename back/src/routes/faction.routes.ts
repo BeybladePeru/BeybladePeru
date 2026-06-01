@@ -38,6 +38,13 @@ router.get("/:id/activity", factionController.getFactionActivity);
  */
 router.get("/:id/stats", factionController.getFactionStats);
 
+/**
+ * GET /api/factions/:id
+ * Obtiene una facción específica por ID
+ * IMPORTANTE: Esta ruta debe ir después de las rutas específicas (:id/activity, :id/stats)
+ */
+router.get("/:id", factionController.getFactionById);
+
 // ============================================
 // RUTAS AUTENTICADAS
 // ============================================

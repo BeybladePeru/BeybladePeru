@@ -75,12 +75,29 @@ export async function getClanBySlug(req: Request, res: Response, next: NextFunct
 
 /**
  * Obtiene estadísticas de un clan
+ * Acepta tanto id numérico como slug.
  * Ruta pública
  */
 export async function getClanStats(req: Request, res: Response, next: NextFunction) {
   try {
     const { id } = req.params;
-    const stats = await clanService.getClanStats(Number(id));
+    const numericId = Number(id);
+
+    let clanId: number;
+
+    if (!isNaN(numericId)) {
+      // Recibió un id numérico directamente
+      clanId = numericId;
+    } else {
+      // Recibió un slug — resolver a id
+      const clan = await clanService.getClanBySlug(id);
+      if (!clan) {
+        return res.status(404).json({ success: false, error: "Clan no encontrado" });
+      }
+      clanId = clan.id;
+    }
+
+    const stats = await clanService.getClanStats(clanId);
 
     return res.status(200).json({
       success: true,
@@ -226,6 +243,59 @@ export async function canLeaveClan(req: Request, res: Response, next: NextFuncti
   }
 }
 
+/**
+ * Verifica si el usuario autenticado ya pertenece a un clan.
+ * Devuelve `{ hasClan: boolean }` para uso en el cliente.
+ */
+export async function getMyMembership(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user!.id;
+    const result = await clanService.getUserMembership(userId);
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    console.error("Error en getMyMembership:", error);
+    next(error);
+  }
+}
+
+/**
+ * Actualiza la información de un clan (descripción y logo)
+ * Solo el líder puede realizar esta acción
+ */
+export async function updateClan(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user!.id;
+    const { id } = req.params;
+    const { description, logoUrl } = req.body;
+
+    const updatedClan = await clanService.updateClan(Number(id), userId, {
+      description,
+      logoUrl,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: updatedClan,
+      message: "Clan actualizado correctamente",
+    });
+  } catch (error: any) {
+    console.error("Error en updateClan:", error);
+
+    if (error.message.includes("líder")) {
+      return res.status(403).json({
+        success: false,
+        error: error.message,
+      });
+    }
+
+    next(error);
+  }
+}
+
 // ============================================
 // SOLICITUDES DE INGRESO
 // ============================================
@@ -259,7 +329,10 @@ export async function createJoinRequest(req: Request, res: Response, next: NextF
   } catch (error: any) {
     console.error("Error en createJoinRequest:", error);
 
-    if (error.message.includes("perteneces") || error.message.includes("límite")) {
+    if (error.message.includes("perteneces") || 
+        error.message.includes("límite") ||
+        error.message.includes("solicitud pendiente") ||
+        error.message.includes("eres miembro")) {
       return res.status(400).json({
         success: false,
         error: error.message,
@@ -478,6 +551,32 @@ export async function updateMemberRole(req: Request, res: Response, next: NextFu
       });
     }
 
+    next(error);
+  }
+}
+
+/**
+ * Transfiere el liderazgo del clan a otro miembro
+ * Solo el líder actual puede hacerlo
+ */
+export async function transferLeadership(req: Request, res: Response, next: NextFunction) {
+  try {
+    const currentLeaderId = req.user!.id;
+    const { id } = req.params;
+    const { userId } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ success: false, error: "El ID del nuevo líder es requerido" });
+    }
+
+    await clanService.transferLeadership(Number(id), currentLeaderId, Number(userId));
+
+    return res.status(200).json({ success: true, message: "Liderazgo transferido correctamente" });
+  } catch (error: any) {
+    console.error("Error en transferLeadership:", error);
+    if (error.message.includes("líder") || error.message.includes("miembro")) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
     next(error);
   }
 }

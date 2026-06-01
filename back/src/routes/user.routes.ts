@@ -7,7 +7,9 @@ import {
   getUserStats, 
   getAllUsers, 
   deleteUser, 
-  updateUserPoints 
+  updateUserPoints,
+  getUsersByFaction,
+  removeFromFaction
 } from "../controllers/user.controller";
 import { updateProfile } from "../controllers/user.controller";
 import { requireAuth, requireAdmin } from "../middlewares/auth.middleware";
@@ -23,7 +25,9 @@ userTestRouter.get("/search", requireAuth, searchUsers);
 // Rutas de administración (requieren admin)
 userTestRouter.get("/stats", requireAuth, requireAdmin, getUserStats);
 userTestRouter.get("/all", requireAuth, requireAdmin, getAllUsers);
+userTestRouter.get("/faction/:factionId", requireAuth, requireAdmin, getUsersByFaction);
 userTestRouter.delete("/:id", requireAuth, requireAdmin, deleteUser);
+userTestRouter.delete("/:userId/faction", requireAuth, requireAdmin, removeFromFaction);
 userTestRouter.put("/:id/points", requireAuth, requireAdmin, updateUserPoints);
 
 userTestRouter.get("/test", async (req: Request, res: Response) => {

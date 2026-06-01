@@ -4,6 +4,9 @@
 
 import { Request, Response, NextFunction } from "express";
 import * as rankingService from "../../database/src/services/ranking.service";
+import { EventCategory } from "@prisma/client";
+
+const VALID_CATEGORIES = Object.values(EventCategory);
 
 /**
  * Obtiene el ranking global
@@ -32,7 +35,14 @@ export async function getRankingByCategory(req: Request, res: Response, next: Ne
     const { category } = req.params;
     const limit = req.query.limit ? Number(req.query.limit) : 100;
 
-    const ranking = await rankingService.getRankingByCategory(category as any, limit);
+    if (!VALID_CATEGORIES.includes(category as EventCategory)) {
+      return res.status(400).json({
+        success: false,
+        error: `Categoría inválida. Valores permitidos: ${VALID_CATEGORIES.join(", ")}`,
+      });
+    }
+
+    const ranking = await rankingService.getRankingByCategory(category as EventCategory, limit);
 
     return res.status(200).json({
       success: true,
@@ -61,6 +71,25 @@ export async function getUserPosition(req: Request, res: Response, next: NextFun
     });
   } catch (error) {
     console.error("Error en getUserPosition:", error);
+    next(error);
+  }
+}
+
+/**
+ * Obtiene el ranking de clanes ordenado por puntos acumulados
+ */
+export async function getClanRanking(req: Request, res: Response, next: NextFunction) {
+  try {
+    const limit = req.query.limit ? Number(req.query.limit) : 50;
+
+    const ranking = await rankingService.getClanRanking(limit);
+
+    return res.status(200).json({
+      success: true,
+      data: ranking,
+    });
+  } catch (error) {
+    console.error("Error en getClanRanking:", error);
     next(error);
   }
 }

@@ -485,3 +485,124 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
     next(error);
   }
 }
+
+/**
+ * Obtener usuarios por facción
+ */
+export async function getUsersByFaction(req: Request, res: Response, next: NextFunction) {
+  try {
+    const factionId = Number(req.params.factionId);
+
+    if (!factionId || isNaN(factionId)) {
+      return res.status(400).json({ success: false, error: "ID de facción inválido" });
+    }
+
+    const users = await prisma.user.findMany({
+      where: { factionId },
+      select: {
+        id: true,
+        bleyderId: true,
+        nickname: true,
+        email: true,
+        avatarUrl: true,
+        bonusPoints: true,
+        createdAt: true,
+        eventResults: {
+          select: {
+            points: true,
+            event: {
+              select: {
+                customRankingId: true,
+              },
+            },
+          },
+        },
+        rankingParticipants: {
+          where: {
+            customRanking: {
+              isPublished: true,
+            },
+          },
+          select: {
+            points: true,
+            manualPoints: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    // Calcular puntos totales para cada usuario
+    const usersWithPoints = users.map(user => {
+      // Solo eventos SIN comunidad (eventos normales)
+      const eventPoints = user.eventResults.reduce((sum: number, result) => {
+        return sum + (result.event.customRankingId === null ? result.points : 0);
+      }, 0);
+      
+      // Puntos de comunidades = puntos automáticos de eventos + puntos manuales
+      const customRankingPoints = user.rankingParticipants.reduce((sum: number, rp) => {
+        return sum + rp.points + rp.manualPoints;
+      }, 0);
+      
+      const bonusPoints = user.bonusPoints;
+      const totalPoints = eventPoints + customRankingPoints + bonusPoints;
+
+      return {
+        id: user.id,
+        bleyderId: user.bleyderId,
+        nickname: user.nickname,
+        email: user.email,
+        avatarUrl: user.avatarUrl,
+        points: totalPoints,
+        eventPoints,
+        customRankingPoints,
+        bonusPoints,
+        createdAt: user.createdAt,
+      };
+    });
+
+    return res.json({ success: true, data: usersWithPoints });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Remover usuario de facción (setear factionId a null)
+ */
+export async function removeFromFaction(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = Number(req.params.userId);
+
+    if (!userId || isNaN(userId)) {
+      return res.status(400).json({ success: false, error: "ID de usuario inválido" });
+    }
+
+    // Verificar que el usuario existe
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, factionId: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ success: false, error: "Usuario no encontrado" });
+    }
+
+    if (!user.factionId) {
+      return res.status(400).json({ success: false, error: "El usuario no pertenece a ninguna facción" });
+    }
+
+    // Setear factionId a null
+    await prisma.user.update({
+      where: { id: userId },
+      data: { factionId: null },
+    });
+
+    return res.json({ 
+      success: true, 
+      message: "Usuario removido de la facción correctamente" 
+    });
+  } catch (error) {
+    next(error);
+  }
+}

@@ -78,6 +78,27 @@ router.post("/leave", requireAuth, clanController.leaveClan);
  */
 router.get("/me/can-leave", requireAuth, clanController.canLeaveClan);
 
+/**
+ * GET /api/clans/me/membership
+ * Verifica si el usuario autenticado ya pertenece a un clan
+ */
+router.get("/me/membership", requireAuth, clanController.getMyMembership);
+
+/**
+ * PUT /api/clans/:id/transfer-leadership
+ * Transfiere el liderazgo a otro miembro del clan
+ * Body: { userId: number }
+ */
+router.put("/:id/transfer-leadership", requireAuth, clanController.transferLeadership);
+
+/**
+ * PUT /api/clans/:id
+ * Actualiza la información del clan (descripción y logo)
+ * Solo el líder puede realizar esta acción
+ * Body: { description?: string, logoUrl?: string }
+ */
+router.put("/:id", requireAuth, clanController.updateClan);
+
 // ============================================
 // SOLICITUDES DE INGRESO
 // ============================================

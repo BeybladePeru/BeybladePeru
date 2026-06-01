@@ -224,3 +224,54 @@ export async function getUserGlobalPosition(userId: number): Promise<number | nu
 
   return usersWithMorePoints.length + 1;
 }
+
+// ---------------------------------------------------------------------------
+// Ranking de clanes
+// ---------------------------------------------------------------------------
+
+interface ClanRankingEntry {
+  clanId: number;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  memberCount: number;
+  totalPoints: number;
+}
+
+/**
+ * Obtiene el ranking de clanes activos ordenado por puntos acumulados.
+ *
+ * Solo se incluyen clanes con estado APPROVED y al menos 1 punto.
+ *
+ * @param limit - Máximo de clanes a retornar (por defecto 50).
+ * @returns Lista ordenada de clanes con su puntaje y número de miembros.
+ */
+export async function getClanRanking(limit: number = 50): Promise<ClanRankingEntry[]> {
+  const clans = await prisma.clan.findMany({
+    where: {
+      status: "APPROVED",
+      accumulatedPoints: { gt: 0 },
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      logoUrl: true,
+      accumulatedPoints: true,
+      _count: {
+        select: { members: true },
+      },
+    },
+    orderBy: { accumulatedPoints: "desc" },
+    take: limit,
+  });
+
+  return clans.map((clan) => ({
+    clanId: clan.id,
+    name: clan.name,
+    slug: clan.slug,
+    logoUrl: clan.logoUrl,
+    memberCount: clan._count.members,
+    totalPoints: clan.accumulatedPoints,
+  }));
+}

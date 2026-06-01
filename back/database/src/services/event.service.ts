@@ -264,7 +264,12 @@ export async function updateEvent(id: number, data: UpdateEventInput) {
   // Si status es undefined o null, calcular automáticamente basado en la fecha
   if (data.status === undefined || data.status === null) {
     const eventDate = data.date ? new Date(data.date) : originalEvent.date;
-    updateData.status = calculateEventStatus(eventDate);
+    const calculatedStatus = calculateEventStatus(eventDate);
+    // Nunca auto-marcar como COMPLETED al editar: solo completeEvent() puede hacer eso.
+    // Si la fecha ya pasó conservamos el status actual del evento.
+    updateData.status = calculatedStatus === EventStatus.COMPLETED
+      ? originalEvent.status
+      : calculatedStatus;
   }
   
   const event = await prisma.event.update({
@@ -814,8 +819,43 @@ export async function finishEvent(eventId: number) {
     const currentPoints = existingResult?.points || 0;
     const newPoints = currentPoints + 2;
 
-    // Usar updateEventResult que maneja la sincronización automática
+    // Usar updateEventResult (solo guarda puntos, sin sincronizar facciones todavía)
     await updateEventResult(eventId, registration.userId, newPoints);
+  }
+
+  // Sincronizar puntos TOTALES finales con facciones/clanes (un único entry por participante)
+  for (const registration of approvedRegistrations) {
+    const finalResult = await prisma.eventResult.findFirst({
+      where: { eventId, userId: registration.userId },
+    });
+
+    if (!finalResult || finalResult.points === 0) continue;
+
+    // Si es evento GLOBAL, acumular puntos en el ranking del usuario (total final de una vez)
+    if (event.customRankingId === null) {
+      await prisma.user.update({
+        where: { id: registration.userId },
+        data: { accumulatedGlobalPoints: { increment: finalResult.points } },
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: registration.userId },
+      select: {
+        factionId: true,
+        clanMembership: { select: { clanId: true } },
+      },
+    });
+
+    if (user?.factionId) {
+      const { addPointsToFaction } = await import("./faction.service");
+      await addPointsToFaction(user.factionId, registration.userId, eventId, finalResult.points);
+    }
+
+    if (user?.clanMembership?.clanId) {
+      const { addPointsToClan } = await import("./clan.service");
+      await addPointsToClan(user.clanMembership.clanId, registration.userId, eventId, finalResult.points);
+    }
   }
 
   // Marcar evento como finalizado

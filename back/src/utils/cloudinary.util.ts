@@ -28,6 +28,18 @@ export async function uploadImage(
         { width: 1920, crop: "limit" }, // Máximo 1920px de ancho, mantiene proporción
         { quality: "auto:good", fetch_format: "auto" }
       ];
+    } else if (folder === "clan-posts") {
+      // Para publicaciones de clan: imagen completa sin recortar, máximo 1920px
+      transformation = [
+        { width: 1920, crop: "limit" },
+        { quality: "auto:good", fetch_format: "auto" }
+      ];
+    } else if (folder === "clans") {
+      // Para logos de clan: cuadrada sin crop facial forzado
+      transformation = [
+        { width: 500, height: 500, crop: "fit" },
+        { quality: "auto", fetch_format: "auto" }
+      ];
     } else {
       // Para avatares: cuadrada, enfocada en rostro
       transformation = [

@@ -316,8 +316,8 @@ model FactionActivityLog {
   factionId   Int
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId      Int
-  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventId     Int
+  event       Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId     Int?      // NULL si el evento fue eliminado (puntos se conservan)
   points      Int       // Puntos ganados
   createdAt   DateTime  @default(now())
   
@@ -416,8 +416,8 @@ model ClanActivityLog {
   clanId      Int
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId      Int
-  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventId     Int
+  event       Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId     Int?      // NULL si el evento fue eliminado (puntos se conservan)
   points      Int       // Puntos ganados para el clan
   createdAt   DateTime  @default(now())
   
