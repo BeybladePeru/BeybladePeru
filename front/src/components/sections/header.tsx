@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LogIn, ChevronDown, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { LoginModal } from "@/components/sections/login-modal";
@@ -11,14 +12,20 @@ interface UserProfile {
   email: string;
   avatarUrl?: string;
   role?: string;
+  totalPoints?: number;
 }
 
 export function Header() {
+  const [mounted, setMounted] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isGeneracionesOpen, setIsGeneracionesOpen] = useState(false);
   const [isReglamentoOpen, setIsReglamentoOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isAuth, setIsAuth] = useState(false);
+  // Inicialización síncrona desde localStorage para evitar el parpadeo del botón de login
+  const [isAuth, setIsAuth] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return !!localStorage.getItem("auth_token");
+  });
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   /**
@@ -46,6 +53,7 @@ export function Header() {
             email: response.email,
             avatarUrl: response.avatarUrl || undefined,
             role: response.role || "USER",
+            totalPoints: (response.accumulatedGlobalPoints || 0) + (response.bonusPoints || 0),
           });
         } else {
           console.error("Perfil incompleto:", response);
@@ -66,13 +74,20 @@ export function Header() {
     checkAuth();
   }, []);
 
+  // Necesario para evitar hydration mismatch: el servidor no tiene
+  // acceso a localStorage, así que renderiza un placeholder neutro
+  // hasta que el componente se monte en el cliente.
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
     <>
       <header className="bg-black/80 backdrop-blur-md border-b border-blue-600/20 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-2">
           <div className="flex items-center justify-between gap-4">
             {/* Logo */}
-            <a href="/" className="flex items-center gap-2 sm:gap-3 cursor-pointer flex-shrink-0">
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 cursor-pointer flex-shrink-0">
               <div className="bg-white rounded p-0 flex items-center justify-center">
                 <img 
                   src="/oficial.svg" 
@@ -86,22 +101,22 @@ export function Header() {
               <span className="text-white text-sm font-semibold sm:hidden">
                 Federación Peruana de Beyblade
               </span>
-            </a>
+            </Link>
 
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center flex-1 justify-center gap-8 xl:gap-12">
-              <a
+              <Link
                 href="/"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Inicio
-              </a>
+              </Link>
               <div
                 className="relative"
                 onMouseEnter={() => setIsReglamentoOpen(true)}
                 onMouseLeave={() => setIsReglamentoOpen(false)}
               >
-                <a
+                <Link
                   href="/reglamento"
                   className="text-gray-300 hover:text-blue-400 transition-colors flex items-center gap-1"
                 >
@@ -110,34 +125,34 @@ export function Header() {
                     className={`w-4 h-4 transition-transform ${isReglamentoOpen ? "rotate-180" : ""
                       }`}
                   />
-                </a>
+                </Link>
                 {isReglamentoOpen && (
                   <div className="absolute top-full left-0 pt-2">
                     <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
-                      <a
+                      <Link
                         href="/reglamento/estandar"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Estándar
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/equipos"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Equipos
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/no-meta"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         No Meta
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/full-attack"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Full Attack
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -157,64 +172,71 @@ export function Header() {
                 {isGeneracionesOpen && (
                   <div className="absolute top-full left-0 pt-2">
                     <div className="bg-black border border-blue-600/20 shadow-lg min-w-[200px] py-2 rounded-sm">
-                      <a
+                      <Link
                         href="/generations/bakuten-shoot"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Bakuten Shoot
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/metal-saga"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Metal Saga
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/burst"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade Burst
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/beyblade-x"
                         className="block px-4 py-2 text-gray-300 hover:text-blue-400 hover:bg-blue-600/10 transition-colors"
                       >
                         Beyblade X
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 )}
               </div>
-              <a
+              <Link
                 href="/events"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Eventos
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/ranking"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Ranking
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/factions"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Facciones
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/clans"
                 className="text-gray-300 hover:text-blue-400 transition-colors"
               >
                 Clanes
-              </a>
+              </Link>
             </nav>
 
             {/* Desktop Auth Button */}
             <div className="hidden lg:block flex-shrink-0">
-              {isAuth && userProfile ? (
-                <UserDropdown user={userProfile} />
+              {!mounted ? (
+                // Placeholder neutro: mismo en servidor y cliente → sin hydration error
+                <div className="w-10 h-10 rounded-full bg-slate-700 animate-pulse" />
+              ) : isAuth ? (
+                userProfile ? (
+                  <UserDropdown user={userProfile} />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-slate-700 animate-pulse" />
+                )
               ) : (
                 <button
                   onClick={() => setIsLoginOpen(true)}
@@ -252,13 +274,13 @@ export function Header() {
             {/* Menú */}
             <div className="lg:hidden absolute top-full left-0 right-0 bg-slate-900/95 z-40">
               <nav className="flex flex-col gap-4 px-6 py-6 max-h-[calc(100vh-72px)] overflow-y-auto">
-                <a
+                <Link
                   href="/"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Inicio
-                </a>
+                </Link>
                 
                 {/* Mobile Reglamento Dropdown */}
                 <div>
@@ -274,41 +296,41 @@ export function Header() {
                   </button>
                   {isReglamentoOpen && (
                     <div className="ml-4 mt-2 space-y-2">
-                      <a
+                      <Link
                         href="/reglamento"
                         className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         General
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/estandar"
                         className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Estándar
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/equipos"
                         className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Equipos
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/no-meta"
                         className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         No Meta
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/reglamento/full-attack"
                         className="block text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Full Attack
-                      </a>
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -327,70 +349,72 @@ export function Header() {
                   </button>
                   {isGeneracionesOpen && (
                     <div className="ml-4 mt-2 flex flex-col gap-2">
-                      <a
+                      <Link
                         href="/generations/bakuten-shoot"
                         className="text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Bakuten Shoot
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/metal-saga"
                         className="text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Metal Saga
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/burst"
                         className="text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Beyblade Burst
-                      </a>
-                      <a
+                      </Link>
+                      <Link
                         href="/generations/beyblade-x"
                         className="text-gray-400 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Beyblade X
-                      </a>
+                      </Link>
                     </div>
                   )}
                 </div>
 
-                <a
+                <Link
                   href="/events"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Eventos
-                </a>
-                <a
+                </Link>
+                <Link
                   href="/ranking"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Ranking
-                </a>
-                <a
+                </Link>
+                <Link
                   href="/factions"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Facciones
-                </a>
-                <a
+                </Link>
+                <Link
                   href="/clans"
                   className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Clanes
-                </a>
+                </Link>
 
                 {/* Mobile Auth Section */}
                 <div className="mt-4 pt-4 border-t border-blue-600/20">
-                  {isAuth && userProfile ? (
+                  {!mounted ? (
+                    <div className="h-10" />
+                  ) : isAuth && userProfile ? (
                     <div className="flex flex-col gap-3">
                       <div className="flex items-center gap-3">
                         {userProfile.avatarUrl ? (
@@ -411,21 +435,21 @@ export function Header() {
                           <p className="text-gray-400 text-sm">{userProfile.email}</p>
                         </div>
                       </div>
-                      <a
+                      <Link
                         href="/dashboard"
                         className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Mi Perfil
-                      </a>
+                      </Link>
                       {userProfile.role === "ADMIN" && (
-                        <a
+                        <Link
                           href="/admin"
                           className="text-gray-300 hover:text-blue-400 transition-colors py-2"
                           onClick={() => setIsMobileMenuOpen(false)}
                         >
                           Panel Admin
-                        </a>
+                        </Link>
                       )}
                       <button
                         onClick={() => {

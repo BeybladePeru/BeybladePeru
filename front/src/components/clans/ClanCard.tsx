@@ -21,10 +21,24 @@ export function ClanCard({ clan, rank, showStats = true, onClick }: ClanCardProp
   const isClickable = !!onClick;
   const leader = clan.members?.find((m) => m.role === "LIDER");
 
+  // Colores y estilos para top 3
+  const getTrophyStyle = (position: number) => {
+    switch(position) {
+      case 1:
+        return "bg-yellow-500/20 border-yellow-500 text-yellow-400";
+      case 2:
+        return "bg-gray-400/20 border-gray-400 text-gray-300";
+      case 3:
+        return "bg-orange-600/20 border-orange-600 text-orange-500";
+      default:
+        return "";
+    }
+  };
+
   return (
     <div
       className={cn(
-        "relative overflow-hidden p-6",
+        "relative overflow-hidden p-8",
         THEME_CLASSES.CARD_BASE,
         isClickable && "cursor-pointer transition-all duration-300",
         isClickable && "hover:border-blue-400/40 hover:transform hover:scale-102"
@@ -34,37 +48,40 @@ export function ClanCard({ clan, rank, showStats = true, onClick }: ClanCardProp
       {/* Gradiente de fondo */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-transparent opacity-50" />
 
-      {/* Badge de ranking */}
-      {rank && (
-        <div className="absolute top-4 right-4 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl border-2 border-blue-500 bg-blue-500/20 text-blue-400">
-          #{rank}
+      {/* Badge de ranking - Solo top 3 con trofeos */}
+      {rank && rank <= 3 && (
+        <div className={cn(
+          "absolute top-4 right-4 w-14 h-14 rounded-full flex items-center justify-center border-2",
+          getTrophyStyle(rank)
+        )}>
+          <Trophy className="w-7 h-7" />
         </div>
       )}
 
       {/* Contenido */}
       <div className="relative z-10">
         {/* Logo y nombre */}
-        <div className="flex items-center gap-4 mb-4">
+        <div className="flex items-center gap-5 mb-5">
           <div className="relative">
             {clan.logoUrl ? (
               <Image
                 src={clan.logoUrl}
                 alt={clan.name}
-                width={60}
-                height={60}
-                className="rounded-lg border-2 border-blue-500/40"
+                width={80}
+                height={80}
+                className="rounded-full border-2 border-blue-500/40 object-cover"
               />
             ) : (
-              <div className="w-[60px] h-[60px] rounded-lg border-2 border-blue-500/40 bg-blue-500/20 flex items-center justify-center">
-                <Shield className="w-8 h-8 text-blue-400" />
+              <div className="w-[80px] h-[80px] rounded-full border-2 border-blue-500/40 bg-blue-500/20 flex items-center justify-center">
+                <Shield className="w-10 h-10 text-blue-400" />
               </div>
             )}
           </div>
           <div className="flex-1">
-            <h3 className="text-xl font-bold text-white mb-1">{clan.name}</h3>
+            <h3 className="text-2xl font-bold text-white mb-1">{clan.name}</h3>
             {leader && (
-              <div className="flex items-center gap-1 text-sm text-gray-400">
-                <Crown className="w-3 h-3 text-yellow-400" />
+              <div className="flex items-center gap-1 text-base text-gray-400">
+                <Crown className="w-4 h-4 text-yellow-400" />
                 <span>Líder: {leader.user?.nickname}</span>
               </div>
             )}
@@ -73,47 +90,42 @@ export function ClanCard({ clan, rank, showStats = true, onClick }: ClanCardProp
 
         {/* Descripción */}
         {clan.description && (
-          <p className="text-sm text-gray-400 mb-4 line-clamp-2">{clan.description}</p>
+          <p className="text-base text-gray-400 mb-5 line-clamp-2">{clan.description}</p>
         )}
 
         {/* Estadísticas */}
         {showStats && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-5">
             {/* Puntos */}
-            <div className="bg-black/20 p-3 rounded-lg border border-white/10">
+            <div className="bg-black/20 p-4 rounded-lg border border-white/10">
               <div className="flex items-center gap-2 mb-1">
-                <Trophy className="w-4 h-4 text-yellow-400" />
-                <span className="text-xs text-gray-400 font-medium">Puntos</span>
+                <Trophy className="w-5 h-5 text-yellow-400" />
+                <span className="text-sm text-gray-400 font-medium">Puntos</span>
               </div>
-              <p className="text-xl font-bold text-white">
+              <p className="text-2xl font-bold text-white">
                 {clan.accumulatedPoints.toLocaleString()}
               </p>
             </div>
 
             {/* Miembros */}
-            <div className="bg-black/20 p-3 rounded-lg border border-white/10">
+            <div className="bg-black/20 p-4 rounded-lg border border-white/10">
               <div className="flex items-center gap-2 mb-1">
-                <Users className="w-4 h-4 text-blue-400" />
-                <span className="text-xs text-gray-400 font-medium">Miembros</span>
+                <Users className="w-5 h-5 text-blue-400" />
+                <span className="text-sm text-gray-400 font-medium">Miembros</span>
               </div>
-              <p className="text-xl font-bold text-white">
+              <p className="text-2xl font-bold text-white">
                 {clan._count?.members ?? clan.members?.length ?? 0}
-                <span className="text-sm text-gray-500">/6</span>
+                <span className="text-base text-gray-500">/6</span>
               </p>
             </div>
           </div>
         )}
 
-        {/* Estado del clan */}
-        <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
-          <span className="text-xs text-gray-500">
+        {/* Fecha de creación */}
+        <div className="mt-5 pt-5 border-t border-white/10">
+          <span className="text-sm text-gray-500">
             Creado: {new Date(clan.createdAt).toLocaleDateString()}
           </span>
-          {clan.status === "APPROVED" && (
-            <span className="px-2 py-1 bg-green-500/20 border border-green-500/40 rounded-full text-xs text-green-400 font-medium">
-              Activo
-            </span>
-          )}
         </div>
       </div>
     </div>

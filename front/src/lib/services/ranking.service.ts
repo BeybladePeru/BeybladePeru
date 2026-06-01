@@ -17,6 +17,15 @@ export interface RankingEntry {
   customRankingPoints: number;
 }
 
+export interface ClanRankingEntry {
+  clanId: number;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  memberCount: number;
+  totalPoints: number;
+}
+
 export interface CustomRanking {
   id: string;
   name: string;
@@ -55,6 +64,10 @@ export class GlobalRankingService extends BaseService {
       `/api/ranking/user/${userId}/position`
     );
     return result || { position: 0, totalPoints: 0 };
+  }
+
+  async getClanRanking(): Promise<ClanRankingEntry[]> {
+    return this.get<ClanRankingEntry[]>("/api/ranking/clanes");
   }
 }
 

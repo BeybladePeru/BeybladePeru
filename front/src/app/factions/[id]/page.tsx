@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { factionService } from "@/lib/services/faction.service";
 import type { Faction, FactionStats } from "@/types/faction";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
+import { getFactionConfig } from "@/lib/utils/faction-utils";
 import { Shield, Users, Trophy, ArrowLeft, Calendar, TrendingUp } from "lucide-react";
 import Image from "next/image";
 
@@ -78,13 +79,9 @@ export default function FactionDetailPage() {
     );
   }
 
-  const FACTION_COLORS = {
-    NORTE: { main: "#3B82F6", bg: "from-blue-500/20" },
-    CENTRO: { main: "#10B981", bg: "from-green-500/20" },
-    SUR: { main: "#EF4444", bg: "from-red-500/20" },
-  };
-
-  const colors = FACTION_COLORS[faction.type];
+  const config = getFactionConfig(faction.type);
+  const colors = { main: config.color, bg: config.bgGradient };
+  const FactionIcon = config.icon;
 
   return (
     <PageLayout>
@@ -116,7 +113,7 @@ export default function FactionDetailPage() {
                     borderColor: colors.main,
                   }}
                 >
-                  <Shield className="w-16 h-16" style={{ color: colors.main }} />
+                  <FactionIcon className="w-16 h-16" style={{ color: colors.main }} />
                 </div>
                 <div className="flex-1">
                   <h1 className="text-4xl font-bold text-white mb-2">{faction.name}</h1>

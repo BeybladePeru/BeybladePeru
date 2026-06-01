@@ -7,18 +7,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { FactionCard } from "@/components/factions/FactionCard";
 import { factionService } from "@/lib/services/faction.service";
+import { notify } from "@/lib/services/notification.service";
 import type { Faction } from "@/types/faction";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
-import { Shield, RefreshCw, AlertTriangle, Trophy } from "lucide-react";
+import { Shield, RefreshCw } from "lucide-react";
 
 export default function AdminFactionsPage() {
+  const router = useRouter();
   const [factions, setFactions] = useState<Faction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isResetting, setIsResetting] = useState(false);
   const [error, setError] = useState("");
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     loadFactions();
@@ -36,103 +39,54 @@ export default function AdminFactionsPage() {
     }
   };
 
-  const handleResetSeason = async () => {
-    if (
-      !confirm(
-        "⚠️ ADVERTENCIA: Esto reiniciará los puntos de TODAS las facciones a 0 y comenzará una nueva temporada. Esta acción NO se puede deshacer. ¿Continuar?"
-      )
-    ) {
-      return;
-    }
-
-    if (!confirm("¿Estás COMPLETAMENTE seguro? Esta acción es irreversible.")) {
-      return;
-    }
-
-    try {
-      setIsResetting(true);
-      const token = localStorage.getItem("auth_token");
-      if (!token) throw new Error("No estás autenticado");
-
-      await factionService.resetSeason(token);
-      alert("✅ Temporada reseteada exitosamente. Se ha iniciado una nueva temporada.");
-      await loadFactions();
-    } catch (err: any) {
-      alert(err.response?.data?.error || err.message || "Error al resetear temporada");
-    } finally {
-      setIsResetting(false);
-    }
+  const handleResetSeason = () => {
+    notify.confirm({
+      title: "Resetear temporada",
+      message:
+        "¿Estás seguro? Esto pondrá los puntos de todas las facciones a 0 y reiniciará la temporada. Esta acción no se puede deshacer.",
+      confirmText: "Resetear",
+      onConfirm: async () => {
+        try {
+          setIsResetting(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) {
+            notify.warning("Debes iniciar sesión");
+            return;
+          }
+          await factionService.resetSeason(token);
+          await loadFactions();
+          notify.success("Temporada reseteada correctamente");
+        } catch (err: any) {
+          notify.error(err.response?.data?.error || "Error al resetear temporada");
+        } finally {
+          setIsResetting(false);
+        }
+      },
+    });
   };
 
   return (
-    <div>
+    <div className="p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-4">
           <Shield className="w-8 h-8 text-blue-400" />
           <h1 className="text-3xl font-bold text-white">Gestión de Facciones</h1>
         </div>
-        <p className={THEME_CLASSES.TEXT_TERTIARY}>
-          Administra las facciones del sistema y controla las temporadas
-        </p>
-      </div>
-
-      {/* Botón de reseteo de temporada */}
-      <div className="mb-8 p-6 bg-red-500/10 border border-red-500/30 rounded-lg">
-        <div className="flex items-start gap-4">
-          <AlertTriangle className="w-6 h-6 text-red-400 flex-shrink-0 mt-1" />
-          <div className="flex-1">
-            <h3 className="font-bold text-red-300 mb-2">Zona Peligrosa - Reseteo de Temporada</h3>
-            <p className="text-sm text-gray-300 mb-4">
-              Al resetear la temporada:
-            </p>
-            <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside mb-4">
-              <li>Se reiniciarán a 0 los puntos acumulados de todas las facciones</li>
-              <li>Se establecerá una nueva fecha de inicio de temporada</li>
-              <li>El historial de actividad se mantendrá intacto</li>
-              <li>Esta acción NO se puede deshacer</li>
-            </ul>
-            <Button
-              variant="danger"
-              icon={RefreshCw}
-              onClick={handleResetSeason}
-              disabled={isResetting}
-              isLoading={isResetting}
-            >
-              {isResetting ? "Reseteando..." : "Resetear Temporada"}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Estadísticas generales */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className={cn(THEME_CLASSES.CARD_BASE, "p-6")}>
-          <div className="flex items-center gap-3 mb-2">
-            <Shield className="w-5 h-5 text-blue-400" />
-            <span className="text-sm text-gray-400">Total Facciones</span>
-          </div>
-          <p className="text-3xl font-bold text-white">{factions.length}</p>
-        </div>
-
-        <div className={cn(THEME_CLASSES.CARD_BASE, "p-6")}>
-          <div className="flex items-center gap-3 mb-2">
-            <Trophy className="w-5 h-5 text-yellow-400" />
-            <span className="text-sm text-gray-400">Total Puntos</span>
-          </div>
-          <p className="text-3xl font-bold text-white">
-            {factions.reduce((sum, f) => sum + f.accumulatedPoints, 0).toLocaleString()}
+        <div className="flex items-center justify-between">
+          <p className={THEME_CLASSES.TEXT_TERTIARY}>
+            Gestiona las facciones e integrantes.
           </p>
-        </div>
-
-        <div className={cn(THEME_CLASSES.CARD_BASE, "p-6")}>
-          <div className="flex items-center gap-3 mb-2">
-            <Shield className="w-5 h-5 text-green-400" />
-            <span className="text-sm text-gray-400">Total Miembros</span>
-          </div>
-          <p className="text-3xl font-bold text-white">
-            {factions.reduce((sum, f) => sum + (f.memberCount ?? f._count?.members ?? 0), 0)}
-          </p>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={handleResetSeason}
+            isLoading={isResetting}
+            disabled={isResetting}
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Resetear Temporada
+          </Button>
         </div>
       </div>
 
@@ -154,22 +108,23 @@ export default function AdminFactionsPage() {
       {!isLoading && !error && (
         <>
           <h2 className="text-2xl font-bold text-white mb-6">Facciones Registradas</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {factions.map((faction, index) => (
               <FactionCard
                 key={faction.id}
                 faction={faction}
                 rank={index + 1}
                 showStats={true}
+                onClick={() => router.push(`/admin/factions/${faction.id}`)}
               />
             ))}
           </div>
 
           {/* Info de temporada */}
           {factions[0] && (
-            <div className={cn(THEME_CLASSES.CARD_BASE, "p-6 mt-8")}>
+            <div className={cn(THEME_CLASSES.CARD_BASE, "p-6 mt-12")}>
               <h3 className="font-bold text-white mb-3">Información de Temporada Actual</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
                 <div>
                   <span className="text-gray-400">Inicio de temporada:</span>
                   <p className="text-white font-medium">

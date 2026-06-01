@@ -6,7 +6,7 @@ import { matchesPositionQuery } from "@/lib/utils/search-utils";
 import { useSession } from "@/hooks/useSession";
 import { eventResultService } from "@/lib/services/ranking.service";
 import { EventResultPointsModal } from "./EventResultPointsModal";
-import { Edit } from "lucide-react";
+import { Edit, AlertTriangle } from "lucide-react";
 import { notify } from "@/lib/services/notification.service";
 
 /**
@@ -167,7 +167,8 @@ export default function EventResultsManager({ eventId, isEventCompleted = false 
 
       {isEventCompleted && (
         <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
-          ⚠️ Este evento está finalizado. Los resultados no se pueden modificar.
+          <AlertTriangle className="w-4 h-4 inline mr-2" />
+          Este evento está finalizado. Los resultados no se pueden modificar.
         </div>
       )}
 

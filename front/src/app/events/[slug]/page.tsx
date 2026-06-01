@@ -5,6 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { Calendar, MapPin, Trophy, ArrowLeft, CheckCircle, Clock, XCircle } from "lucide-react";
 import { Header } from "@/components/sections/header";
 import { getEventBySlug, joinEvent, getMyRegistration } from "@/lib/services/events";
+import { getProfile } from "@/lib/services/auth";
+import { FactionSelectionModal } from "@/components/factions/FactionSelectionModal";
+import { notify } from "@/lib/services/notification.service";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
@@ -20,11 +23,27 @@ export default function EventDetailPage() {
   const [isJoining, setIsJoining] = useState(false);
   const [error, setError] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userHasFaction, setUserHasFaction] = useState(false);
+  const [showFactionModal, setShowFactionModal] = useState(false);
 
   useEffect(() => {
-    // Verificar si hay token
-    const token = localStorage.getItem("auth_token");
-    setIsAuthenticated(!!token);
+    // Verificar si hay token y cargar perfil de usuario
+    const checkUserAuth = async () => {
+      const token = localStorage.getItem("auth_token");
+      const isAuth = !!token;
+      setIsAuthenticated(isAuth);
+
+      if (isAuth) {
+        try {
+          const profile = await getProfile();
+          setUserHasFaction(!!profile.factionId);
+        } catch (err) {
+          console.error("Error cargando perfil:", err);
+        }
+      }
+    };
+
+    checkUserAuth();
   }, []);
 
   useEffect(() => {
@@ -60,6 +79,13 @@ export default function EventDetailPage() {
   const handleJoinEvent = async () => {
     if (!event || !isAuthenticated) return;
 
+    // Validar que el usuario tenga una facción
+    if (!userHasFaction) {
+      notify.warning("[!] Debes unirte a una facción antes de participar en eventos");
+      setShowFactionModal(true);
+      return;
+    }
+
     try {
       setIsJoining(true);
       setError("");
@@ -71,6 +97,12 @@ export default function EventDetailPage() {
     } finally {
       setIsJoining(false);
     }
+  };
+
+  const handleFactionSelected = () => {
+    setShowFactionModal(false);
+    setUserHasFaction(true);
+    notify.success(">> Ahora puedes unirte a eventos");
   };
 
   const getRegistrationStatusIcon = (status: string) => {
@@ -136,6 +168,10 @@ export default function EventDetailPage() {
   return (
     <>
       <Header />
+      <FactionSelectionModal 
+        isOpen={showFactionModal} 
+        onSuccess={handleFactionSelected}
+      />
       <div className="min-h-screen bg-gradient-to-b from-black via-blue-950 to-black">
         <div className="container mx-auto px-4 py-20">
           {/* Botón de volver */}

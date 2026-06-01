@@ -68,7 +68,38 @@ export class ClanService extends BaseService {
    */
   async canLeaveClan(token: string): Promise<{ canLeave: boolean; daysRemaining?: number }> {
     return this.get<{ canLeave: boolean; daysRemaining?: number }>(
-      "/api/clans/can-leave",
+      "/api/clans/me/can-leave",
+      this.withAuth(token)
+    );
+  }
+
+  /**
+   * Verifica si el usuario ya pertenece a algún clan.
+   * Se usa para ocultar el botón de crear clan si ya tiene membresía.
+   */
+  async getMyMembership(token: string): Promise<{ hasClan: boolean }> {
+    return this.get<{ hasClan: boolean }>("/api/clans/me/membership", this.withAuth(token));
+  }
+
+  /**
+   * Actualizar información del clan (descripción y logo)
+   * Solo el líder puede realizar esta acción
+   */
+  async updateClan(
+    clanId: number,
+    data: { description?: string; logoUrl?: string },
+    token: string
+  ): Promise<Clan> {
+    return this.put<Clan>(`/api/clans/${clanId}`, data, this.withAuth(token));
+  }
+
+  /**
+   * Transferir liderazgo a otro miembro (Solo líder)
+   */
+  async transferLeadership(clanId: number, newLeaderId: number, token: string): Promise<{ success: boolean }> {
+    return this.put<{ success: boolean }>(
+      `/api/clans/${clanId}/transfer-leadership`,
+      { userId: newLeaderId },
       this.withAuth(token)
     );
   }

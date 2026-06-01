@@ -38,6 +38,7 @@ export interface ClanMember {
     nickname: string;
     avatarUrl?: string;
     bleyderId: string;
+    email?: string; // Incluido para admin
   };
 }
 
@@ -55,6 +56,7 @@ export interface ClanPost {
     nickname: string;
     avatarUrl?: string;
     bleyderId: string;
+    email?: string;
   };
 }
 
@@ -71,6 +73,7 @@ export interface ClanJoinRequest {
     nickname: string;
     avatarUrl?: string;
     bleyderId: string;
+    email?: string;
   };
 }
 
@@ -78,7 +81,7 @@ export interface ClanActivityLog {
   id: number;
   clanId: number;
   userId: number;
-  eventId: number;
+  eventId: number | null;
   points: number;
   createdAt: string;
   user?: {

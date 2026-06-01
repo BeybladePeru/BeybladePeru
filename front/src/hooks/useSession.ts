@@ -18,6 +18,8 @@ export interface User {
   emailVerified: boolean;
   avatarUrl?: string;
   factionId?: number;
+  factionJoinedAt?: string;
+  clanMembership?: { clanId: number } | null;
   createdAt: string;
 }
 

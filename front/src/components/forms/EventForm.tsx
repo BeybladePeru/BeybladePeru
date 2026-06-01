@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { X, Calendar } from "lucide-react";
+import { X, Calendar, AlertTriangle } from "lucide-react";
 import { createEvent, updateEvent } from "@/lib/services/events";
 import { customRankingService, type CustomRanking } from "@/lib/services/ranking.service";
 import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
@@ -146,7 +146,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {isEventCompleted && (
             <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
-              ⚠️ Este evento está finalizado y no se puede modificar.
+              <AlertTriangle className="w-4 h-4 inline mr-2" />
+              Este evento está finalizado y no se puede modificar.
             </div>
           )}
           

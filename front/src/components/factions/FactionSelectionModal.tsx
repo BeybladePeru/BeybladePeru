@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sword, MapPin, Shield } from "lucide-react";
 import { factionService } from "@/lib/services/faction.service";
+import { notify } from "@/lib/services/notification.service";
 import type { FactionType } from "@/types/faction";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 
@@ -33,24 +34,24 @@ const FACTIONS: FactionOption[] = [
     name: "Facción Norte",
     color: "#3B82F6", // blue
     icon: Shield,
-    description: "Representando la región norte de Perú",
-    region: "Tumbes, Piura, Lambayeque, La Libertad, Cajamarca, Amazonas",
+    description: "Representando la región norte del Perú",
+    region: "",
   },
   {
     type: "CENTRO",
     name: "Facción Centro",
     color: "#10B981", // green
     icon: Sword,
-    description: "Representando la región central de Perú",
-    region: "Lima, Callao, Áncash, Huánuco, Pasco, Junín, Huancavelica, Ucayali",
+    description: "Representando la región centro del Perú",
+    region: "",
   },
   {
     type: "SUR",
     name: "Facción Sur",
     color: "#EF4444", // red
     icon: MapPin,
-    description: "Representando la región sur de Perú",
-    region: "Ica, Ayacucho, Apurímac, Cusco, Arequipa, Puno, Moquegua, Tacna, Madre de Dios",
+    description: "Representando la región sur del Perú",
+    region: "",
   },
 ];
 
@@ -78,13 +79,17 @@ export function FactionSelectionModal({ isOpen, onSuccess }: FactionSelectionMod
     try {
       const token = localStorage.getItem("auth_token");
       if (!token) {
-        throw new Error("No estás autenticado");
+        notify.warning("Debes iniciar sesión");
+        return;
       }
 
       await factionService.joinFaction({ factionType: selectedFaction }, token);
+      notify.success(`¡Te has unido a la ${selectedFactionData?.name}!`);
       onSuccess();
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || "Error al unirse a la facción");
+      const errorMsg = err.response?.data?.error || err.message || "Error al unirse a la facción";
+      setError(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -153,12 +158,6 @@ export function FactionSelectionModal({ isOpen, onSuccess }: FactionSelectionMod
                   {/* Descripción */}
                   <p className="text-sm text-gray-400 mb-4">{faction.description}</p>
 
-                  {/* Regiones */}
-                  <div className="pt-4 border-t border-blue-600/20">
-                    <p className="text-xs text-gray-500 font-medium mb-1">Regiones:</p>
-                    <p className="text-xs text-gray-400 leading-relaxed">{faction.region}</p>
-                  </div>
-
                   {/* Indicador de selección */}
                   {isSelected && (
                     <div className="absolute top-3 right-3">
@@ -180,25 +179,6 @@ export function FactionSelectionModal({ isOpen, onSuccess }: FactionSelectionMod
               );
             })}
           </div>
-
-          {/* Información adicional sobre facción seleccionada */}
-          {selectedFactionData && (
-            <div
-              className="p-6 rounded-lg mb-6 border-2 transition-all"
-              style={{
-                backgroundColor: `${selectedFactionData.color}10`,
-                borderColor: `${selectedFactionData.color}40`,
-              }}
-            >
-              <h4 className="font-bold text-white mb-2">Has seleccionado: {selectedFactionData.name}</h4>
-              <p className="text-sm text-gray-300">
-                Representarás a las regiones: <span className="font-medium">{selectedFactionData.region}</span>
-              </p>
-              <p className="text-sm text-gray-400 mt-2">
-                💡 Podrás cambiar de facción solo después de 1 año desde tu ingreso
-              </p>
-            </div>
-          )}
 
           {/* Error */}
           {error && (

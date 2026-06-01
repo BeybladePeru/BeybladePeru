@@ -168,3 +168,39 @@ html {
   border-color: #d1d5db !important;
 }
 
+/* Animación shimmer para barras de progreso de facciones */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Animación shimmer vertical para barras verticales */
+@keyframes shimmer-vertical {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(-100%);
+  }
+}
+
+/* Animación de escalado suave */
+@keyframes pulse-glow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 20px currentColor;
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px currentColor;
+  }
+}
+
+/* Clase para aplicar animación pulse-glow */
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}

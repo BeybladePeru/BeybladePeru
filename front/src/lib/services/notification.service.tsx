@@ -89,7 +89,6 @@ class NotificationService {
     toast(message, {
       duration: options?.duration || 3500,
       position: options?.position || 'top-right',
-      icon: '⚠️',
       style: {
         background: '#1e293b',
         color: '#fff',
@@ -105,7 +104,6 @@ class NotificationService {
     toast(message, {
       duration: options?.duration || 3000,
       position: options?.position || 'top-right',
-      icon: 'ℹ️',
       style: {
         background: '#1e293b',
         color: '#fff',

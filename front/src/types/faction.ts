@@ -23,7 +23,7 @@ export interface FactionActivityLog {
   id: number;
   factionId: number;
   userId: number;
-  eventId: number;
+  eventId: number | null;
   points: number;
   createdAt: string;
   user?: {
@@ -63,5 +63,5 @@ export interface JoinFactionRequest {
 }
 
 export interface ChangeFactionRequest {
-  newFactionType: FactionType;
+  factionType: FactionType;
 }

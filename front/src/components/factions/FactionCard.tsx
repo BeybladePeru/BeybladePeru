@@ -8,6 +8,7 @@
 import { Shield, Users, Trophy } from "lucide-react";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import type { Faction } from "@/types/faction";
+import { getFactionConfig } from "@/lib/utils/faction-utils";
 
 interface FactionCardProps {
   faction: Faction;
@@ -16,14 +17,9 @@ interface FactionCardProps {
   onClick?: () => void;
 }
 
-const FACTION_COLORS = {
-  NORTE: { main: "#3B82F6", bg: "from-blue-500/20", border: "border-blue-500/40" },
-  CENTRO: { main: "#10B981", bg: "from-green-500/20", border: "border-green-500/40" },
-  SUR: { main: "#EF4444", bg: "from-red-500/20", border: "border-red-500/40" },
-};
-
 export function FactionCard({ faction, rank, showStats = true, onClick }: FactionCardProps) {
-  const colors = FACTION_COLORS[faction.type];
+  const config = getFactionConfig(faction.type);
+  const colors = { main: config.color, bg: config.bgGradient, border: config.borderColor };
   const isClickable = !!onClick;
 
   return (

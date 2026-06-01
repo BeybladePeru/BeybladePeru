@@ -58,7 +58,7 @@ export class FactionService extends BaseService {
    */
   async canChangeFaction(token: string): Promise<{ canChange: boolean; daysRemaining?: number }> {
     return this.get<{ canChange: boolean; daysRemaining?: number }>(
-      "/api/factions/can-change",
+      "/api/factions/me/can-change",
       this.withAuth(token)
     );
   }

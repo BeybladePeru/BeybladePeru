@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { ClanCard } from "@/components/clans/ClanCard";
 import { clanService } from "@/lib/services/clan.service";
+import { notify } from "@/lib/services/notification.service";
 import type { Clan } from "@/types/clan";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, Check, X, Trash2, Clock, Users } from "lucide-react";
@@ -51,67 +52,91 @@ export default function AdminClansPage() {
   };
 
   const handleApproveClan = async (clanId: number) => {
-    if (!confirm("¿Aprobar este clan? El creador se convertirá en líder.")) return;
+    notify.confirm({
+      title: "Aprobar clan",
+      message: "¿Aprobar este clan? El creador se convertirá en líder.",
+      confirmText: "Aprobar",
+      onConfirm: async () => {
+        try {
+          setIsProcessing(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) {
+            notify.warning("Debes iniciar sesión");
+            return;
+          }
 
-    try {
-      setIsProcessing(true);
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
-
-      await clanService.approveClan(clanId, token);
-      await loadData();
-      alert("✅ Clan aprobado exitosamente");
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al aprobar clan");
-    } finally {
-      setIsProcessing(false);
-    }
+          await clanService.approveClan(clanId, token);
+          await loadData();
+          notify.success("Clan aprobado exitosamente");
+        } catch (err: any) {
+          notify.error(
+            err.response?.data?.error || "Error al aprobar clan"
+          );
+        } finally {
+          setIsProcessing(false);
+        }
+      },
+    });
   };
 
   const handleRejectClan = async (clanId: number) => {
-    if (!confirm("¿Rechazar este clan? Esta acción no se puede deshacer.")) return;
+    notify.confirm({
+      title: "Rechazar clan",
+      message: "¿Rechazar este clan? Esta acción no se puede deshacer.",
+      confirmText: "Rechazar",
+      onConfirm: async () => {
+        try {
+          setIsProcessing(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) {
+            notify.warning("Debes iniciar sesión");
+            return;
+          }
 
-    try {
-      setIsProcessing(true);
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
-
-      await clanService.rejectClan(clanId, token);
-      await loadData();
-      alert("❌ Clan rechazado");
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al rechazar clan");
-    } finally {
-      setIsProcessing(false);
-    }
+          await clanService.rejectClan(clanId, token);
+          await loadData();
+          notify.warning("Clan rechazado");
+        } catch (err: any) {
+          notify.error(
+            err.response?.data?.error || "Error al rechazar clan"
+          );
+        } finally {
+          setIsProcessing(false);
+        }
+      },
+    });
   };
 
   const handleDeleteClan = async (clanId: number) => {
-    if (!confirm("⚠️ ¿ELIMINAR este clan? Se eliminarán todos los miembros y datos. IRREVERSIBLE.")) {
-      return;
-    }
+    notify.confirm({
+      title: "ELIMINAR CLAN",
+      message: "¿Estás COMPLETAMENTE seguro? Se eliminarán todos los miembros y datos. Esta acción es IRREVERSIBLE.",
+      confirmText: "Sí, eliminar",
+      onConfirm: async () => {
+        try {
+          setIsProcessing(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) {
+            notify.warning("Debes iniciar sesión");
+            return;
+          }
 
-    if (!confirm("¿Estás COMPLETAMENTE seguro? Esta acción NO se puede deshacer.")) {
-      return;
-    }
-
-    try {
-      setIsProcessing(true);
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
-
-      await clanService.deleteClan(clanId, token);
-      await loadData();
-      alert("🗑️ Clan eliminado");
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al eliminar clan");
-    } finally {
-      setIsProcessing(false);
-    }
+          await clanService.deleteClan(clanId, token);
+          await loadData();
+          notify.success("Clan eliminado");
+        } catch (err: any) {
+          notify.error(
+            err.response?.data?.error || "Error al eliminar clan"
+          );
+        } finally {
+          setIsProcessing(false);
+        }
+      },
+    });
   };
 
   return (
-    <div>
+    <div className="p-4 md:p-8">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-4">
@@ -263,7 +288,7 @@ export default function AdminClansPage() {
                                 )}
                                 <div>
                                   <p className="text-white font-medium">{creator.user?.nickname}</p>
-                                  <p className="text-xs text-gray-500">{creator.user?.bleyderId}</p>
+                                  <p className="text-xs text-gray-500">{creator.user?.email}</p>
                                 </div>
                               </div>
                             </div>
@@ -319,8 +344,8 @@ export default function AdminClansPage() {
                         showStats={true}
                         onClick={() => router.push(`/clans/${clan.slug}`)}
                       />
-                      {/* Botón eliminar */}
-                      <div className="absolute top-4 right-4 z-10">
+                      {/* Botón eliminar - Posicionado arriba a la izquierda */}
+                      <div className="absolute top-4 left-4 z-10">
                         <Button
                           variant="danger"
                           size="sm"

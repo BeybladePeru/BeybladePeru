@@ -105,9 +105,9 @@ export function FactionActivityFeed({ factionId, limit = 20 }: FactionActivityFe
                     <span className="font-medium text-white">
                       {activity.user?.nickname}
                     </span>
-                    {" "}ganó{" "}
-                    <span className="font-bold text-yellow-400">
-                      +{activity.points}
+                    {activity.points >= 0 ? " ganó " : " perdió "}
+                    <span className={`font-bold ${activity.points >= 0 ? "text-yellow-400" : "text-red-400"}`}>
+                      {activity.points >= 0 ? "+" : ""}{activity.points}
                     </span>
                     {" "}puntos
                   </p>
@@ -118,10 +118,14 @@ export function FactionActivityFeed({ factionId, limit = 20 }: FactionActivityFe
                   )}
                 </div>
 
-                {/* Puntos badge */}
-                <div className="flex-shrink-0 px-3 py-1 bg-yellow-500/20 border border-yellow-500/40 rounded-full">
-                  <span className="text-yellow-400 font-bold text-sm">
-                    +{activity.points}
+                <div className="flex-shrink-0 px-3 py-1 rounded-full"
+                  style={{
+                    backgroundColor: activity.points >= 0 ? "rgb(234 179 8 / 0.2)" : "rgb(239 68 68 / 0.2)",
+                    border: `1px solid ${activity.points >= 0 ? "rgb(234 179 8 / 0.4)" : "rgb(239 68 68 / 0.4)"}`,
+                  }}
+                >
+                  <span className={`font-bold text-sm ${activity.points >= 0 ? "text-yellow-400" : "text-red-400"}`}>
+                    {activity.points >= 0 ? "+" : ""}{activity.points}
                   </span>
                 </div>
               </div>

@@ -8,9 +8,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MessageSquare, Image as ImageIcon, Trash2, User2 } from "lucide-react";
+import { MessageSquare, Trash2, User2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { clanService } from "@/lib/services/clan.service";
+import { notify } from "@/lib/services/notification.service";
 import type { ClanPost } from "@/types/clan";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 import Image from "next/image";
@@ -33,6 +34,7 @@ export function ClanWall({
   const [posts, setPosts] = useState<ClanPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   useEffect(() => {
     loadPosts();
@@ -43,25 +45,39 @@ export function ClanWall({
       setIsLoading(true);
       const data = await clanService.getClanPosts(clanId);
       setPosts(data);
+      setError(""); // Clear any previous errors
     } catch (err: any) {
-      setError(err.message || "Error al cargar publicaciones");
+      const errorMsg = err.message || "Error al cargar publicaciones";
+      setError(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleDelete = async (postId: number) => {
-    if (!confirm("¿Eliminar esta publicación?")) return;
+    notify.confirm({
+      title: "Eliminar publicación",
+      message: "¿Estás seguro de que quieres eliminar esta publicación?",
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        try {
+          const token = localStorage.getItem("auth_token");
+          if (!token) {
+            notify.warning("Debes iniciar sesión");
+            return;
+          }
 
-    try {
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
-
-      await clanService.deletePost(postId, token);
-      setPosts(posts.filter((p) => p.id !== postId));
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al eliminar publicación");
-    }
+          await clanService.deletePost(postId, token);
+          setPosts(posts.filter((p) => p.id !== postId));
+          notify.success("Publicación eliminada");
+        } catch (err: any) {
+          notify.error(
+            err.response?.data?.error || "Error al eliminar publicación"
+          );
+        }
+      },
+    });
   };
 
   if (isLoading) {
@@ -91,7 +107,8 @@ export function ClanWall({
   }
 
   return (
-    <div className="space-y-4">
+    <>
+    <div className="space-y-4 max-w-2xl mx-auto">
       {/* Botón crear post */}
       {canPost && onCreatePost && (
         <Button variant="primary" onClick={onCreatePost} icon={MessageSquare} className="w-full">
@@ -116,8 +133,9 @@ export function ClanWall({
           return (
             <div
               key={post.id}
-              className={`${THEME_CLASSES.CARD_BASE} p-6 hover:border-blue-400/30 transition-all`}
+              className={`${THEME_CLASSES.CARD_BASE} overflow-hidden hover:border-blue-400/30 transition-all`}
             >
+            <div className={`p-6 ${post.imageUrl && !post.content ? 'pb-4' : post.imageUrl ? 'pb-3' : ''}`}>
               {/* Header */}
               <div className="flex items-start gap-4 mb-4">
                 {/* Avatar */}
@@ -169,48 +187,53 @@ export function ClanWall({
 
               {/* Contenido */}
               {post.content && (
-                <p className="text-gray-300 mb-4 whitespace-pre-wrap">{post.content}</p>
+                <p className="text-gray-300 whitespace-pre-wrap">{post.content}</p>
               )}
+            </div>
 
-              {/* Imagen */}
+              {/* Imagen — borde a borde */}
               {post.imageUrl && (
-                <div className="relative rounded-lg overflow-hidden border border-blue-600/20">
-                  <Image
+                <div
+                  className="cursor-zoom-in border-t border-blue-600/10"
+                  onClick={() => setLightboxUrl(post.imageUrl!)}
+                  title="Ver imagen completa"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={post.imageUrl}
                     alt="Publicación"
-                    width={600}
-                    height={400}
-                    className="w-full h-auto"
+                    className="block w-full h-auto"
                   />
                 </div>
               )}
 
-              {/* Tipo de post */}
-              <div className="mt-4 pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-gray-500">
-                {post.type === "IMAGE" && (
-                  <>
-                    <ImageIcon className="w-3 h-3" />
-                    <span>Imagen</span>
-                  </>
-                )}
-                {post.type === "TEXT" && (
-                  <>
-                    <MessageSquare className="w-3 h-3" />
-                    <span>Texto</span>
-                  </>
-                )}
-                {post.type === "MIXED" && (
-                  <>
-                    <MessageSquare className="w-3 h-3" />
-                    <ImageIcon className="w-3 h-3 ml-1" />
-                    <span>Texto e Imagen</span>
-                  </>
-                )}
-              </div>
             </div>
           );
         })
       )}
     </div>
+
+    {/* Lightbox */}
+    {lightboxUrl && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+        onClick={() => setLightboxUrl(null)}
+      >
+        <button
+          className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+          onClick={() => setLightboxUrl(null)}
+          title="Cerrar"
+        >
+          <X className="w-6 h-6" />
+        </button>
+        <img
+          src={lightboxUrl}
+          alt="Imagen completa"
+          className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+    )}
+  </>
   );
 }

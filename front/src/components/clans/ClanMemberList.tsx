@@ -7,10 +7,11 @@
 
 "use client";
 
-import { Crown, Star, Shield, User2, X } from "lucide-react";
+import { X, User2, Crown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { ClanMember, ClanRole } from "@/types/clan";
 import { THEME_CLASSES } from "@/lib/constants/theme";
+import { ROLE_CONFIG, sortMembersByRole } from "@/lib/utils/clan-utils";
 import Image from "next/image";
 
 interface ClanMemberListProps {
@@ -18,52 +19,16 @@ interface ClanMemberListProps {
   canManage?: boolean;
   onRemoveMember?: (userId: number) => void;
   onChangeRole?: (userId: number, newRole: ClanRole) => void;
+  onTransferLeadership?: (userId: number) => void;
   currentUserId?: number;
 }
-
-const ROLE_CONFIG = {
-  LIDER: {
-    label: "Líder",
-    icon: Crown,
-    color: "text-yellow-400",
-    bgColor: "bg-yellow-500/20",
-    borderColor: "border-yellow-500/40",
-  },
-  SUBLIDER: {
-    label: "Sublíder",
-    icon: Star,
-    color: "text-purple-400",
-    bgColor: "bg-purple-500/20",
-    borderColor: "border-purple-500/40",
-  },
-  VETERANO: {
-    label: "Veterano",
-    icon: Shield,
-    color: "text-blue-400",
-    bgColor: "bg-blue-500/20",
-    borderColor: "border-blue-500/40",
-  },
-  MIEMBRO: {
-    label: "Miembro",
-    icon: User2,
-    color: "text-green-400",
-    bgColor: "bg-green-500/20",
-    borderColor: "border-green-500/40",
-  },
-  RECLUTA: {
-    label: "Recluta",
-    icon: User2,
-    color: "text-gray-400",
-    bgColor: "bg-gray-500/20",
-    borderColor: "border-gray-500/40",
-  },
-};
 
 export function ClanMemberList({
   members,
   canManage = false,
   onRemoveMember,
   onChangeRole,
+  onTransferLeadership,
   currentUserId,
 }: ClanMemberListProps) {
   if (members.length === 0) {
@@ -75,11 +40,8 @@ export function ClanMemberList({
     );
   }
 
-  // Ordenar por rol (LIDER primero)
-  const sortedMembers = [...members].sort((a, b) => {
-    const roleOrder = { LIDER: 0, SUBLIDER: 1, VETERANO: 2, MIEMBRO: 3, RECLUTA: 4 };
-    return roleOrder[a.role] - roleOrder[b.role];
-  });
+  // Ordenar usando utilidad centralizada
+  const sortedMembers = sortMembersByRole(members);
 
   return (
     <div className="space-y-3">
@@ -140,15 +102,29 @@ export function ClanMemberList({
               </div>
 
               {/* Acciones (solo si puede gestionar y no es líder ni el usuario actual) */}
-              {canManage && !isLeader && !isCurrentUser && onRemoveMember && (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  icon={X}
-                  onClick={() => onRemoveMember(member.userId)}
-                >
-                  Expulsar
-                </Button>
+              {canManage && !isLeader && !isCurrentUser && (
+                <div className="flex gap-2">
+                  {onTransferLeadership && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Crown}
+                      onClick={() => onTransferLeadership(member.userId)}
+                    >
+                      Hacer Líder
+                    </Button>
+                  )}
+                  {onRemoveMember && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon={X}
+                      onClick={() => onRemoveMember(member.userId)}
+                    >
+                      Expulsar
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           </div>

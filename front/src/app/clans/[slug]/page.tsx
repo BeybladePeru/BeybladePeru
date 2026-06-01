@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { ClanPostForm } from "@/components/forms/ClanPostForm";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { clanService } from "@/lib/services/clan.service";
+import { notify } from "@/lib/services/notification.service";
 import type { Clan, ClanJoinRequest as ClanJoinRequestType } from "@/types/clan";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import {
@@ -31,8 +32,10 @@ import {
   LogOut,
   Crown,
   MessageSquare,
+  Edit,
 } from "lucide-react";
 import Image from "next/image";
+import { ClanLogoUpload } from "@/components/clans/ClanLogoUpload";
 
 export default function ClanDetailPage() {
   const params = useParams();
@@ -47,6 +50,11 @@ export default function ClanDetailPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
   const [showPostModal, setShowPostModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [joinMessage, setJoinMessage] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editLogoUrl, setEditLogoUrl] = useState("");
 
   // Verificar permisos del usuario
   const userMembership = clan?.members?.find((m) => m.userId === session?.user?.id);
@@ -54,6 +62,7 @@ export default function ClanDetailPage() {
   const isSubleader = userMembership?.role === "SUBLIDER";
   const canManage = isLeader || isSubleader;
   const isMember = !!userMembership;
+  const isInAnyClan = !!(session?.user?.clanMembership?.clanId);
 
   useEffect(() => {
     if (slug) {
@@ -92,57 +101,98 @@ export default function ClanDetailPage() {
     }
   };
 
-  const handleJoinClan = async () => {
+  const handleJoinClan = () => {
     if (!clan || !session) return;
+    setJoinMessage("");
+    setShowJoinModal(true);
+  };
 
-    const message = prompt("¿Por qué quieres unirte a este clan? (opcional)");
-    if (message === null) return; // Usuario canceló
-
+  const handleSubmitJoinRequest = async () => {
     try {
       setIsProcessing(true);
       const token = localStorage.getItem("auth_token");
       if (!token) throw new Error("No estás autenticado");
 
-      await clanService.createJoinRequest(slug, { message: message || undefined }, token);
-      alert("¡Solicitud enviada! El líder del clan la revisará pronto.");
+      await clanService.createJoinRequest(slug, { message: joinMessage || undefined }, token);
+      notify.success("¡Solicitud enviada! El líder del clan la revisará pronto.");
+      setShowJoinModal(false);
       await loadClanData();
     } catch (err: any) {
-      alert(err.response?.data?.error || err.message || "Error al enviar solicitud");
+      notify.error(err.response?.data?.error || err.message || "Error al enviar solicitud");
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handleLeaveClan = async () => {
-    if (!confirm("¿Estás seguro de que quieres abandonar este clan?")) return;
+    notify.confirm({
+      title: "Abandonar clan",
+      message: "¿Estás seguro de que quieres abandonar este clan?",
+      confirmText: "Abandonar",
+      onConfirm: async () => {
+        try {
+          setIsProcessing(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) throw new Error("No estás autenticado");
 
-    try {
-      setIsProcessing(true);
-      const token = localStorage.getItem("auth_token");
-      if (!token) throw new Error("No estás autenticado");
+          await clanService.leaveClan(token);
+          notify.success("Has abandonado el clan");
+          router.push("/clans");
+        } catch (err: any) {
+          notify.error(err.response?.data?.error || err.message || "Error al abandonar clan");
+        } finally {
+          setIsProcessing(false);
+        }
+      },
+    });
+  };
 
-      await clanService.leaveClan(token);
-      alert("Has abandonado el clan");
-      router.push("/clans");
-    } catch (err: any) {
-      alert(err.response?.data?.error || err.message || "Error al abandonar clan");
-    } finally {
-      setIsProcessing(false);
-    }
+  const handleTransferLeadership = async (userId: number) => {
+    if (!clan) return;
+    const target = clan.members?.find((m) => m.userId === userId);
+
+    notify.confirm({
+      title: "Transferir liderazgo",
+      message: `¿Transferir el liderazgo a ${target?.user?.nickname}? Pasarás a ser MIEMBRO y ya no tendrás control del clan.`,
+      confirmText: "Transferir",
+      onConfirm: async () => {
+        try {
+          setIsProcessing(true);
+          const token = localStorage.getItem("auth_token");
+          if (!token) throw new Error("No estás autenticado");
+
+          await clanService.transferLeadership(clan.id, userId, token);
+          await loadClanData();
+          notify.success("Liderazgo transferido correctamente");
+        } catch (err: any) {
+          notify.error(err.response?.data?.error || err.message || "Error al transferir liderazgo");
+        } finally {
+          setIsProcessing(false);
+        }
+      },
+    });
   };
 
   const handleRemoveMember = async (userId: number) => {
-    if (!clan || !confirm("¿Expulsar a este miembro del clan?")) return;
+    if (!clan) return;
 
-    try {
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
+    notify.confirm({
+      title: "Expulsar miembro",
+      message: "¿Estás seguro de que quieres expulsar a este miembro del clan?",
+      confirmText: "Expulsar",
+      onConfirm: async () => {
+        try {
+          const token = localStorage.getItem("auth_token");
+          if (!token) return;
 
-      await clanService.removeMember(clan.id, userId, token);
-      await loadClanData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || "Error al expulsar miembro");
-    }
+          await clanService.removeMember(clan.id, userId, token);
+          await loadClanData();
+          notify.success("Miembro expulsado del clan");
+        } catch (err: any) {
+          notify.error(err.response?.data?.error || "Error al expulsar miembro");
+        }
+      },
+    });
   };
 
   const handleAcceptRequest = async (requestId: number) => {
@@ -154,8 +204,9 @@ export default function ClanDetailPage() {
       await clanService.acceptJoinRequest(requestId, token);
       await loadJoinRequests();
       await loadClanData();
+      notify.success("Solicitud aceptada");
     } catch (err: any) {
-      alert(err.response?.data?.error || "Error al aceptar solicitud");
+      notify.error(err.response?.data?.error || "Error al aceptar solicitud");
     } finally {
       setIsProcessing(false);
     }
@@ -169,8 +220,9 @@ export default function ClanDetailPage() {
 
       await clanService.rejectJoinRequest(requestId, token);
       await loadJoinRequests();
+      notify.success("Solicitud rechazada");
     } catch (err: any) {
-      alert(err.response?.data?.error || "Error al rechazar solicitud");
+      notify.error(err.response?.data?.error || "Error al rechazar solicitud");
     } finally {
       setIsProcessing(false);
     }
@@ -181,6 +233,40 @@ export default function ClanDetailPage() {
     // Recargar para mostrar nuevo post
     if (activeTab === "wall") {
       loadClanData();
+    }
+  };
+
+  const handleOpenEditModal = () => {
+    if (!clan) return;
+    setEditDescription(clan.description || "");
+    setEditLogoUrl(clan.logoUrl || "");
+    setShowEditModal(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!clan) return;
+
+    try {
+      setIsProcessing(true);
+      const token = localStorage.getItem("auth_token");
+      if (!token) throw new Error("No estás autenticado");
+
+      await clanService.updateClan(
+        clan.id,
+        {
+          description: editDescription,
+          logoUrl: editLogoUrl,
+        },
+        token
+      );
+
+      await loadClanData();
+      setShowEditModal(false);
+      notify.success("Clan actualizado correctamente");
+    } catch (err: any) {
+      notify.error(err.response?.data?.error || err.message || "Error al actualizar clan");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -237,13 +323,13 @@ export default function ClanDetailPage() {
                   <Image
                     src={clan.logoUrl}
                     alt={clan.name}
-                    width={100}
-                    height={100}
-                    className="rounded-lg border-2 border-blue-500/40"
+                    width={120}
+                    height={120}
+                    className="rounded-full border-2 border-blue-500/40 object-cover"
                   />
                 ) : (
-                  <div className="w-[100px] h-[100px] rounded-lg border-2 border-blue-500/40 bg-blue-500/20 flex items-center justify-center">
-                    <Shield className="w-12 h-12 text-blue-400" />
+                  <div className="w-[120px] h-[120px] rounded-full border-2 border-blue-500/40 bg-blue-500/20 flex items-center justify-center">
+                    <Shield className="w-14 h-14 text-blue-400" />
                   </div>
                 )}
               </div>
@@ -285,8 +371,18 @@ export default function ClanDetailPage() {
               </div>
 
               {/* Botón de acción */}
-              <div className="flex-shrink-0">
-                {status === "authenticated" && (
+              <div className="flex-shrink-0 flex gap-3">
+                {isLeader && (
+                  <Button
+                    variant="secondary"
+                    icon={Edit}
+                    onClick={handleOpenEditModal}
+                    disabled={isProcessing}
+                  >
+                    Editar Clan
+                  </Button>
+                )}
+                {status === "authenticated" && session?.user?.role !== "ADMIN" && (
                   <>
                     {isMember ? (
                       !isLeader && (
@@ -300,14 +396,16 @@ export default function ClanDetailPage() {
                         </Button>
                       )
                     ) : (
-                      <Button
-                        variant="primary"
-                        icon={UserPlus}
-                        onClick={handleJoinClan}
-                        disabled={isProcessing || isFull}
-                      >
-                        {isFull ? "Clan Lleno" : "Solicitar Unirse"}
-                      </Button>
+                      !isInAnyClan && (
+                        <Button
+                          variant="primary"
+                          icon={UserPlus}
+                          onClick={handleJoinClan}
+                          disabled={isProcessing || isFull}
+                        >
+                          {isFull ? "Clan Lleno" : "Solicitar Unirse"}
+                        </Button>
+                      )
                     )}
                   </>
                 )}
@@ -390,6 +488,7 @@ export default function ClanDetailPage() {
               members={clan.members}
               canManage={isLeader}
               onRemoveMember={handleRemoveMember}
+              onTransferLeadership={handleTransferLeadership}
               currentUserId={session?.user?.id}
             />
           )}
@@ -431,6 +530,106 @@ export default function ClanDetailPage() {
           onSuccess={handlePostSuccess}
           onCancel={() => setShowPostModal(false)}
         />
+      </Modal>
+
+      {/* Modal de editar clan */}
+      <Modal
+        isOpen={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        title="Editar Clan"
+        maxWidth="lg"
+      >
+        <div className="space-y-6">
+          {/* Logo Upload */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-3">
+              Logo del Clan
+            </label>
+            <ClanLogoUpload
+              currentImageUrl={editLogoUrl}
+              onImageChange={setEditLogoUrl}
+              disabled={isProcessing}
+            />
+            <p className="text-xs text-gray-500 mt-2">
+              Recomendado: imagen cuadrada de al menos 500x500px
+            </p>
+          </div>
+
+          {/* Descripción */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-3">
+              Descripción
+            </label>
+            <textarea
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              maxLength={500}
+              rows={5}
+              placeholder="Describe tu clan..."
+              className={cn(
+                "w-full px-4 py-3 rounded-lg",
+                "bg-dark-800/50 border border-dark-600",
+                "text-white placeholder-gray-500",
+                "focus:outline-none focus:ring-2 focus:ring-blue-500/50",
+                "transition-all resize-none"
+              )}
+              disabled={isProcessing}
+            />
+            <p className="text-xs text-gray-500 mt-2">
+              {editDescription.length}/500 caracteres
+            </p>
+          </div>
+
+          {/* Botones */}
+          <div className="flex justify-end gap-3 pt-4">
+            <Button
+              variant="secondary"
+              onClick={() => setShowEditModal(false)}
+              disabled={isProcessing}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleSaveEdit}
+              disabled={isProcessing}
+            >
+              {isProcessing ? "Guardando..." : "Guardar Cambios"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal de solicitud de ingreso */}
+      <Modal
+        isOpen={showJoinModal}
+        onClose={() => setShowJoinModal(false)}
+        title={`Unirse a ${clan.name}`}
+        maxWidth="sm"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              Mensaje para el líder <span className="text-gray-500">(opcional)</span>
+            </label>
+            <textarea
+              value={joinMessage}
+              onChange={(e) => setJoinMessage(e.target.value)}
+              placeholder="¿Por qué quieres unirte a este clan?"
+              rows={3}
+              maxLength={300}
+              className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none"
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setShowJoinModal(false)} disabled={isProcessing}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={handleSubmitJoinRequest} disabled={isProcessing}>
+              {isProcessing ? "Enviando..." : "Enviar Solicitud"}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </PageLayout>
   );

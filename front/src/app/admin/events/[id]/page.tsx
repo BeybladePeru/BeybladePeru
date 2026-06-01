@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2, Flag } from "lucide-react";
+import { ArrowLeft, Users, CheckCircle, XCircle, Clock, Mail, Calendar, MapPin, Trophy, Award, Plus, Trash2, Flag, AlertTriangle } from "lucide-react";
 import SearchBar from "@/components/ui/SearchBar";
 import { getEventById, getEventRegistrations, manageRegistration, addParticipantToEvent, removeParticipantFromEvent, finishEvent } from "@/lib/services/events";
 import type { Event, EventRegistration } from "@/types/event";
@@ -290,7 +290,8 @@ export default function EventManagementPage() {
         <>
           {getEventStatus(event) === "COMPLETED" && (
             <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 px-4 py-3 rounded">
-              ⚠️ Este evento está finalizado. No se pueden gestionar participantes.
+              <AlertTriangle className="w-4 h-4 inline mr-2" />
+              Este evento está finalizado. No se pueden gestionar participantes.
             </div>
           )}
           

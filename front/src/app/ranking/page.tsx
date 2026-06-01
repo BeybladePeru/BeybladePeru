@@ -4,11 +4,12 @@ import { useState, useEffect, useMemo } from "react";
 import { useSession } from "@/hooks/useSession";
 import { PageLayout } from "@/components/layouts/PageLayout";
 import { RankingTable } from "@/components/ranking/RankingTable";
+import { ClanRankingTable } from "@/components/ranking/ClanRankingTable";
 import { RankingCard } from "@/components/ranking/RankingCard";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { useLoadingState } from "@/hooks/useLoadingState";
 import { globalRankingService, customRankingService } from "@/lib/services/ranking.service";
-import type { RankingEntry as ServiceRankingEntry } from "@/lib/services/ranking.service";
+import type { RankingEntry as ServiceRankingEntry, ClanRankingEntry } from "@/lib/services/ranking.service";
 import { getEvents } from "@/lib/services/events";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Trophy, Award, Search } from "lucide-react";
@@ -33,8 +34,9 @@ interface EventWithRanking {
 
 export default function RankingPage() {
   const { data: session } = useSession();
-  const [activeTab, setActiveTab] = useState<"global" | "events" | "custom">("global");
+  const [activeTab, setActiveTab] = useState<"global" | "events" | "custom" | "clanes">("global");
   const [globalRanking, setGlobalRanking] = useState<RankingEntry[]>([]);
+  const [clanRanking, setClanRanking] = useState<ClanRankingEntry[]>([]);
   const [customRankings, setCustomRankings] = useState<CustomRanking[]>([]);
   const [events, setEvents] = useState<EventWithRanking[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -107,6 +109,12 @@ export default function RankingPage() {
         setCustomRankings(data);
         return data;
       });
+    } else if (activeTab === "clanes") {
+      await executeAsync(async () => {
+        const data = await globalRankingService.getClanRanking();
+        setClanRanking(data || []);
+        return data;
+      });
     } else if (activeTab === "events") {
       await executeAsync(async () => {
         const data = await getEvents(true);
@@ -137,8 +145,10 @@ export default function RankingPage() {
     <PageLayout>
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-12">
-          <h1 className={cn("text-5xl font-bold mb-4", THEME_CLASSES.TEXT_PRIMARY)}>
-            Rankings
+          <h1 className="text-5xl font-bold mb-4">
+            <span className="bg-gradient-to-r from-blue-400 to-blue-600 text-transparent bg-clip-text">
+              Rankings
+            </span>
           </h1>
           <p className={cn("text-lg", THEME_CLASSES.TEXT_SECONDARY)}>
             Los mejores bladers de la comunidad
@@ -179,6 +189,17 @@ export default function RankingPage() {
             )}
           >
             Ranking por Formato
+          </button>
+          <button
+            onClick={() => setActiveTab("clanes")}
+            className={cn(
+              "px-6 py-3 font-medium transition-all rounded-sm",
+              activeTab === "clanes"
+                ? THEME_CLASSES.BUTTON_TAB_ACTIVE
+                : THEME_CLASSES.BUTTON_TAB_INACTIVE
+            )}
+          >
+            Clanes
           </button>
         </div>
 
@@ -243,6 +264,14 @@ export default function RankingPage() {
               )}
             </div>
           </div>
+        )}
+
+        {/* Ranking de Clanes */}
+        {activeTab === "clanes" && !isLoading && (
+          <ClanRankingTable
+            entries={clanRanking}
+            emptyMessage="No hay clanes con puntos registrados"
+          />
         )}
 
         {/* Rankings de Comunidades */}

@@ -131,7 +131,7 @@ export function ClanActivityTimeline({ clanId, limit = 20 }: ClanActivityTimelin
                   {/* Evento */}
                   {activity.event && (
                     <p className="text-sm text-gray-400 mb-2">
-                      📅 {activity.event.name}
+                      <Calendar className="w-3 h-3 inline mr-1" />{activity.event.name}
                     </p>
                   )}
 

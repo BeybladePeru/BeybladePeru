@@ -3,9 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getProfile, logout, updateProfile } from "@/lib/services/auth";
-import { Loader2, LogOut, User, Trophy, Calendar, Award, Home, ArrowLeft } from "lucide-react";
+import { Loader2, LogOut, User, Trophy, Calendar, Award, Home, ArrowLeft, Shield } from "lucide-react";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import { Modal } from "@/components/ui";
+import { getRankByPoints } from "@/lib/utils/rank-utils";
 
 interface UserProfile {
   id: number;
@@ -18,6 +19,8 @@ interface UserProfile {
   emailVerified: boolean;
   avatarUrl: string | null;
   createdAt: string;
+  accumulatedGlobalPoints: number;
+  bonusPoints: number;
 }
 
 export default function DashboardPage() {
@@ -190,6 +193,21 @@ export default function DashboardPage() {
                   {profile.firstName} {profile.lastName}
                 </p>
                 <p className="text-gray-500 text-sm mb-3">{profile.email}</p>
+
+                {/* Rango calculado a partir de los puntos acumulados */}
+                {(() => {
+                  const rank = getRankByPoints(
+                    (profile.accumulatedGlobalPoints || 0) + (profile.bonusPoints || 0)
+                  );
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 text-sm px-3 py-1 rounded border mb-3 ${rank.bgColor} ${rank.borderColor} ${rank.textColor}`}
+                    >
+                      <Shield className="w-4 h-4 shrink-0" />
+                      {rank.name}
+                    </span>
+                  );
+                })()}
 
                 <div className="flex items-center gap-2 text-blue-400">
                   {/* Bleyder ID eliminado del perfil visual */}

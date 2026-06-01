@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { ClanRequestForm } from "@/components/forms/ClanRequestForm";
 import { LoadingState } from "@/components/ranking/LoadingState";
 import { clanService } from "@/lib/services/clan.service";
+import { notify } from "@/lib/services/notification.service";
 import type { Clan } from "@/types/clan";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, Plus, Trophy, Users, Search } from "lucide-react";
@@ -31,10 +32,21 @@ export default function ClansPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [hasClan, setHasClan] = useState(false);
 
   useEffect(() => {
     loadClans();
   }, []);
+
+  // Verificar membresía al confirmar sesión, para ocultar el botón crear clan
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const token = localStorage.getItem("auth_token");
+    if (!token) return;
+    clanService.getMyMembership(token)
+      .then((res) => setHasClan(res.hasClan))
+      .catch(() => { /* silencioso: se mantiene hasClan=false */ });
+  }, [status]);
 
   useEffect(() => {
     // Filtrar clanes por búsqueda
@@ -67,8 +79,7 @@ export default function ClansPage() {
 
   const handleCreateSuccess = () => {
     setShowCreateModal(false);
-    // Mostrar mensaje de éxito
-    alert("¡Solicitud de clan enviada! Un administrador la revisará pronto.");
+    notify.success("¡Solicitud de clan enviada! Un administrador la revisará pronto.");
     loadClans();
   };
 
@@ -78,9 +89,6 @@ export default function ClansPage() {
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="text-center mb-12">
-            <div className="inline-block p-4 rounded-full bg-blue-500/10 border border-blue-500/30 mb-6">
-              <Shield className="w-16 h-16 text-blue-400" />
-            </div>
             <h1 className="text-5xl font-bold mb-4">
               <span className="bg-gradient-to-r from-blue-400 to-blue-600 text-transparent bg-clip-text">
                 Clanes
@@ -93,19 +101,10 @@ export default function ClansPage() {
 
           {/* Info y botón crear */}
           <div className="mb-8 flex flex-col md:flex-row gap-4 items-center justify-between">
-            {/* Info */}
-            <div className="flex-1 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <div className="flex items-center gap-3 text-sm text-gray-300">
-                <Users className="w-5 h-5 text-blue-400" />
-                <div>
-                  <p className="font-medium text-blue-300">Límite: 6 miembros por clan</p>
-                  <p className="text-xs text-gray-400">Debes esperar 2 meses para abandonar un clan</p>
-                </div>
-              </div>
-            </div>
+            
 
-            {/* Botón crear clan */}
-            {status === "authenticated" && (
+            {/* Botón crear clan — solo visible si el usuario no pertenece a ningún clan */}
+            {status === "authenticated" && !hasClan && (
               <Button
                 variant="primary"
                 size="lg"
@@ -162,39 +161,19 @@ export default function ClansPage() {
                     <Trophy className="w-6 h-6 text-yellow-400" />
                     <h2 className="text-2xl font-bold text-white">
                       Ranking de Clanes
-                      <span className="ml-3 text-lg text-gray-400 font-normal">
-                        ({filteredClans.length} {filteredClans.length === 1 ? "clan" : "clanes"})
-                      </span>
                     </h2>
                   </div>
 
                   {/* Grid de clanes */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredClans.map((clan, index) => (
-                      <div key={clan.id} className="relative">
-                        {/* Badge de top 3 */}
-                        {index < 3 && !searchTerm && (
-                          <div className="absolute -top-3 -right-3 z-10">
-                            <div
-                              className={cn(
-                                "w-12 h-12 rounded-full flex items-center justify-center font-bold border-2",
-                                index === 0 && "bg-yellow-500/20 border-yellow-500 text-yellow-400",
-                                index === 1 && "bg-gray-400/20 border-gray-400 text-gray-300",
-                                index === 2 && "bg-orange-500/20 border-orange-500 text-orange-400"
-                              )}
-                            >
-                              {index === 0 && <Trophy className="w-6 h-6" />}
-                              {index !== 0 && `#${index + 1}`}
-                            </div>
-                          </div>
-                        )}
-                        <ClanCard
-                          clan={clan}
-                          rank={!searchTerm ? index + 1 : undefined}
-                          showStats={true}
-                          onClick={() => router.push(`/clans/${clan.slug}`)}
-                        />
-                      </div>
+                      <ClanCard
+                        key={clan.id}
+                        clan={clan}
+                        rank={!searchTerm ? index + 1 : undefined}
+                        showStats={true}
+                        onClick={() => router.push(`/clans/${clan.slug}`)}
+                      />
                     ))}
                   </div>
                 </>

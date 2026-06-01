@@ -8,9 +8,11 @@
 "use client";
 
 import { useState } from "react";
-import { Shield, Upload, X } from "lucide-react";
+import { Shield } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ClanLogoUpload } from "@/components/clans/ClanLogoUpload";
 import { clanService } from "@/lib/services/clan.service";
+import { notify } from "@/lib/services/notification.service";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 
 interface ClanRequestFormProps {
@@ -54,7 +56,8 @@ export function ClanRequestForm({ onSuccess, onCancel }: ClanRequestFormProps) {
 
       const token = localStorage.getItem("auth_token");
       if (!token) {
-        throw new Error("No estás autenticado");
+        notify.warning("Debes iniciar sesión");
+        return;
       }
 
       await clanService.createClanRequest(
@@ -66,9 +69,12 @@ export function ClanRequestForm({ onSuccess, onCancel }: ClanRequestFormProps) {
         token
       );
 
+      notify.success("Solicitud de clan creada. Espera la aprobación del administrador.");
       onSuccess();
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || "Error al crear solicitud");
+      const errorMsg = err.response?.data?.error || err.message || "Error al crear solicitud";
+      setError(errorMsg);
+      notify.error(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -112,38 +118,12 @@ export function ClanRequestForm({ onSuccess, onCancel }: ClanRequestFormProps) {
         </p>
       </div>
 
-      {/* Logo URL */}
-      <div>
-        <label className="block text-sm font-medium text-gray-300 mb-2">
-          Logo (URL de imagen - opcional)
-        </label>
-        <input
-          type="url"
-          value={formData.logoUrl}
-          onChange={(e) => setFormData({ ...formData, logoUrl: e.target.value })}
-          placeholder="https://ejemplo.com/logo.png"
-          className={THEME_CLASSES.INPUT_BASE}
-        />
-        <p className="text-xs text-gray-500 mt-1">
-          URL de Cloudinary o cualquier imagen pública
-        </p>
-
-        {/* Preview del logo */}
-        {formData.logoUrl && (
-          <div className="mt-3 p-3 bg-black/20 rounded-lg border border-white/10">
-            <p className="text-xs text-gray-400 mb-2">Vista previa:</p>
-            <img
-              src={formData.logoUrl}
-              alt="Preview"
-              className="w-20 h-20 rounded-lg border border-blue-500/40 object-cover"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = "";
-                setError("URL de imagen inválida");
-              }}
-            />
-          </div>
-        )}
-      </div>
+      {/* Logo Upload */}
+      <ClanLogoUpload
+        currentImageUrl={formData.logoUrl}
+        onImageChange={(url) => setFormData({ ...formData, logoUrl: url })}
+        disabled={isSubmitting}
+      />
 
       {/* Info importante */}
       <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">

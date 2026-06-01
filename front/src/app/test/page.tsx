@@ -51,13 +51,13 @@ export default function TestPage() {
     <div className="flex min-h-screen flex-col items-center justify-center p-8">
       <div className="max-w-2xl w-full space-y-6">
         <h1 className="text-4xl font-bold text-center mb-8">
-          🎯 Prueba de Conexión Backend
+          Prueba de Conexión Backend
         </h1>
 
         {/* Health Check */}
         <div className="bg-green-100 border border-green-400 rounded-lg p-6">
           <h2 className="text-2xl font-semibold text-green-800 mb-4">
-            ✅ Backend Conectado
+            Backend Conectado
           </h2>
           <pre className="bg-green-50 p-4 rounded overflow-auto text-sm">
             {JSON.stringify(healthStatus, null, 2)}
@@ -67,7 +67,7 @@ export default function TestPage() {
         {/* Info */}
         <div className="bg-blue-100 border border-blue-400 rounded-lg p-6">
           <h3 className="text-xl font-semibold text-blue-800 mb-2">
-            📡 Configuración
+            Configuración
           </h3>
           <ul className="space-y-2 text-blue-900">
             <li>
@@ -80,7 +80,7 @@ export default function TestPage() {
               <strong>Frontend:</strong> Next.js {process.env.npm_package_version}
             </li>
             <li>
-              <strong>Tailwind:</strong> v4.1.17 (configurado correctamente ✅)
+              <strong>Tailwind:</strong> v4.1.17 (configurado correctamente)
             </li>
           </ul>
         </div>
@@ -88,7 +88,7 @@ export default function TestPage() {
         {/* Enlaces útiles */}
         <div className="bg-gray-100 border border-gray-400 rounded-lg p-6">
           <h3 className="text-xl font-semibold text-gray-800 mb-4">
-            🔗 Enlaces Útiles
+            Enlaces Útiles
           </h3>
           <div className="space-y-2">
             <a

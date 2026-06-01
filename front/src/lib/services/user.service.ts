@@ -110,6 +110,20 @@ export class UserService extends BaseService {
   async getUserById(userId: string, token: string): Promise<any> {
     return this.get<any>(`/api/user/${userId}`, this.withAuth(token));
   }
+
+  /**
+   * Obtener usuarios por facción
+   */
+  async getUsersByFaction(factionId: number, token: string): Promise<User[]> {
+    return this.get<User[]>(`/api/user/faction/${factionId}`, this.withAuth(token));
+  }
+
+  /**
+   * Remover usuario de facción (setear factionId a null)
+   */
+  async removeFromFaction(userId: number, token: string): Promise<void> {
+    await this.delete<any>(`/api/user/${userId}/faction`, this.withAuth(token));
+  }
 }
 
 // Exportar instancia singleton

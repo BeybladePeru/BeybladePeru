@@ -7,7 +7,8 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { User, Calendar } from "lucide-react";
+import { User, Calendar, Shield } from "lucide-react";
+import { getRankByPoints } from "@/lib/utils/rank-utils";
 
 interface PlayerHoverCardProps {
   userId: string;
@@ -110,6 +111,18 @@ export function PlayerHoverCard({
               <h4 className="text-white font-semibold text-lg">{nickname}</h4>
               {/* Mostrar correo si existe; en caso contrario mostrar ID (fallback) */}
               <p className="text-gray-400 text-sm">{email ? email : `ID: ${userId}`}</p>
+              {/* Rango calculado a partir de los puntos acumulados del jugador */}
+              {(() => {
+                const rank = getRankByPoints(totalPoints ?? 0);
+                return (
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border mt-1.5 ${rank.bgColor} ${rank.borderColor} ${rank.textColor}`}
+                  >
+                    <Shield className="w-3 h-3 shrink-0" />
+                    {rank.name}
+                  </span>
+                );
+              })()}
             </div>
           </div>
 

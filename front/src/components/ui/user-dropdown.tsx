@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User, LogOut, Shield } from "lucide-react";
 import { logout } from "@/lib/services/auth";
+import { getRankByPoints } from "@/lib/utils/rank-utils";
 
 interface UserDropdownProps {
   user: {
@@ -11,6 +12,7 @@ interface UserDropdownProps {
     email: string;
     avatarUrl?: string;
     role?: string;
+    totalPoints?: number;
   };
 }
 
@@ -97,6 +99,18 @@ export function UserDropdown({ user }: UserDropdownProps) {
           <div className="px-4 py-3 bg-slate-800/50 border-b border-blue-600/20">
             <p className="text-white font-semibold truncate">{user.nickname}</p>
             <p className="text-gray-400 text-sm truncate">{user.email}</p>
+            {/* Rango del usuario calculado a partir de sus puntos acumulados */}
+            {(() => {
+              const rank = getRankByPoints(user.totalPoints ?? 0);
+              return (
+                <span
+                  className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border mt-1.5 ${rank.bgColor} ${rank.borderColor} ${rank.textColor}`}
+                >
+                  <Shield className="w-3 h-3 shrink-0" />
+                  {rank.name}
+                </span>
+              );
+            })()}
           </div>
 
           {/* Menu items */}
