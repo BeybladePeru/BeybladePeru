@@ -112,7 +112,6 @@ export default function EstandarPage() {
         </div>
       </section>
     </div>
-    <Footer />
     </>
   );
 }

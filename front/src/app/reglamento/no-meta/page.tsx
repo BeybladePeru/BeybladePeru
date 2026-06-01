@@ -152,7 +152,6 @@ export default function NoMetaPage() {
         </div>
       </section>
     </div>
-    <Footer />
     </>
   );
 }

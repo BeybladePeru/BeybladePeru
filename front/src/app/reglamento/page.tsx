@@ -446,7 +446,6 @@ export default function ReglamentoPage() {
         </div>
       </section>
     </div>
-    <Footer />
     </>
   );
 }

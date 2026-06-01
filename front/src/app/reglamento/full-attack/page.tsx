@@ -150,7 +150,6 @@ export default function FullAttackPage() {
         </div>
       </section>
     </div>
-    <Footer />
     </>
   );
 }

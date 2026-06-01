@@ -128,7 +128,6 @@ export default function EquiposPage() {
         </div>
       </section>
     </div>
-    <Footer />
     </>
   );
 }
