@@ -395,7 +395,7 @@ export default function FactionsPage() {
                                               {contributor.user.nickname}
                                             </p>
                                             <p className="text-xs text-gray-400 truncate">
-                                              {contributor.user.email}
+                                              {contributor.user.bleyderId}
                                             </p>
                                           </div>
 
