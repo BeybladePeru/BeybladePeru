@@ -6,9 +6,6 @@
 
 "use client";
 
-import { Header } from "@/components/sections/header";
-import { Footer } from "@/components/sections/footer";
-
 interface PageLayoutProps {
   children: React.ReactNode;
   className?: string;
@@ -19,9 +16,7 @@ export function PageLayout({ children, className = "" }: PageLayoutProps) {
   
   return (
     <div className={`${baseClasses} ${className}`}>
-      <Header />
       {children}
-      <Footer />
     </div>
   );
 }
