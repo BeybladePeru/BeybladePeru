@@ -178,7 +178,7 @@ jobs:
         with:
           repository: joacx200222/BeybladePeru-gitops
           ref: main
-          token: ${{ secrets.GITOPS_TOKEN }}
+          token: ${{ secrets.BEYBLADE_TOKEN }}
 
       # yq viene preinstalado en ubuntu-latest; edita solo newTag y conserva comentarios
       - name: Fijar el SHA en envs/dev
@@ -193,7 +193,7 @@ jobs:
       - name: Crear o actualizar el PR
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.GITOPS_TOKEN }}
+          token: ${{ secrets.BEYBLADE_TOKEN }}
           # Rama fija: un push nuevo actualiza el mismo PR en vez de abrir otro
           branch: ci/dev-image-tag
           delete-branch: true
