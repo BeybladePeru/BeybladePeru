@@ -1,0 +1,2 @@
+# Prisma guarda el checksum de cada migracion: forzar LF evita diferencias por CRLF en Windows
+back/database/prisma/migrations/**/*.sql text eol=lf

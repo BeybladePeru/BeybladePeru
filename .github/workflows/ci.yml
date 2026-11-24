@@ -1,0 +1,211 @@
+# CI de BeybladePeru
+#  - PR y push: build del front (con lint) y del back, y control de drift de Prisma.
+#  - Solo push a main: build + push de las 3 imagenes a GHCR con tag = SHA del commit
+#    y PR automatico en BeybladePeru-gitops que actualiza envs/dev/kustomization.yaml.
+# Argo CD (modelo pull) despliega cuando ese PR se mergea: el CI nunca toca el cluster.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Minimo privilegio por defecto; cada job pide lo que necesita
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_BACKEND: ghcr.io/lolxd123v2/beybladeperu-backend
+  IMAGE_BACKEND_TESTS: ghcr.io/lolxd123v2/beybladeperu-backend-tests
+  IMAGE_FRONTEND: ghcr.io/lolxd123v2/beybladeperu-frontend
+
+jobs:
+  # ---------------------------------------------------------------- frontend
+  frontend:
+    name: Frontend (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      # NO bloqueante a proposito: hoy hay 114 errores heredados (96 son
+      # no-explicit-any). Quitar continue-on-error cuando se salde esa deuda.
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: /          # mismo valor que en la imagen
+          NEXT_TELEMETRY_DISABLED: 1
+
+  # ----------------------------------------------------------------- backend
+  backend:
+    name: Backend (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - run: npm ci
+      - run: npx prisma validate --schema=database/prisma/schema.prisma
+        env:
+          DATABASE_URL: mysql://u:p@localhost:3306/db   # validate solo exige que exista
+      - run: npx prisma generate --schema=database/prisma/schema.prisma
+      - run: npm run build
+
+  # Aplica las migraciones a un MySQL vacio y comprueba que el resultado sea
+  # identico a schema.prisma. Si alguien cambia el schema sin crear la migracion
+  # falla aqui, en vez de en el Job prisma-migrate del cluster.
+  prisma-drift:
+    name: Prisma (migraciones vs schema)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: beybladeperu
+          MYSQL_ROOT_PASSWORD: ci-solo-efimero   # BD desechable del runner, no es un secreto real
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-solo-efimero"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DATABASE_URL: mysql://root:ci-solo-efimero@127.0.0.1:3306/beybladeperu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - run: npm ci
+      - run: npx prisma migrate deploy --schema=database/prisma/schema.prisma
+      - name: Sin diferencias entre BD migrada y schema
+        run: >-
+          npx prisma migrate diff
+          --from-url "$DATABASE_URL"
+          --to-schema-datamodel database/prisma/schema.prisma
+          --exit-code
+
+  # ------------------------------------------------------------------ images
+  images:
+    name: Imagenes -> GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [frontend, backend, prisma-drift]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write     # push a ghcr.io con el GITHUB_TOKEN
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # La etiqueta source enlaza el paquete con este repo (permisos y visibilidad)
+      - name: Backend (API + Job de migracion)
+        uses: docker/build-push-action@v6
+        with:
+          context: back
+          target: runner
+          push: true
+          tags: ${{ env.IMAGE_BACKEND }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Backend tests (target test)
+        uses: docker/build-push-action@v6
+        with:
+          context: back
+          target: test
+          push: true
+          tags: ${{ env.IMAGE_BACKEND_TESTS }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend   # comparte la etapa deps con el backend
+
+      - name: Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: front
+          push: true
+          build-args: NEXT_PUBLIC_API_URL=/
+          tags: ${{ env.IMAGE_FRONTEND }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  # ------------------------------------------------------------ gitops (dev)
+  update-gitops-dev:
+    name: PR a BeybladePeru-gitops (dev)
+    needs: images
+    runs-on: ubuntu-latest
+    # Un PR a la vez: si llegan dos pushes seguidos, gana el ultimo SHA
+    concurrency:
+      group: gitops-dev
+      cancel-in-progress: false
+    steps:
+      - name: Checkout del repo GitOps
+        uses: actions/checkout@v4
+        with:
+          repository: joacx200222/BeybladePeru-gitops
+          ref: main
+          token: ${{ secrets.BEYBLADE_TOKEN }}
+
+      # yq viene preinstalado en ubuntu-latest; edita solo newTag y conserva comentarios
+      - name: Fijar el SHA en envs/dev
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          for img in "$IMAGE_BACKEND" "$IMAGE_FRONTEND"; do
+            IMG="$img" yq -i '(.images[] | select(.name == strenv(IMG))).newTag = strenv(SHA)' envs/dev/kustomization.yaml
+          done
+          git diff --stat
+
+      - name: Crear o actualizar el PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.BEYBLADE_TOKEN }}
+          # Rama fija: un push nuevo actualiza el mismo PR en vez de abrir otro
+          branch: ci/dev-image-tag
+          delete-branch: true
+          commit-message: "dev: imagenes ${{ github.sha }}"
+          title: "dev: desplegar ${{ github.sha }}"
+          body: |
+            Actualiza `envs/dev/kustomization.yaml` a las imagenes construidas desde
+            ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+
+            - `${{ env.IMAGE_BACKEND }}:${{ github.sha }}`
+            - `${{ env.IMAGE_FRONTEND }}:${{ github.sha }}`
+
+            Al mergear, Argo CD sincroniza `beybladeperu-dev`.
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          labels: despliegue-dev
