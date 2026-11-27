@@ -192,14 +192,15 @@ jobs:
           token: ${{ secrets.BEYBLADE_TOKEN }}
 
       # sed y no yq: yq borraba las lineas en blanco del archivo. Cambia solo la linea
-      # newTag que sigue a cada imagen; los nombres de imagen los fija el overlay.
+      # newTag que sigue a cada imagen (backend, backend-tests y frontend: dev tambien
+      # corre las pruebas PostSync); los nombres de imagen los fija el overlay.
       - name: Fijar el SHA en envs/dev
         env:
           SHA: ${{ github.sha }}
         run: |
-          sed -i -E "/^\s*- name: .*\/beybladeperu-(backend|frontend)$/{n;s/(newTag: ).*/\1$SHA/}" envs/dev/kustomization.yaml
+          sed -i -E "/^\s*- name: .*\/beybladeperu-(backend|backend-tests|frontend)$/{n;s/(newTag: ).*/\1$SHA/}" envs/dev/kustomization.yaml
           git diff
-          grep -c "newTag: $SHA" envs/dev/kustomization.yaml | grep -qx 2
+          grep -c "newTag: $SHA" envs/dev/kustomization.yaml | grep -qx 3
 
       - name: Crear o actualizar el PR
         uses: peter-evans/create-pull-request@v7
