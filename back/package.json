@@ -12,7 +12,8 @@
     "prisma:migrate": "prisma migrate dev --schema=database/prisma/schema.prisma",
     "prisma:studio": "prisma studio --schema=database/prisma/schema.prisma",
     "jobs:test": "tsx src/jobs/manual-test.ts",
-    "test": "tsx tests/run-tests.ts"
+    "test": "tsx tests/run-tests.ts",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts"
   },
   "keywords": [],
   "author": "",
