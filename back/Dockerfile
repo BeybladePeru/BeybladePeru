@@ -38,9 +38,12 @@ CMD ["node_modules/.bin/tsx", "tests/run-tests.ts"]
 
 # ---- Etapa 3: imagen final de ejecucion --------------------------------------
 FROM node:20-alpine AS runner
+# Commit con el que se construyo la imagen; /health lo expone (trazabilidad)
+ARG APP_VERSION=local
 ENV NODE_ENV=production \
     PORT=3000 \
-    CHECKPOINT_DISABLE=1
+    CHECKPOINT_DISABLE=1 \
+    APP_VERSION=$APP_VERSION
 WORKDIR /app
 RUN apk add --no-cache openssl
 COPY package.json package-lock.json ./

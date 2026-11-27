@@ -41,7 +41,9 @@ app.get("/health", (req, res) => {
   res.json({ 
     status: "ok", 
     timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV 
+    environment: process.env.NODE_ENV,
+    // Commit de la imagen en ejecucion (build-arg APP_VERSION del CI)
+    version: process.env.APP_VERSION || "local",
   });
 });
 

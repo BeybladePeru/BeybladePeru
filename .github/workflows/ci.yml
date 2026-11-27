@@ -137,6 +137,7 @@ jobs:
           context: back
           target: runner
           push: true
+          build-args: APP_VERSION=${{ github.sha }}
           tags: ${{ env.IMAGE_BACKEND }}:${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=backend
