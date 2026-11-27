@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Upload, X, Loader2 } from "lucide-react";
 import api from "@/lib/services/api";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface EventImageUploadProps {
   currentImageUrl?: string;
@@ -50,7 +51,8 @@ export function EventImageUpload({
         const cloudinaryUrl = response.data.data.imageUrl;
         setPreviewUrl(cloudinaryUrl);
         onImageChange(cloudinaryUrl);
-      } catch (error: any) {
+      } catch (caught) {
+        const error = toApiError(caught);
         console.error("Error subiendo imagen:", error);
         
         if (error.response?.status === 403) {

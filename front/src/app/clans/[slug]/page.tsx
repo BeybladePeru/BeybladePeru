@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { ClanLogoUpload } from "@/components/clans/ClanLogoUpload";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function ClanDetailPage() {
   const params = useParams();
@@ -82,7 +83,8 @@ export default function ClanDetailPage() {
       setIsLoading(true);
       const data = await clanService.getClanBySlug(slug);
       setClan(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar clan");
     } finally {
       setIsLoading(false);
@@ -96,7 +98,8 @@ export default function ClanDetailPage() {
       if (!token) return;
       const requests = await clanService.getJoinRequests(clan.id, token);
       setJoinRequests(requests);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       console.error("Error al cargar solicitudes:", err);
     }
   };
@@ -117,7 +120,8 @@ export default function ClanDetailPage() {
       notify.success("¡Solicitud enviada! El líder del clan la revisará pronto.");
       setShowJoinModal(false);
       await loadClanData();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       notify.error(err.response?.data?.error || err.message || "Error al enviar solicitud");
     } finally {
       setIsProcessing(false);
@@ -138,7 +142,8 @@ export default function ClanDetailPage() {
           await clanService.leaveClan(token);
           notify.success("Has abandonado el clan");
           router.push("/clans");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(err.response?.data?.error || err.message || "Error al abandonar clan");
         } finally {
           setIsProcessing(false);
@@ -164,7 +169,8 @@ export default function ClanDetailPage() {
           await clanService.transferLeadership(clan.id, userId, token);
           await loadClanData();
           notify.success("Liderazgo transferido correctamente");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(err.response?.data?.error || err.message || "Error al transferir liderazgo");
         } finally {
           setIsProcessing(false);
@@ -188,7 +194,8 @@ export default function ClanDetailPage() {
           await clanService.removeMember(clan.id, userId, token);
           await loadClanData();
           notify.success("Miembro expulsado del clan");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(err.response?.data?.error || "Error al expulsar miembro");
         }
       },
@@ -205,7 +212,8 @@ export default function ClanDetailPage() {
       await loadJoinRequests();
       await loadClanData();
       notify.success("Solicitud aceptada");
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       notify.error(err.response?.data?.error || "Error al aceptar solicitud");
     } finally {
       setIsProcessing(false);
@@ -221,7 +229,8 @@ export default function ClanDetailPage() {
       await clanService.rejectJoinRequest(requestId, token);
       await loadJoinRequests();
       notify.success("Solicitud rechazada");
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       notify.error(err.response?.data?.error || "Error al rechazar solicitud");
     } finally {
       setIsProcessing(false);
@@ -263,7 +272,8 @@ export default function ClanDetailPage() {
       await loadClanData();
       setShowEditModal(false);
       notify.success("Clan actualizado correctamente");
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       notify.error(err.response?.data?.error || err.message || "Error al actualizar clan");
     } finally {
       setIsProcessing(false);

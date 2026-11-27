@@ -5,12 +5,13 @@
 
 import { useState } from "react";
 import { notify } from "@/lib/services/notification.service";
+import { toApiError, type ApiError } from "@/lib/utils/error-utils";
 
 interface UseAsyncActionOptions {
   successMessage?: string;
   errorMessage?: string;
   onSuccess?: () => void | Promise<void>;
-  onError?: (error: any) => void;
+  onError?: (error: ApiError) => void;
 }
 
 export function useAsyncAction() {
@@ -31,7 +32,8 @@ export function useAsyncAction() {
         await options.onSuccess();
       }
       return result;
-    } catch (error: any) {
+    } catch (caught) {
+      const error = toApiError(caught);
       console.error("Error en acción asíncrona:", error);
       const errorMsg = error.response?.data?.error || options?.errorMessage || "Error al realizar la acción";
       notify.error(errorMsg);
@@ -59,7 +61,8 @@ export function useAsyncAction() {
         await options.onSuccess();
       }
       return result;
-    } catch (error: any) {
+    } catch (caught) {
+      const error = toApiError(caught);
       console.error("Error en acción asíncrona:", error);
       const errorMsg = error.response?.data?.error || options?.errorMessage || "Error al realizar la acción";
       notify.error(errorMsg);

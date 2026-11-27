@@ -7,6 +7,7 @@ import { Loader2, LogOut, User, Trophy, Calendar, Award, Home, ArrowLeft, Shield
 import { AvatarUpload } from "@/components/profile/avatar-upload";
 import { Modal } from "@/components/ui";
 import { getRankByPoints } from "@/lib/utils/rank-utils";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UserProfile {
   id: number;
@@ -48,7 +49,8 @@ export default function DashboardPage() {
 
         const userData = await getProfile();
         setProfile(userData);
-      } catch (err: any) {
+      } catch (caught) {
+        const err = toApiError(caught);
         setError(err.message || "Error al cargar el perfil");
         // Si el token es inválido, redirigir al home
         setTimeout(() => {
@@ -103,7 +105,8 @@ export default function DashboardPage() {
       const updated = await updateProfile(formState);
       setProfile(updated);
       setIsEditing(false);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al actualizar perfil");
     } finally {
       setSaving(false);

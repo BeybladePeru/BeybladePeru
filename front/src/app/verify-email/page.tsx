@@ -5,6 +5,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, XCircle, Mail } from "lucide-react";
 import { verifyEmail } from "@/lib/services/auth";
 import api from "@/lib/services/api";
+import Link from "next/link";
+import { toApiError } from "@/lib/utils/error-utils";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -65,7 +67,8 @@ function VerifyEmailContent() {
       } else {
         setError(response.message || "Error al verificar el email");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMessage = err.response?.data?.error || "Código inválido o expirado";
       setError(errorMessage);
     } finally {
@@ -91,7 +94,8 @@ function VerifyEmailContent() {
       } else {
         setError("No se pudo reenviar el código");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al reenviar el código");
     } finally {
       setIsResending(false);
@@ -137,7 +141,8 @@ function VerifyEmailContent() {
         setNewEmail("");
         setCode("");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al cambiar el email");
     } finally {
       setIsChangingEmail(false);
@@ -303,12 +308,12 @@ function VerifyEmailContent() {
         )}
 
         <div className="mt-6 text-center">
-          <a
+          <Link
             href="/"
             className="text-gray-400 hover:text-gray-300 text-sm transition-colors"
           >
             Volver al inicio
-          </a>
+          </Link>
         </div>
       </div>
     </div>

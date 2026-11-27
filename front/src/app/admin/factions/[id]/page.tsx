@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { notify } from "@/lib/services/notification.service";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { getFactionConfig } from "@/lib/utils/faction-utils";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function FactionDetailPage() {
   const router = useRouter();
@@ -48,7 +49,8 @@ export default function FactionDetailPage() {
 
       setFaction(factionData);
       setUsers(usersData);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar datos");
       notify.error("Error al cargar datos de la facción");
     } finally {

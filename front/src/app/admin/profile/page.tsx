@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getProfile } from "@/lib/services/auth";
 import { Loader2, User as UserIcon, Mail, Award, Calendar, Shield } from "lucide-react";
 import { AvatarUpload } from "@/components/profile/avatar-upload";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UserProfile {
   id: number;
@@ -29,7 +30,8 @@ export default function AdminProfilePage() {
       try {
         const userData = await getProfile();
         setProfile(userData);
-      } catch (err: any) {
+      } catch (caught) {
+        const err = toApiError(caught);
         setError(err.message || "Error al cargar el perfil");
       } finally {
         setIsLoading(false);

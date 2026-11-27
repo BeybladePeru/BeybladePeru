@@ -5,6 +5,7 @@ import { Camera, Loader2, User, X, Trash2 } from "lucide-react";
 import { updateAvatar, deleteAvatar } from "@/lib/services/user";
 import { notify } from "@/lib/services/notification.service";
 import { ImageCropEditor } from "@/components/ui/ImageCropEditor";
+import { toApiError } from "@/lib/utils/error-utils";
 
 /**
  * Propiedades del componente AvatarUpload
@@ -109,7 +110,8 @@ export function AvatarUpload({
       } else {
         throw new Error(response?.error || "Upload failed");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       console.error("Error uploading cropped avatar:", err);
       notify.error(err?.message || "Error al subir la imagen");
     } finally {
@@ -144,7 +146,8 @@ export function AvatarUpload({
           } else {
             throw new Error(resp?.error || 'Error al eliminar avatar');
           }
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           console.error('Error deleting avatar', err);
           notify.error(err?.message || 'Error al eliminar la foto de perfil');
         } finally {

@@ -13,6 +13,7 @@ import { Upload, X, Loader2, Shield } from "lucide-react";
 import api from "@/lib/services/api";
 import { notify } from "@/lib/services/notification.service";
 import { ImageCropEditor } from "@/components/ui/ImageCropEditor";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ClanLogoUploadProps {
   currentImageUrl?: string;
@@ -80,7 +81,8 @@ export function ClanLogoUpload({
       setIsEditorOpen(false);
       setEditingSrc(null);
       notify.success("Logo subido correctamente");
-    } catch (error: any) {
+    } catch (caught) {
+      const error = toApiError(caught);
       console.error("Error subiendo logo:", error);
       notify.error(error.response?.data?.error || "Error al subir la imagen");
     } finally {

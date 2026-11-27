@@ -3,6 +3,7 @@
  */
 
 import api from "./api";
+import type { AxiosProgressEvent } from "axios";
 
 /**
  * Actualizar avatar del usuario
@@ -15,7 +16,7 @@ export async function updateAvatar(
     "/api/user/avatar",
     { avatarBase64 },
     {
-      onUploadProgress: (progressEvent: any) => {
+      onUploadProgress: (progressEvent: AxiosProgressEvent) => {
         try {
           const loaded = progressEvent.loaded;
           const total = progressEvent.total || loaded;

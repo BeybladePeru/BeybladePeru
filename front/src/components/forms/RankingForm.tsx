@@ -8,6 +8,7 @@
 
 import { useState, FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface RankingFormData {
   name: string;
@@ -45,7 +46,8 @@ export function RankingForm({
     setIsSubmitting(true);
     try {
       await onSubmit(formData);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al guardar el ranking");
     } finally {
       setIsSubmitting(false);

@@ -18,6 +18,7 @@ import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { getFactionConfig } from "@/lib/utils/faction-utils";
 import { Shield, Users, Trophy, ArrowLeft, Calendar, TrendingUp } from "lucide-react";
 import Image from "next/image";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function FactionDetailPage() {
   const params = useParams();
@@ -45,7 +46,8 @@ export default function FactionDetailPage() {
       ]);
       setFaction(factionData);
       setStats(statsData);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar facción");
     } finally {
       setIsLoading(false);

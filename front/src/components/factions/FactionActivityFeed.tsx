@@ -13,6 +13,7 @@ import { factionService } from "@/lib/services/faction.service";
 import type { FactionActivityLog } from "@/types/faction";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 import Image from "next/image";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface FactionActivityFeedProps {
   factionId: number;
@@ -33,7 +34,8 @@ export function FactionActivityFeed({ factionId, limit = 20 }: FactionActivityFe
       setIsLoading(true);
       const data = await factionService.getFactionActivity(factionId, limit);
       setActivities(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar actividad");
     } finally {
       setIsLoading(false);

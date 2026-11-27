@@ -3,15 +3,22 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/services/api";
 
+interface HealthResponse {
+  status: string;
+  timestamp: string;
+  environment?: string;
+  version?: string;
+}
+
 export default function TestPage() {
-  const [healthStatus, setHealthStatus] = useState<any>(null);
+  const [healthStatus, setHealthStatus] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Probar endpoint de health check
     api
-      .get("/health")
+      .get<HealthResponse>("/health")
       .then((res) => {
         setHealthStatus(res.data);
         setLoading(false);

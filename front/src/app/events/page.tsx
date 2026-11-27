@@ -159,10 +159,10 @@ export default function EventsPage() {
 
             {/* Filtro de estado */}
             <div className="flex gap-2">
-              {["all", "UPCOMING", "ONGOING", "COMPLETED"].map((status) => (
+              {(["all", "UPCOMING", "ONGOING", "COMPLETED"] as const).map((status) => (
                 <button
                   key={status}
-                  onClick={() => setStatusFilter(status as any)}
+                  onClick={() => setStatusFilter(status)}
                   className={`px-4 py-3 rounded transition-colors ${
                     statusFilter === status
                       ? "bg-blue-600 text-white"

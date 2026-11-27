@@ -65,7 +65,7 @@ export default function EventResultsManager({ eventId, isEventCompleted = false 
     
     setLoading(true);
     try {
-      const data = await eventResultService.getEventParticipants(eventId, session.accessToken);
+      const data = await eventResultService.getEventParticipants<ParticipantResult>(eventId, session.accessToken);
       setParticipants(data);
       setFilteredParticipants(data);
     } catch (error) {

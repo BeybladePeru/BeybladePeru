@@ -5,6 +5,7 @@
  */
 
 import { useState, useCallback } from "react";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UseLoadingStateReturn<T> {
   isLoading: boolean;
@@ -20,7 +21,7 @@ interface UseLoadingStateReturn<T> {
 /**
  * Hook para gestionar estados de carga, error y datos
  */
-export function useLoadingState<T = any>(initialData: T | null = null): UseLoadingStateReturn<T> {
+export function useLoadingState<T = unknown>(initialData: T | null = null): UseLoadingStateReturn<T> {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<T | null>(initialData);
@@ -44,7 +45,8 @@ export function useLoadingState<T = any>(initialData: T | null = null): UseLoadi
       setData(result);
       setError(null);
       return result;
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMessage = err.response?.data?.error || err.message || "Error al cargar datos";
       setError(errorMessage);
       console.error("Error en useLoadingState:", err);

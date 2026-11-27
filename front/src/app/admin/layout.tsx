@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { getProfile, isAuthenticated } from "@/lib/services/auth";
 import { Loader2 } from "lucide-react";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UserProfile {
   nickname: string;
@@ -51,7 +52,8 @@ export default function AdminLayout({
           avatarUrl: profile.avatarUrl,
           role: profile.role,
         });
-      } catch (err: any) {
+      } catch (caught) {
+        const err = toApiError(caught);
         setError("Error al verificar permisos");
         setTimeout(() => {
           router.push("/");

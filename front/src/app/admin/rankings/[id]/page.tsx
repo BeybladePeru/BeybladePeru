@@ -95,7 +95,7 @@ export default function ManageRankingPage() {
     
     setLoading(true);
     try {
-      const data = await customRankingService.getRankingBySlug(rankingId, token);
+      const data = await customRankingService.getRankingBySlug<Participant>(rankingId, token);
       // Agregar posiciones a los participantes basado en el orden del backend
       const withPositions = {
         ...data,

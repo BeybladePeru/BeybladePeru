@@ -15,6 +15,7 @@ import { notify } from "@/lib/services/notification.service";
 import type { Faction } from "@/types/faction";
 import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, RefreshCw } from "lucide-react";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function AdminFactionsPage() {
   const router = useRouter();
@@ -32,7 +33,8 @@ export default function AdminFactionsPage() {
       setIsLoading(true);
       const data = await factionService.getFactionRanking();
       setFactions(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar facciones");
     } finally {
       setIsLoading(false);
@@ -56,7 +58,8 @@ export default function AdminFactionsPage() {
           await factionService.resetSeason(token);
           await loadFactions();
           notify.success("Temporada reseteada correctamente");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(err.response?.data?.error || "Error al resetear temporada");
         } finally {
           setIsResetting(false);

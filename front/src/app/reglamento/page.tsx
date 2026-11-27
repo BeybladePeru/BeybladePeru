@@ -242,11 +242,11 @@ export default function ReglamentoPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-red-400 mt-1">•</span>
-                    <span>La cuenta oficial es: <span className="text-blue-400 font-semibold">"Tres, Dos, Uno, ¡Go Shoot!"</span></span>
+                    <span>La cuenta oficial es: <span className="text-blue-400 font-semibold">&quot;Tres, Dos, Uno, ¡Go Shoot!&quot;</span></span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-red-400 mt-1">•</span>
-                    <span>El Beyblade debe soltarse exactamente en la palabra <span className="text-white font-semibold">"Shoot"</span>.</span>
+                    <span>El Beyblade debe soltarse exactamente en la palabra <span className="text-white font-semibold">&quot;Shoot&quot;</span>.</span>
                   </li>
                 </ul>
                 
@@ -262,8 +262,8 @@ export default function ReglamentoPage() {
                   <li>- El Bey cae tras la cuenta de lanzamiento</li>
                   <li>- El Bey toca el exterior del estadio</li>
                 </ul>
-                <p className="ml-6">Lanzar antes del "Shoot" se considera lanzamiento prematuro.</p>
-                <p className="ml-6">Lanzar después del "Shoot" se considera lanzamiento tardío.</p>
+                <p className="ml-6">Lanzar antes del &quot;Shoot&quot; se considera lanzamiento prematuro.</p>
+                <p className="ml-6">Lanzar después del &quot;Shoot&quot; se considera lanzamiento tardío.</p>
                 <p className="ml-6">La batalla comienza una vez que todos los Beys han tocado el estadio.</p>
               </div>
             </div>
@@ -417,7 +417,7 @@ export default function ReglamentoPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {formatosEspeciales.map((formato) => {
                 const Icon = formato.icon;
-                const colorMap: any = {
+                const colorMap: Record<string, string> = {
                   blue: "from-blue-500 to-blue-700",
                   purple: "from-purple-500 to-purple-700",
                   orange: "from-orange-500 to-orange-700",

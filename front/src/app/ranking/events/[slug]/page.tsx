@@ -62,7 +62,7 @@ export default function EventRankingPage() {
       const rankingData = await eventResultService.getEventRanking(eventData.id.toString());
       // Transformar y ordenar datos
       const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
-      const transformedData = rankingData.map((item: any) => ({
+      const transformedData = rankingData.map((item) => ({
         ...normalizeRankingItem(item),
         position: item.position,
       }));
