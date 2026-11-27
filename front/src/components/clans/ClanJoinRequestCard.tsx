@@ -59,7 +59,7 @@ export function ClanJoinRequestCard({
           {/* Mensaje */}
           {request.message && (
             <div className="bg-black/20 p-3 rounded-lg border border-white/10 mb-3">
-              <p className="text-sm text-gray-300 italic">"{request.message}"</p>
+              <p className="text-sm text-gray-300 italic">&quot;{request.message}&quot;</p>
             </div>
           )}
 

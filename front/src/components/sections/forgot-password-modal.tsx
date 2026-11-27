@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Loader2, AlertCircle, CheckCircle, Mail, KeyRound } from "lucide-react";
 import api from "@/lib/services/api";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -55,7 +56,8 @@ export function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordModalProp
         // Pasamos al siguiente paso
         setStep("verify");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al enviar el código");
     } finally {
       setIsLoading(false);
@@ -104,7 +106,8 @@ export function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordModalProp
       if (response.data.success) {
         setStep("success");
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al cambiar la contraseña");
     } finally {
       setIsLoading(false);

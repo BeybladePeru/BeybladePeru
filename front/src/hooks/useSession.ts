@@ -55,10 +55,6 @@ export function useSession(): UseSessionReturn {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [status, setStatus] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
 
-  useEffect(() => {
-    loadSession();
-  }, []);
-
   /**
    * Carga la sesión desde localStorage y valida con el backend
    * Si el token es inválido o expiró, limpia el estado
@@ -87,6 +83,11 @@ export function useSession(): UseSessionReturn {
       localStorage.removeItem("auth_token");
     }
   };
+
+  useEffect(() => {
+    // Diferido a una microtarea: los setState de loadSession ocurren fuera del cuerpo del efecto
+    void Promise.resolve().then(loadSession);
+  }, []);
 
   return { data: session, status };
 }

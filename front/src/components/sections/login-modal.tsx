@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { validateLoginForm, validateRegisterForm } from "@/lib/validations/auth.validation";
 import type { LoginData, RegisterData } from "@/lib/services/auth";
 import { ForgotPasswordModal } from "./forgot-password-modal";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -64,7 +65,8 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       // Login exitoso - cerrar modal y recargar página
       onClose();
       window.location.reload();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       // Error de login - mantener modal abierto, limpiar solo contraseña
       
       // Si requiere verificación, redirigir a página de verificación

@@ -61,8 +61,8 @@ export default function CustomRankingPage() {
       // Usar totalPoints (puntaje de la comunidad: eventos de esta comunidad + bonusPoints)
       const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
       const sortedParticipants = data.participants
-        .sort((a: any, b: any) => b.totalPoints - a.totalPoints)
-        .map((p: any, index: number) => ({
+        .sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0))
+        .map((p, index: number) => ({
           ...normalizeRankingItem(p),
           position: index + 1,
         }));

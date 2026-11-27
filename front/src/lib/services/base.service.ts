@@ -6,6 +6,7 @@
 
 import api from "./api";
 import { AxiosRequestConfig } from "axios";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ApiResponse<T> {
   success: boolean;
@@ -37,7 +38,7 @@ export abstract class BaseService {
    */
   protected async post<T>(
     url: string,
-    data?: any,
+    data?: unknown,
     config?: AxiosRequestConfig
   ): Promise<T> {
     try {
@@ -54,7 +55,7 @@ export abstract class BaseService {
    */
   protected async put<T>(
     url: string,
-    data?: any,
+    data?: unknown,
     config?: AxiosRequestConfig
   ): Promise<T> {
     try {
@@ -95,7 +96,8 @@ export abstract class BaseService {
   /**
    * Maneja errores de forma consistente
    */
-  private handleError(error: any, method: string, url: string): void {
+  private handleError(caught: unknown, method: string, url: string): void {
+    const error = toApiError(caught);
     const errorMessage = error.response?.data?.error || error.message || "Error desconocido";
     const statusCode = error.response?.status || "N/A";
     

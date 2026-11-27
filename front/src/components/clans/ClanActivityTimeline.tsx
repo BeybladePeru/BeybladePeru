@@ -12,6 +12,7 @@ import { clanService } from "@/lib/services/clan.service";
 import type { ClanActivityLog } from "@/types/clan";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 import Image from "next/image";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ClanActivityTimelineProps {
   clanId: number;
@@ -32,7 +33,8 @@ export function ClanActivityTimeline({ clanId, limit = 20 }: ClanActivityTimelin
       setIsLoading(true);
       const data = await clanService.getClanActivity(clanId, limit);
       setActivities(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar actividad");
     } finally {
       setIsLoading(false);

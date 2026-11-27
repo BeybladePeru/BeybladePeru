@@ -14,6 +14,7 @@ import { ClanLogoUpload } from "@/components/clans/ClanLogoUpload";
 import { clanService } from "@/lib/services/clan.service";
 import { notify } from "@/lib/services/notification.service";
 import { THEME_CLASSES } from "@/lib/constants/theme";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ClanRequestFormProps {
   onSuccess: () => void;
@@ -71,7 +72,8 @@ export function ClanRequestForm({ onSuccess, onCancel }: ClanRequestFormProps) {
 
       notify.success("Solicitud de clan creada. Espera la aprobación del administrador.");
       onSuccess();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al crear solicitud";
       setError(errorMsg);
       notify.error(errorMsg);

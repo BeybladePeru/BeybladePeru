@@ -4,6 +4,7 @@
  */
 
 import { BaseService } from "./base.service";
+import type { RawRankingItem } from "@/lib/utils/ranking-normalize";
 
 export interface RankingEntry {
   position: number;
@@ -37,6 +38,11 @@ export interface CustomRanking {
     participants: number;
   };
 }
+
+/** Ranking personalizado con sus participantes; P permite tipar el participante segun la pagina */
+export type CustomRankingDetail<P = RawRankingItem> = CustomRanking & {
+  participants: P[];
+};
 
 export interface EventWithRanking {
   id: string;
@@ -81,25 +87,25 @@ export class CustomRankingService extends BaseService {
     return this.get<CustomRanking[]>("/api/custom-rankings", this.withAuth(token));
   }
 
-  async getRankingBySlug(slug: string, token?: string): Promise<any> {
+  async getRankingBySlug<P = RawRankingItem>(slug: string, token?: string): Promise<CustomRankingDetail<P>> {
     const options = token ? this.withAuth(token) : {};
-    return this.get<any>(`/api/custom-rankings/${slug}`, options);
+    return this.get<CustomRankingDetail<P>>(`/api/custom-rankings/${slug}`, options);
   }
 
   async createRanking(data: { name: string; description: string; isPublished: boolean }, token: string) {
-    return this.post<any>("/api/custom-rankings", data, this.withAuth(token));
+    return this.post<CustomRanking>("/api/custom-rankings", data, this.withAuth(token));
   }
 
   async updateRanking(id: string, data: Partial<CustomRanking>, token: string) {
-    return this.put<any>(`/api/custom-rankings/${id}`, data, this.withAuth(token));
+    return this.put<CustomRanking>(`/api/custom-rankings/${id}`, data, this.withAuth(token));
   }
 
   async deleteRanking(id: string, token: string) {
-    return this.delete<any>(`/api/custom-rankings/${id}`, this.withAuth(token));
+    return this.delete<unknown>(`/api/custom-rankings/${id}`, this.withAuth(token));
   }
 
   async addParticipant(rankingId: string, userId: string, points: number, token: string) {
-    return this.post<any>(
+    return this.post<unknown>(
       `/api/custom-rankings/${rankingId}/participants`,
       { userId, points },
       this.withAuth(token)
@@ -107,7 +113,7 @@ export class CustomRankingService extends BaseService {
   }
 
   async updateParticipantPoints(rankingId: string, userId: string, points: number, token: string) {
-    return this.put<any>(
+    return this.put<unknown>(
       `/api/custom-rankings/${rankingId}/participants/${userId}`,
       { points },
       this.withAuth(token)
@@ -115,7 +121,7 @@ export class CustomRankingService extends BaseService {
   }
 
   async removeParticipant(rankingId: string, userId: string, token: string) {
-    return this.delete<any>(
+    return this.delete<unknown>(
       `/api/custom-rankings/${rankingId}/participants/${userId}`,
       this.withAuth(token)
     );
@@ -128,15 +134,15 @@ export class EventResultService extends BaseService {
     return this.get<RankingEntry[]>(`/api/event-results/${eventId}/ranking`);
   }
 
-  async getEventParticipants(eventId: string, token: string): Promise<any[]> {
-    return this.get<any[]>(
+  async getEventParticipants<T = RawRankingItem>(eventId: string, token: string): Promise<T[]> {
+    return this.get<T[]>(
       `/api/event-results/${eventId}/participants`,
       this.withAuth(token)
     );
   }
 
   async addParticipantResult(eventId: string, userId: string, points: number, token: string) {
-    return this.post<any>(
+    return this.post<unknown>(
       `/api/event-results/${eventId}/participants`,
       { userId, points },
       this.withAuth(token)
@@ -144,7 +150,7 @@ export class EventResultService extends BaseService {
   }
 
   async updateParticipantPoints(eventId: string, userId: string, points: number, token: string) {
-    return this.put<any>(
+    return this.put<unknown>(
       `/api/event-results/${eventId}/participants/${userId}`,
       { points },
       this.withAuth(token)
@@ -152,7 +158,7 @@ export class EventResultService extends BaseService {
   }
 
   async batchUpdateResults(eventId: string, results: Array<{ userId: string; points: number }>, token: string) {
-    return this.post<any>(
+    return this.post<unknown>(
       `/api/event-results/${eventId}/batch-update`,
       { results },
       this.withAuth(token)
@@ -160,7 +166,7 @@ export class EventResultService extends BaseService {
   }
 
   async deleteParticipantResult(eventId: string, userId: string, token: string) {
-    return this.delete<any>(
+    return this.delete<unknown>(
       `/api/event-results/${eventId}/participants/${userId}`,
       this.withAuth(token)
     );

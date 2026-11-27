@@ -51,7 +51,7 @@ export default function NoMetaPage() {
                   El formato <span className="text-green-400 font-semibold">No Meta</span> es una modalidad de juego creada para fomentar la <span className="text-green-400 font-semibold">creatividad</span>, la <span className="text-green-400 font-semibold">variedad de estrategias</span> y la <span className="text-green-400 font-semibold">habilidad real del blader</span>, evitando que el juego se concentre únicamente en las combinaciones más dominantes del momento.
                 </p>
                 <p>
-                  En este formato, no se permite el uso de piezas, combinaciones o configuraciones consideradas <span className="text-red-400 font-semibold">"meta"</span>, es decir, aquellas que por su alta efectividad, repetición constante o ventaja estadística terminan limitando la diversidad del juego.
+                  En este formato, no se permite el uso de piezas, combinaciones o configuraciones consideradas <span className="text-red-400 font-semibold">&quot;meta&quot;</span>, es decir, aquellas que por su alta efectividad, repetición constante o ventaja estadística terminan limitando la diversidad del juego.
                 </p>
               </div>
             </div>

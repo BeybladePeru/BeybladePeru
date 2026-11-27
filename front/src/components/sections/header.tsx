@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { LoginModal } from "@/components/sections/login-modal";
 import { UserDropdown } from "@/components/ui/user-dropdown";
 import { isAuthenticated, getProfile } from "@/lib/services/auth";
+import { useHasMounted } from "@/hooks/useHasMounted";
 
 interface UserProfile {
   nickname: string;
@@ -16,7 +17,7 @@ interface UserProfile {
 }
 
 export function Header() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHasMounted();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isGeneracionesOpen, setIsGeneracionesOpen] = useState(false);
   const [isReglamentoOpen, setIsReglamentoOpen] = useState(false);
@@ -72,13 +73,6 @@ export function Header() {
     };
 
     checkAuth();
-  }, []);
-
-  // Necesario para evitar hydration mismatch: el servidor no tiene
-  // acceso a localStorage, así que renderiza un placeholder neutro
-  // hasta que el componente se monte en el cliente.
-  useEffect(() => {
-    setMounted(true);
   }, []);
 
   return (

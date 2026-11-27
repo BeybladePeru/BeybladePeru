@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useLoadingState } from "@/hooks/useLoadingState";
 import { customRankingService } from "@/lib/services/ranking.service";
@@ -27,13 +27,8 @@ export default function AdminRankingsPage() {
   const router = useRouter();
   const [rankings, setRankings] = useState<CustomRanking[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filteredRankings, setFilteredRankings] = useState<CustomRanking[]>([]);
   const { isLoading, executeAsync } = useLoadingState();
   const [showCreateModal, setShowCreateModal] = useState(false);
-
-  useEffect(() => {
-    loadRankings();
-  }, []);
 
   const loadRankings = async () => {
     await executeAsync(async () => {
@@ -41,21 +36,19 @@ export default function AdminRankingsPage() {
       if (!token) return;
       const data = await customRankingService.getAllRankings(token);
       setRankings(data);
-      setFilteredRankings(data);
       return data;
     });
   };
 
-  // Filtrar rankings por búsqueda
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFilteredRankings(rankings);
-      return;
-    }
+    loadRankings();
+  }, []);
+
+  // Filtrar rankings por búsqueda (valor derivado, sin estado duplicado)
+  const filteredRankings = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    setFilteredRankings(
-      rankings.filter((r) => r.name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q))
-    );
+    if (!q) return rankings;
+    return rankings.filter((r) => r.name.toLowerCase().includes(q) || (r.description || "").toLowerCase().includes(q));
   }, [searchQuery, rankings]);
 
   const createRanking = async (formData: { name: string; description: string; isPublished: boolean }) => {

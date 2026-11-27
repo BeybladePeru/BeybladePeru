@@ -25,9 +25,11 @@ interface CustomRanking {
   description: string | null;
 }
 
+// El endpoint de eventos devuelve `name`; algunos listados antiguos usan `title`
 interface EventWithRanking {
-  id: string;
-  title: string;
+  id: string | number;
+  title?: string;
+  name?: string;
   slug: string;
   date: string;
 }
@@ -89,18 +91,18 @@ export default function RankingPage() {
         const data = await globalRankingService.getGlobalRanking();
         // Asegurar que la propiedad `profileImage` exista (mapeo desde avatarUrl u otras variantes)
         const { normalizeRankingItem } = await import("@/lib/utils/ranking-normalize");
-        const normalized = (data || []).map((entry: any) => ({
+        const normalized = (data || []).map((entry) => ({
           ...normalizeRankingItem(entry),
         }));
 
         // Ordenar por puntos y asignar posiciones
         const sortedData = normalized
           .sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0))
-          .map((entry: any, index: number) => ({
+          .map((entry, index: number) => ({
             ...entry,
             position: index + 1
           }));
-        setGlobalRanking(sortedData as any);
+        setGlobalRanking(sortedData);
         return sortedData;
       });
     } else if (activeTab === "custom") {
@@ -118,7 +120,7 @@ export default function RankingPage() {
     } else if (activeTab === "events") {
       await executeAsync(async () => {
         const data = await getEvents(true);
-        setEvents(data as any);
+        setEvents(data);
         return data;
       });
     }
@@ -247,10 +249,10 @@ export default function RankingPage() {
                   No hay eventos con ranking disponibles
                 </div>
               ) : (
-                filteredEvents.map((event: any) => (
+                filteredEvents.map((event) => (
                   <RankingCard
                     key={event.id}
-                    title={event.name || event.title}
+                    title={event.name || event.title || ""}
                     subtitle={new Date(event.date).toLocaleDateString("es-PE", {
                       day: "numeric",
                       month: "long",

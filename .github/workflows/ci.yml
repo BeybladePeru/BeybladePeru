@@ -1,15 +1,19 @@
 # CI de BeybladePeru
-#  - PR y push: build del front (con lint) y del back, y control de drift de Prisma.
+#  - PR y push a dev/main: lint (bloqueante) + build del front; pruebas unitarias + build del
+#    back; control de drift de Prisma.
 #  - Solo push a main: build + push de las 3 imagenes a GHCR con tag = SHA del commit
-#    y PR automatico en BeybladePeru-gitops que actualiza envs/dev/kustomization.yaml.
-# Argo CD (modelo pull) despliega cuando ese PR se mergea: el CI nunca toca el cluster.
+#    y PR automatico en <owner>/BeybladePeru-gitops que actualiza envs/dev/kustomization.yaml.
+#  - Tag vX.Y.Z: etiqueta con esa version las imagenes YA publicadas de ese commit (sin
+#    reconstruirlas) y crea el GitHub Release.
+# Argo CD (modelo pull) despliega cuando el PR de GitOps se mergea: el CI nunca toca el cluster.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+    tags: ["v*.*.*"]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 # Minimo privilegio por defecto; cada job pide lo que necesita
@@ -22,9 +26,8 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_BACKEND: ghcr.io/lolxd123v2/beybladeperu-backend
-  IMAGE_BACKEND_TESTS: ghcr.io/lolxd123v2/beybladeperu-backend-tests
-  IMAGE_FRONTEND: ghcr.io/lolxd123v2/beybladeperu-frontend
+  # Repo de manifiestos: misma cuenta u organizacion que este repo
+  GITOPS_REPO: ${{ github.repository_owner }}/BeybladePeru-gitops
 
 jobs:
   # ---------------------------------------------------------------- frontend
@@ -42,11 +45,9 @@ jobs:
           cache: npm
           cache-dependency-path: front/package-lock.json
       - run: npm ci
-      # NO bloqueante a proposito: hoy hay 114 errores heredados (96 son
-      # no-explicit-any). Quitar continue-on-error cuando se salde esa deuda.
+      # Bloqueante: la deuda de 114 errores se saldo; un error nuevo hace fallar el CI
       - name: Lint
         run: npm run lint
-        continue-on-error: true
       - name: Build
         run: npm run build
         env:
@@ -55,7 +56,7 @@ jobs:
 
   # ----------------------------------------------------------------- backend
   backend:
-    name: Backend (build)
+    name: Backend (pruebas unitarias + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,11 +73,13 @@ jobs:
         env:
           DATABASE_URL: mysql://u:p@localhost:3306/db   # validate solo exige que exista
       - run: npx prisma generate --schema=database/prisma/schema.prisma
+      - name: Pruebas unitarias
+        run: npm run test:unit
       - run: npm run build
 
   # Aplica las migraciones a un MySQL vacio y comprueba que el resultado sea
   # identico a schema.prisma. Si alguien cambia el schema sin crear la migracion
-  # falla aqui, en vez de en el Job prisma-migrate del cluster.
+  # falla aqui, en vez de en el initContainer migrate del cluster.
   prisma-drift:
     name: Prisma (migraciones vs schema)
     runs-on: ubuntu-latest
@@ -123,6 +126,13 @@ jobs:
       packages: write     # push a ghcr.io con el GITHUB_TOKEN
     steps:
       - uses: actions/checkout@v4
+      # GHCR exige minusculas: el prefijo se deriva del dueno del repo
+      - name: Nombres de imagen
+        run: |
+          P="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          echo "IMAGE_BACKEND=$P/beybladeperu-backend" >> "$GITHUB_ENV"
+          echo "IMAGE_BACKEND_TESTS=$P/beybladeperu-backend-tests" >> "$GITHUB_ENV"
+          echo "IMAGE_FRONTEND=$P/beybladeperu-frontend" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -131,7 +141,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # La etiqueta source enlaza el paquete con este repo (permisos y visibilidad)
-      - name: Backend (API + Job de migracion)
+      - name: Backend (API + migracion en initContainer)
         uses: docker/build-push-action@v6
         with:
           context: back
@@ -177,19 +187,20 @@ jobs:
       - name: Checkout del repo GitOps
         uses: actions/checkout@v4
         with:
-          repository: joacx200222/BeybladePeru-gitops
+          repository: ${{ env.GITOPS_REPO }}
           ref: main
           token: ${{ secrets.BEYBLADE_TOKEN }}
 
-      # yq viene preinstalado en ubuntu-latest; edita solo newTag y conserva comentarios
+      # sed y no yq: yq borraba las lineas en blanco del archivo. Cambia solo la linea
+      # newTag que sigue a cada imagen (backend, backend-tests y frontend: dev tambien
+      # corre las pruebas PostSync); los nombres de imagen los fija el overlay.
       - name: Fijar el SHA en envs/dev
         env:
           SHA: ${{ github.sha }}
         run: |
-          for img in "$IMAGE_BACKEND" "$IMAGE_FRONTEND"; do
-            IMG="$img" yq -i '(.images[] | select(.name == strenv(IMG))).newTag = strenv(SHA)' envs/dev/kustomization.yaml
-          done
-          git diff --stat
+          sed -i -E "/^\s*- name: .*\/beybladeperu-(backend|backend-tests|frontend)$/{n;s/(newTag: ).*/\1$SHA/}" envs/dev/kustomization.yaml
+          git diff
+          grep -c "newTag: $SHA" envs/dev/kustomization.yaml | grep -qx 3
 
       - name: Crear o actualizar el PR
         uses: peter-evans/create-pull-request@v7
@@ -204,9 +215,47 @@ jobs:
             Actualiza `envs/dev/kustomization.yaml` a las imagenes construidas desde
             ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
 
-            - `${{ env.IMAGE_BACKEND }}:${{ github.sha }}`
-            - `${{ env.IMAGE_FRONTEND }}:${{ github.sha }}`
-
-            Al mergear, Argo CD sincroniza `beybladeperu-dev`.
+            Al mergear, Argo CD sincroniza `beybladeperu-dev` y el Job PostSync
+            `api-tests` valida la version.
             Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           labels: despliegue-dev
+
+  # ---------------------------------------------------------- release (semver)
+  # Al pushear un tag vX.Y.Z sobre un commit de main ya publicado, agrega esa etiqueta
+  # a sus 3 imagenes (mismo digest: no se reconstruye nada) y crea el Release.
+  release:
+    name: Release semantico
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [frontend, backend, prisma-drift]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write     # crear el Release
+      packages: write     # agregar el tag a las imagenes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: El tag debe apuntar a un commit de main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Etiquetar imagenes con la version
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          P="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          for img in beybladeperu-backend beybladeperu-backend-tests beybladeperu-frontend; do
+            docker buildx imagetools create -t "$P/$img:$VERSION" "$P/$img:$GITHUB_SHA"
+            docker buildx imagetools inspect "$P/$img:$VERSION" --format '{{json .Manifest.Digest}}'
+          done
+      - name: Crear el GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create "$VERSION" --generate-notes --title "$VERSION" \
+            --notes "Imagenes: ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/beybladeperu-{backend,backend-tests,frontend}:$VERSION (= $GITHUB_SHA)"

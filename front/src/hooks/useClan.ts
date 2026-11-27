@@ -16,6 +16,7 @@ import {
   canManageClan as canManageClanUtil,
   canExpelMember as canExpelMemberUtil,
 } from "@/lib/utils/clan-utils";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UseClanReturn {
   // Estado de procesamiento
@@ -66,7 +67,8 @@ export function useClan(): UseClanReturn {
       
       // Recargar página para actualizar todo
       window.location.reload();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al abandonar clan";
       setError(errorMsg);
       throw new Error(errorMsg);
@@ -97,7 +99,8 @@ export function useClan(): UseClanReturn {
         { message: message || undefined }, 
         token
       );
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al enviar solicitud";
       setError(errorMsg);
       throw new Error(errorMsg);

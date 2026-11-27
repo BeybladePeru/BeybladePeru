@@ -11,6 +11,7 @@ import { notify } from "@/lib/services/notification.service";
 import type { Event, EventRegistration } from "@/types/event";
 import { categoryLabels, statusLabels, registrationStatusLabels } from "@/types/event";
 import { formatEventDate, getEventStatusColor, getEventStatus } from "@/lib/utils/event-utils";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function EventDetailPage() {
   const params = useParams();
@@ -61,7 +62,8 @@ export default function EventDetailPage() {
         try {
           const registrationData = await getMyRegistration(eventData.id);
           setRegistration(registrationData);
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           // 404 significa que no está registrado, es normal
           if (err.response?.status !== 404) {
             console.error("Error verificando registro:", err);
@@ -92,7 +94,8 @@ export default function EventDetailPage() {
       await joinEvent(event.id);
       // Recargar datos para mostrar la nueva solicitud
       await loadEventData();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al solicitar unirse al evento");
     } finally {
       setIsJoining(false);

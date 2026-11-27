@@ -10,6 +10,7 @@ import { useSession } from "./useSession";
 import { factionService } from "@/lib/services/faction.service";
 import type { Faction, FactionStats, FactionType } from "@/types/faction";
 import { canChangeFaction as canChangeFactionUtil, daysUntilCanChangeFaction } from "@/lib/utils/faction-utils";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface UseFactionReturn {
   // Estado de la facción del usuario
@@ -84,7 +85,8 @@ export function useFaction(): UseFactionReturn {
       
       setUserFaction(factionData);
       setUserFactionStats(statsData);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       console.error("Error cargando facción:", err);
       setError(err.message || "Error al cargar facción");
       setUserFaction(null);
@@ -120,7 +122,8 @@ export function useFaction(): UseFactionReturn {
       // Recargar sesión para actualizar factionId
       // El componente padre debe recargar la sesión o el usuario
       window.location.reload();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al unirse a facción";
       setError(errorMsg);
       throw new Error(errorMsg);
@@ -164,7 +167,8 @@ export function useFaction(): UseFactionReturn {
       
       // Recargar para actualizar datos
       window.location.reload();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al cambiar de facción";
       setError(errorMsg);
       throw new Error(errorMsg);

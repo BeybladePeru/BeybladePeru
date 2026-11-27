@@ -18,6 +18,7 @@ import { factionService } from "@/lib/services/faction.service";
 import { notify } from "@/lib/services/notification.service";
 import type { FactionType } from "@/types/faction";
 import { THEME_CLASSES } from "@/lib/constants/theme";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface FactionOption {
   type: FactionType;
@@ -86,7 +87,8 @@ export function FactionSelectionModal({ isOpen, onSuccess }: FactionSelectionMod
       await factionService.joinFaction({ factionType: selectedFaction }, token);
       notify.success(`¡Te has unido a la ${selectedFactionData?.name}!`);
       onSuccess();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.response?.data?.error || err.message || "Error al unirse a la facción";
       setError(errorMsg);
       notify.error(errorMsg);

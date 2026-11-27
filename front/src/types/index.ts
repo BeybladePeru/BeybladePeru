@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 /**
  * Exportaciones centralizadas de tipos
  */
@@ -27,7 +29,7 @@ export interface Event {
  */
 export interface SocialPlatform {
   name: string;
-  icon: any; // LucideIcon type
+  icon: LucideIcon;
   description: string;
   url?: string;
 }

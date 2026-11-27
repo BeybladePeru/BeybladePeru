@@ -6,9 +6,11 @@ import "react-datepicker/dist/react-datepicker.css";
 import { X, Calendar, AlertTriangle } from "lucide-react";
 import { createEvent, updateEvent } from "@/lib/services/events";
 import { customRankingService, type CustomRanking } from "@/lib/services/ranking.service";
-import type { CreateEventData, UpdateEventData, Event } from "@/types/event";
+import type { CreateEventData, UpdateEventData, Event, EventCategory, EventStatus } from "@/types/event";
+import { getEventStatus } from "@/lib/utils/event-utils";
 import { categoryLabels, statusLabels } from "@/types/event";
 import { EventImageUpload } from "@/components/events/EventImageUpload";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface EventFormProps {
   onClose: () => void;
@@ -17,8 +19,6 @@ interface EventFormProps {
 }
 
 export default function EventForm({ onClose, onSuccess, event }: EventFormProps) {
-  // Importar getEventStatus para verificar si está finalizado
-  const { getEventStatus } = require("@/lib/utils/event-utils");
   const isEventCompleted = event ? getEventStatus(event) === "COMPLETED" : false;
 
   const [formData, setFormData] = useState({
@@ -26,9 +26,9 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
     description: event?.description || "",
     date: event ? new Date(event.date) : new Date(),
     location: event?.location || "",
-    category: event?.category || "STANDARD",
+    category: (event?.category || "STANDARD") as EventCategory,
     imageUrl: event?.imageUrl || "",
-    status: event?.status === null ? undefined : event?.status, // null = undefined (automático)
+    status: (event?.status === null ? undefined : event?.status) as EventStatus | undefined, // null = undefined (automático)
     customRankingId: event?.customRankingId !== undefined ? event.customRankingId : undefined,
     contactUrl: event?.contactUrl || "",
   });
@@ -95,9 +95,9 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           description: formData.description.trim() || undefined,
           date: formData.date.toISOString(),
           location: formData.location.trim(),
-          category: formData.category as any,
+          category: formData.category,
           imageUrl: formData.imageUrl.trim() || undefined,
-          ...(formData.status ? { status: formData.status as any } : {}),
+          ...(formData.status ? { status: formData.status } : {}),
           customRankingId: formData.customRankingId !== undefined ? formData.customRankingId : null,
           contactUrl: isExternalEvent ? formData.contactUrl.trim() : null,
         };
@@ -109,7 +109,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
           description: formData.description.trim() || undefined,
           date: formData.date.toISOString(),
           location: formData.location.trim(),
-          category: formData.category as any,
+          category: formData.category,
           imageUrl: formData.imageUrl.trim() || undefined,
           customRankingId: formData.customRankingId || undefined,
           contactUrl: isExternalEvent ? formData.contactUrl.trim() : undefined,
@@ -119,7 +119,8 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
 
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.response?.data?.error || "Error al guardar el evento");
     } finally {
       setIsSubmitting(false);
@@ -236,7 +237,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
             </label>
             <select
               value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value as EventCategory })}
               className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isEventCompleted}
               required
@@ -335,7 +336,7 @@ export default function EventForm({ onClose, onSuccess, event }: EventFormProps)
               <select
                 value={formData.status || ""}
                 onChange={(e) =>
-                  setFormData({ ...formData, status: (e.target.value || undefined) as any })
+                  setFormData({ ...formData, status: (e.target.value || undefined) as EventStatus | undefined })
                 }
                 className="w-full bg-slate-800 text-white px-4 py-3 rounded border border-blue-600/30 focus:border-blue-400 focus:outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={isEventCompleted}

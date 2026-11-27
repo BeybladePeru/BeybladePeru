@@ -18,6 +18,7 @@ import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, Trophy, Info, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function FactionsPage() {
   const { data: session, status } = useSession();
@@ -61,7 +62,8 @@ export default function FactionsPage() {
         }
       });
       setFactionsStats(statsMap);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar facciones");
     } finally {
       setIsLoading(false);

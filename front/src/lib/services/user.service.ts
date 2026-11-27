@@ -107,8 +107,8 @@ export class UserService extends BaseService {
   /**
    * Obtener perfil de usuario por ID
    */
-  async getUserById(userId: string, token: string): Promise<any> {
-    return this.get<any>(`/api/user/${userId}`, this.withAuth(token));
+  async getUserById(userId: string, token: string): Promise<User> {
+    return this.get<User>(`/api/user/${userId}`, this.withAuth(token));
   }
 
   /**
@@ -122,7 +122,7 @@ export class UserService extends BaseService {
    * Remover usuario de facción (setear factionId a null)
    */
   async removeFromFaction(userId: number, token: string): Promise<void> {
-    await this.delete<any>(`/api/user/${userId}/faction`, this.withAuth(token));
+    await this.delete<unknown>(`/api/user/${userId}/faction`, this.withAuth(token));
   }
 }
 

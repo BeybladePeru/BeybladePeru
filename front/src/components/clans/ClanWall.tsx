@@ -15,6 +15,7 @@ import { notify } from "@/lib/services/notification.service";
 import type { ClanPost } from "@/types/clan";
 import { THEME_CLASSES } from "@/lib/constants/theme";
 import Image from "next/image";
+import { toApiError } from "@/lib/utils/error-utils";
 
 interface ClanWallProps {
   clanId: number;
@@ -46,7 +47,8 @@ export function ClanWall({
       const data = await clanService.getClanPosts(clanId);
       setPosts(data);
       setError(""); // Clear any previous errors
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       const errorMsg = err.message || "Error al cargar publicaciones";
       setError(errorMsg);
       notify.error(errorMsg);
@@ -71,7 +73,8 @@ export function ClanWall({
           await clanService.deletePost(postId, token);
           setPosts(posts.filter((p) => p.id !== postId));
           notify.success("Publicación eliminada");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(
             err.response?.data?.error || "Error al eliminar publicación"
           );

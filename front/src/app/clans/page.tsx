@@ -22,6 +22,7 @@ import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, Plus, Trophy, Users, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SearchBar from "@/components/ui/SearchBar";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function ClansPage() {
   const { data: session, status } = useSession();
@@ -70,7 +71,8 @@ export default function ClansPage() {
       const data = await clanService.getClanRanking();
       setClans(data);
       setFilteredClans(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar clanes");
     } finally {
       setIsLoading(false);

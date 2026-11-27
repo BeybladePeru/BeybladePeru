@@ -17,6 +17,7 @@ import { THEME_CLASSES, cn } from "@/lib/constants/theme";
 import { Shield, Check, X, Trash2, Clock, Users } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { toApiError } from "@/lib/utils/error-utils";
 
 export default function AdminClansPage() {
   const router = useRouter();
@@ -44,7 +45,8 @@ export default function AdminClansPage() {
 
       setPendingClans(pending);
       setApprovedClans(approved);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = toApiError(caught);
       setError(err.message || "Error al cargar clanes");
     } finally {
       setIsLoading(false);
@@ -68,7 +70,8 @@ export default function AdminClansPage() {
           await clanService.approveClan(clanId, token);
           await loadData();
           notify.success("Clan aprobado exitosamente");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(
             err.response?.data?.error || "Error al aprobar clan"
           );
@@ -96,7 +99,8 @@ export default function AdminClansPage() {
           await clanService.rejectClan(clanId, token);
           await loadData();
           notify.warning("Clan rechazado");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(
             err.response?.data?.error || "Error al rechazar clan"
           );
@@ -124,7 +128,8 @@ export default function AdminClansPage() {
           await clanService.deleteClan(clanId, token);
           await loadData();
           notify.success("Clan eliminado");
-        } catch (err: any) {
+        } catch (caught) {
+          const err = toApiError(caught);
           notify.error(
             err.response?.data?.error || "Error al eliminar clan"
           );

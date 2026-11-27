@@ -9,6 +9,7 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { User, Calendar, Shield } from "lucide-react";
 import { getRankByPoints } from "@/lib/utils/rank-utils";
+import { useHasMounted } from "@/hooks/useHasMounted";
 
 interface PlayerHoverCardProps {
   userId: string;
@@ -33,13 +34,9 @@ export function PlayerHoverCard({
 }: PlayerHoverCardProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHasMounted();
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) {

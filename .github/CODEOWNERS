@@ -1,0 +1,12 @@
+# Responsables de revision (Exposicion 01, Tabla 10). Con la rama main protegida y
+# "Require review from Code Owners", todo PR que toque estas rutas necesita su aprobacion.
+# El ultimo patron que coincide gana.
+
+# Codigo de la aplicacion: cualquiera de los desarrolladores revisa
+*                       @lolxd123v2 @joacx200222
+
+# Pipeline, imagenes y esquema de datos: afectan a todos los ambientes
+/.github/               @joacx200222
+/back/Dockerfile        @joacx200222
+/front/Dockerfile       @joacx200222
+/back/database/prisma/  @lolxd123v2 @joacx200222
