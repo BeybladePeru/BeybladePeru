@@ -1,9 +1,12 @@
 # Responsables de revision (Exposicion 01, Tabla 10). Con la rama main protegida y
-# "Require review from Code Owners", todo PR que toque estas rutas necesita su aprobacion.
-# El ultimo patron que coincide gana.
+# "Require review from Code Owners", todo PR que toque estas rutas necesita la
+# aprobacion de un dueno distinto del autor. El ultimo patron que coincide gana.
+#   joacx200222  operador de la plataforma / revisor
+#   lolxd123v2   desarrollador / revisor
+#   RenzoHeads   analista de calidad / revisor
 
-# Codigo de la aplicacion: cualquiera de los desarrolladores revisa
-*                       @lolxd123v2 @joacx200222
+# Codigo de la aplicacion: cualquiera de los revisores
+*                       @lolxd123v2 @joacx200222 @RenzoHeads
 
 # Pipeline, imagenes y esquema de datos: afectan a todos los ambientes
 /.github/               @joacx200222
